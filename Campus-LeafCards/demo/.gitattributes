@@ -1,0 +1,3 @@
+# Embedded model payloads must survive checkout without line-ending changes.
+*.html binary linguist-generated
+*.glb binary linguist-generated

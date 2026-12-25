@@ -1,5 +1,17 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+## 叶簇优化版
+
+**[独立沙盘 · 28.77 MiB](Campus-LeafCards/demo/campus.html)**　·　[六处同机位对照 · 12.25 MiB](Campus-LeafCards/demo/compare.html)　·　[五种乔木 GLB · 1.36 MiB](Campus-LeafCards/demo/trees.glb)
+
+在 GitHub 上点开文件后选择 **Download raw file**。两个 HTML 均可单独下载，用支持 WebGL 2 的浏览器离线打开。对照页可拖动分界线比较树冠，也可切换到「五种树形」查看线框和光照。
+
+这个分支保留原树位与树高，用五种模板替换校内 545 株乔木，外围 1,899 株街树共用行道树模板。校内乔木从原网页模型的 1,839,732 个三角面降到 851,166 个，减少 53.7%。
+
+如需生成 Blender 副本和完整离线查看器，请将下方两个 v1.0.0 压缩包解压到工作目录，按[叶簇优化版构建与验证说明](Campus-LeafCards/README.md)操作。优化结果写入独立的 `滨江校区·叶簇优化版/` 目录。
+
+## 原版 v1.0.0
+
 **[下载离线查看器 · 396 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.0.0/Campus-Viewer.zip)**　·　[下载完整建模工程 · 633 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.0.0/Campus-3D.zip)
 
 ![从东南角看杭州二中滨江校区](Campus-3D/renders/hero.png)

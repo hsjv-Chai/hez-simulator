@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>乔木对照 · 杭州二中滨江校区</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <!--MARK-->
+        <div><strong>杭州二中</strong> <span>滨江校区</span><small>乔木优化对照</small></div>
+      </div>
+      <nav aria-label="预览方式">
+        <button id="pair" aria-pressed="true">同机位对照</button>
+        <button id="kit" aria-pressed="false">五种树形</button>
+      </nav>
+    </header>
+    <main>
+      <section id="photos" aria-label="原版与叶簇版对照">
+        <div class="caption">
+          <h1 id="place" aria-live="polite"></h1>
+          <span>左右拖动分界线，双击复位</span>
+        </div>
+        <div id="split" class="frame">
+          <img id="after" alt="叶簇优化版" draggable="false" />
+          <img id="before" alt="原版网页沙盘" draggable="false" />
+          <div id="leftLabel">原版沙盘</div>
+          <div id="rightLabel">叶簇优化版</div>
+          <input
+            id="slider"
+            type="range"
+            aria-label="原版占画面宽度的百分比"
+            min="0"
+            max="100"
+            value="50"
+            step="0.1"
+          />
+          <span id="handle" aria-hidden="true"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            >
+              <path d="m9 7-5 5 5 5m6-10 5 5-5 5" /></svg
+          ></span>
+        </div>
+        <div id="places" class="choices" role="group" aria-label="对照地点"></div>
+        <p id="result">
+          校内 545 株乔木，三角面从 <b>1,839,732</b> 降至 <b>851,166</b>，比原网页沙盘减少 <b>53.7%</b>。
+        </p>
+      </section>
+      <section id="trees" hidden aria-label="三维树形预览">
+        <div class="caption">
+          <h1 id="specimen" aria-live="polite"></h1>
+          <span id="stats"></span>
+        </div>
+        <div id="turntable" class="frame">
+          <div id="mount"></div>
+          <div id="hint">正在读取五种乔木…</div>
+          <div id="settings">
+            <label for="azimuth">光向</label
+            ><input id="azimuth" type="range" min="-180" max="180" value="-42" />
+            <button id="bare" aria-pressed="false">只看枝干</button>
+            <button id="wire" aria-pressed="false">线框</button>
+            <button id="reset">复位</button>
+          </div>
+        </div>
+        <div id="types" class="choices" role="group" aria-label="选择树形"></div>
+        <p>拖动旋转，滚轮或双指缩放。拖动光向观察树冠明暗，打开线框查看弯曲的叶簇面片。</p>
+      </section>
+      <footer>
+        <span>对照图取自两版离线沙盘，同一机位、光照和分辨率。</span
+        ><span
+          >©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+            >OpenStreetMap 贡献者</a
+          >
+          · Poly Haven · <button id="credit">许可说明</button></span
+        >
+      </footer>
+    </main>
+    <dialog id="licenses">
+      <form method="dialog"><button>关闭</button></form>
+      <h2>素材与组件</h2>
+      <p>
+        校区、原树和摄影机数据来自杭州二中滨江校区建模工程。尺寸为估算值。地理数据 © OpenStreetMap 贡献者，使用
+        ODbL 1.0。Poly Haven 表面贴图采用 CC0。模型预览在本机运行，无需网络。
+      </p>
+      <pre><!--LICENSE--></pre>
+    </dialog>
+    <!--PAYLOAD-->
+  </body>
+</html>

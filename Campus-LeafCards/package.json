@@ -1,0 +1,18 @@
+{
+  "name": "hez-campus-leaf-cards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.0",
+    "gltf-validator": "2.0.0-dev.3.10"
+  },
+  "scripts": {
+    "build:web": "node build.mjs",
+    "test:browser": "node tests/browser.mjs"
+  }
+}
