@@ -1,0 +1,273 @@
+{
+  "blender": "5.3.1",
+  "checksOnSavedFile": true,
+  "scenes": {
+    "01  滨江校区 · 独立沙盘": {
+      "objects": 7178,
+      "meshObjects": 7098,
+      "uniqueMeshes": 713,
+      "facesBeforeInstancing": 1712767,
+      "faces": 34996827,
+      "cameras": 49,
+      "camera": "01  东南鸟瞰"
+    },
+    "02  滨江校区 · 街区环境": {
+      "objects": 9824,
+      "meshObjects": 9737,
+      "uniqueMeshes": 789,
+      "facesBeforeInstancing": 2068900,
+      "faces": 45331206,
+      "cameras": 49,
+      "camera": "10  城市鸟瞰"
+    },
+    "03  航拍点云 · 参考": {
+      "objects": 55,
+      "meshObjects": 0,
+      "uniqueMeshes": 0,
+      "facesBeforeInstancing": 0,
+      "faces": 0,
+      "cameras": 49,
+      "camera": "01  东南鸟瞰"
+    },
+    "04  航拍航线 · 时间轴": {
+      "objects": 9829,
+      "meshObjects": 9737,
+      "uniqueMeshes": 789,
+      "facesBeforeInstancing": 2068900,
+      "faces": 45331206,
+      "cameras": 53,
+      "camera": "▶  DJI_0124 · 花园与西侧连桥"
+    },
+    "05  同机位叠图 · 逐帧核对": {
+      "objects": 9850,
+      "meshObjects": 9737,
+      "uniqueMeshes": 789,
+      "facesBeforeInstancing": 2068900,
+      "faces": 45331206,
+      "cameras": 74,
+      "camera": "原帧 01 · 134_00000 · 君复体育馆"
+    }
+  },
+  "lighting": {
+    "01  滨江校区 · 独立沙盘": {
+      "sun": "日光 · 西南",
+      "elevationDeg": 40.962,
+      "azimuthDeg": 241.878
+    },
+    "02  滨江校区 · 街区环境": {
+      "sun": "日光 · 西南",
+      "elevationDeg": 40.962,
+      "azimuthDeg": 241.878
+    },
+    "03  航拍点云 · 参考": null,
+    "04  航拍航线 · 时间轴": {
+      "sun": "航拍日照 · 高度角约 23°",
+      "elevationDeg": 22.832,
+      "azimuthDeg": 271.986
+    },
+    "05  同机位叠图 · 逐帧核对": {
+      "sun": "航拍日照 · 高度角约 23°",
+      "elevationDeg": 22.832,
+      "azimuthDeg": 271.986
+    }
+  },
+  "collections": 80,
+  "pointSamples": 2695674,
+  "materials": 182,
+  "geographicObjects": 9737,
+  "packedTextures": 36,
+  "referenceStills": [
+    {
+      "frame": 1,
+      "key": "gym",
+      "source": "原帧 134_00000",
+      "alpha": 0.425
+    },
+    {
+      "frame": 2,
+      "key": "spring",
+      "source": "原帧 134_22940",
+      "alpha": 0.425
+    },
+    {
+      "frame": 3,
+      "key": "stone",
+      "source": "原帧 134_12596",
+      "alpha": 0.425
+    },
+    {
+      "frame": 4,
+      "key": "gate",
+      "source": "原帧 134_43644",
+      "alpha": 0.425
+    },
+    {
+      "frame": 5,
+      "key": "curtain",
+      "source": "原帧 134_36036",
+      "alpha": 0.425
+    },
+    {
+      "frame": 6,
+      "key": "portal",
+      "source": "原帧 134_40040",
+      "alpha": 0.425
+    },
+    {
+      "frame": 7,
+      "key": "arcade",
+      "source": "原帧 124_70938",
+      "alpha": 0.425
+    },
+    {
+      "frame": 8,
+      "key": "beacon",
+      "source": "原帧 124_75342",
+      "alpha": 0.425
+    },
+    {
+      "frame": 9,
+      "key": "westend",
+      "source": "原帧 124_59943",
+      "alpha": 0.425
+    },
+    {
+      "frame": 10,
+      "key": "splash",
+      "source": "原帧 124_07691",
+      "alpha": 0.425
+    },
+    {
+      "frame": 11,
+      "key": "music",
+      "source": "原帧 138_00000",
+      "alpha": 0.425
+    },
+    {
+      "frame": 12,
+      "key": "western",
+      "source": "原帧 124_18135",
+      "alpha": 0.425
+    },
+    {
+      "frame": 13,
+      "key": "arch",
+      "source": "原帧 124_43443",
+      "alpha": 0.425
+    },
+    {
+      "frame": 14,
+      "key": "dorm",
+      "source": "原帧 138_05389",
+      "alpha": 0.425
+    },
+    {
+      "frame": 15,
+      "key": "dorm2",
+      "source": "原帧 138_09593",
+      "alpha": 0.425
+    },
+    {
+      "frame": 16,
+      "key": "north",
+      "source": "原帧 138_08091",
+      "alpha": 0.425
+    },
+    {
+      "frame": 17,
+      "key": "pool",
+      "source": "原帧 138_12596",
+      "alpha": 0.425
+    },
+    {
+      "frame": 18,
+      "key": "forms",
+      "source": "原帧 130_06006",
+      "alpha": 0.425
+    },
+    {
+      "frame": 19,
+      "key": "field",
+      "source": "原帧 138_16200",
+      "alpha": 0.425
+    },
+    {
+      "frame": 20,
+      "key": "tower",
+      "source": "原帧 130_18018",
+      "alpha": 0.425
+    },
+    {
+      "frame": 21,
+      "key": "high",
+      "source": "原帧 130_21588",
+      "alpha": 0.425
+    },
+    {
+      "frame": 22,
+      "key": "detail",
+      "source": "原帧 130_26793",
+      "alpha": 0.425
+    },
+    {
+      "frame": 23,
+      "key": "eastend",
+      "source": "原帧 138_31532",
+      "alpha": 0.425
+    },
+    {
+      "frame": 24,
+      "key": "south",
+      "source": "原帧 138_33884",
+      "alpha": 0.425
+    },
+    {
+      "frame": 25,
+      "key": "main",
+      "source": "原帧 138_37654",
+      "alpha": 0.425
+    }
+  ],
+  "externalImages": [],
+  "externalLibraries": 0,
+  "groupHandles": 32,
+  "flights": {
+    "fps": 30,
+    "frames": 5567,
+    "takes": [
+      {
+        "clip": 124,
+        "name": "花园与西侧连桥",
+        "begin": 1,
+        "end": 2290,
+        "keys": 140
+      },
+      {
+        "clip": 130,
+        "name": "向东飞越运动区",
+        "begin": 2291,
+        "end": 3109,
+        "keys": 69
+      },
+      {
+        "clip": 134,
+        "name": "涌泉池与校前广场",
+        "begin": 3110,
+        "end": 4436,
+        "keys": 100
+      },
+      {
+        "clip": 138,
+        "name": "环顾校园",
+        "begin": 4437,
+        "end": 5567,
+        "keys": 127
+      }
+    ],
+    "checkedPoses": 1859,
+    "raysPerPose": 9,
+    "probeLimitMetres": 3.0,
+    "anyRay": [],
+    "centreOrMajority": []
+  }
+}

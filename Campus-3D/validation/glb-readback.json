@@ -1,0 +1,41 @@
+{
+  "meshObjects": 7097,
+  "uniqueMeshes": 712,
+  "triangles": 4645001,
+  "images": 28,
+  "bounds": [
+    [
+      -245.3828215961759,
+      9.212790502148437,
+      -4.627891540527344
+    ],
+    [
+      281.81373072615725,
+      247.72965240478516,
+      52.54433083534241
+    ]
+  ],
+  "dimensions": [
+    527.1965523223331,
+    238.51686190263672,
+    57.17222237586975
+  ],
+  "shading": {
+    "滨江校区.glb": {
+      "primitivesWithColor": 1638,
+      "positions": 1821340,
+      "leafBatches": 36,
+      "images": 28
+    },
+    "reference/街区环境.glb": {
+      "primitivesWithColor": 207,
+      "positions": 1113853,
+      "leafBatches": 14,
+      "images": 9
+    }
+  },
+  "meshesWithColorLayers": 712,
+  "alphaLayer": "叶丛 · 层叠叶片",
+  "alphaLink": true,
+  "opaqueFraction": 0.516
+}

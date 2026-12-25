@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9faf7">
+  <title>滨江校区 · 独立沙盘 | 杭州二中</title>
+  <style>/*__STYLE__*/</style>
+</head>
+<body>
+<header>
+  <div class="wordmark"><!--__MARK__--><div><strong>杭州二中 <em>滨江校区</em></strong><small>独立三维沙盘</small></div></div>
+  <nav aria-label="观察模式">
+    <button id="orbit" aria-pressed="true"><i data-k="cube"></i>自由观察</button>
+    <button id="movie" aria-pressed="false"><i data-k="movie"></i>航线回放</button>
+  </nav>
+  <button id="help" aria-label="使用说明" title="使用说明"><i data-k="help"></i><span>使用说明</span></button>
+</header>
+<main>
+  <div id="scene"></div>
+  <svg id="survey" aria-hidden="true">
+    <path id="outline"/><path id="wire"/>
+    <circle id="pinA" r="5"/><circle id="pinB" r="5"/>
+  </svg>
+  <div id="tools" class="paper normal" role="group" aria-label="显示选项">
+    <button id="plant" aria-pressed="true"><i data-k="leaf"></i>植被</button>
+    <button id="city" aria-pressed="false"><i data-k="layers"></i>街区</button>
+    <button id="sun" aria-pressed="false"><i data-k="sun"></i>斜阳</button>
+    <b></b>
+    <button id="plan" title="从上方俯看当前地点"><i data-k="plan"></i>俯视</button>
+    <button id="ruler" aria-pressed="false"><i data-k="ruler"></i>量距</button>
+  </div>
+  <div id="readout" class="paper normal" hidden>
+    <small>按模型比例估算</small>
+    <output id="values" aria-live="polite">在校园地面或建筑上点一下，标记起点</output>
+    <button id="redo" title="清除测量点" aria-label="清除测量点"><i data-k="return"></i></button>
+  </div>
+  <button id="north" class="normal paper" title="朝北" aria-label="朝北">
+    <svg viewBox="-24 -24 48 48" width="48" height="48">
+      <text fill="#283d38" x="0" y="-13" text-anchor="middle" font-size="9" font-weight="600">N</text>
+      <path d="M0-10 6 6 0 3-6 6Z" fill="#a13e2e"/><path d="M0 16 6 6 0 3-6 6Z" fill="#acb8b5"/>
+    </svg>
+  </button>
+  <div id="zoom" class="normal paper">
+    <button id="plus" title="放大" aria-label="放大"><i data-k="plus"></i></button>
+    <button id="home" title="回到校园全貌" aria-label="回到校园全貌"><i data-k="home"></i></button>
+    <button id="minus" title="缩小" aria-label="缩小"><i data-k="minus"></i></button>
+  </div>
+  <div id="locator" class="paper normal">
+    <button id="previous" title="上一个地点" aria-label="上一个地点"><i data-k="left"></i></button>
+    <label for="place"><span id="number">全校</span><span id="title">校园全貌</span><i data-k="down"></i><select id="place" aria-label="选择校园地点"></select></label>
+    <button id="next" title="下一个地点" aria-label="下一个地点"><i data-k="right"></i></button>
+  </div>
+  <div id="scale" class="normal" aria-hidden="true"><span id="scaleText"></span><div></div></div>
+  <div id="replay" class="paper film">
+    <select id="route" aria-label="选择航线"><option value="124">01　花园与西侧连桥</option><option value="130">02　飞越运动区</option><option value="134">03　涌泉池与校前广场</option><option value="138">04　环顾校园</option></select>
+    <div><button id="play" title="播放" aria-label="播放"><i data-k="play"></i></button>
+    <span id="elapsed">0:00</span>
+    <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="航线位置">
+    <span id="total">0:00</span></div>
+  </div>
+  <div id="wait" role="status"><span></span><b id="message">正在读取本地沙盘</b></div>
+</main>
+<footer><div class="normal">拖动旋转　右键平移　双击定位　滚轮缩放</div><div class="film">实拍轨迹拟合 · 空格播放或暂停</div>
+<span>航拍拟合 · 尺寸为估算值　<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap 贡献者</a></span>
+</footer>
+<dialog id="notes" aria-labelledby="heading">
+  <button id="close" title="关闭" aria-label="关闭"><i data-k="close"></i></button>
+  <small>杭州二中 · 滨江校区</small>
+  <h1 id="heading">沙盘使用说明</h1>
+  <p>这个文件已包含校园和街区模型，可离线打开，无需插件或其他文件。需要支持 WebGL 2 的浏览器。</p>
+  <h2>观察校园</h2>
+  <p>拖动旋转，右键拖动平移，滚轮缩放。触屏用单指旋转，双指平移、缩放。双击建筑或从下方选择 23 个地点。按方向键切换地点，按 0 查看全貌。</p>
+  <p>点指北针可恢复朝北。点「俯视」从上方观察选定地点。点「斜阳」可切换到按看台与灯杆阴影估计的日照方向。</p>
+  <h2>量距与回放</h2>
+  <p>按「量距」后依次点两个校内建筑或地面位置。量距会穿过树叶，显示水平距离、垂直高差和两点直线距离。再次点选可开始新一组。比例尺取画面中心观察距离，仅供参考。</p>
+  <p>航线按四段航拍的机位拟合。用空格键播放或暂停，左右键各移动一秒。回到「自由观察」可继续旋转模型。</p>
+  <h2>资料与范围</h2>
+  <p>根据四段航拍和公开资料复原建筑外部。以标准跑道为尺度参考，背面、林下及周边楼群有推定。保留西侧邻地作参照。请勿用于测绘、施工或飞行导航。沙盘不包含航拍截帧。</p>
+  <p>地理数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 贡献者</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL 1.0</a>。表面材质来自 <a href="https://polyhaven.com/license" target="_blank" rel="noreferrer">Poly Haven</a>，采用 CC0。</p>
+  <details><summary>开源组件许可</summary><pre><!--__LICENSE__--></pre></details>
+</dialog>
+<noscript>浏览三维沙盘需要 JavaScript。</noscript>
+<!--__PAYLOAD__-->
+</body>
+</html>

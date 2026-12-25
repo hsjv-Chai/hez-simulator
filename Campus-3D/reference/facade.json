@@ -1,0 +1,125 @@
+{
+  "building": "鹤琴书院",
+  "frame": "pre-scale, work units; approximate centre plane y=204.76",
+  "sampledBandZ": [
+    41.12,
+    42.75
+  ],
+  "views": [
+    {
+      "frame": "130_18018.jpg",
+      "centres": [
+        118.12,
+        121.92,
+        125.69,
+        129.48,
+        133.29,
+        137.07,
+        140.84,
+        144.62,
+        148.43,
+        152.2,
+        155.97,
+        159.76,
+        163.51,
+        167.34
+      ]
+    },
+    {
+      "frame": "130_21588.jpg",
+      "centres": [
+        118.15,
+        121.94,
+        125.73,
+        129.52,
+        133.32,
+        137.12,
+        140.88,
+        144.65,
+        148.44,
+        152.22,
+        155.99,
+        159.79,
+        163.55,
+        167.32
+      ]
+    },
+    {
+      "frame": "130_24391.jpg",
+      "centres": [
+        118.21,
+        122.0,
+        125.77,
+        129.55,
+        133.35,
+        137.15,
+        140.92,
+        144.69,
+        148.49,
+        152.25,
+        156.03,
+        159.82,
+        163.56,
+        167.33
+      ]
+    }
+  ],
+  "interval": 3.78214,
+  "centroidX": 142.7614,
+  "consistencyRMS": 0.0312,
+  "caveat": "Within-row fit, not absolute survey accuracy. Corners and heights interpreted by hand, north elevation extrapolated.",
+  "assumedWestCorner": 114.682,
+  "estimatedWidthBySymmetry": 56.16,
+  "interpretedEastEdge": 170.76,
+  "interpretedUpperWestWindowY": [
+    207.7,
+    211.88,
+    215.96,
+    219.5,
+    223.62,
+    227.78
+  ],
+  "interpretedWindowBandsZ": [
+    [
+      10.4,
+      12.7
+    ],
+    [
+      14.08,
+      16.1
+    ],
+    [
+      17.93,
+      20.02
+    ],
+    [
+      21.65,
+      23.64
+    ],
+    [
+      25.45,
+      27.64
+    ],
+    [
+      29.2,
+      31.17
+    ],
+    [
+      32.95,
+      35.18
+    ],
+    [
+      36.76,
+      38.18
+    ],
+    [
+      40.5,
+      42.6
+    ],
+    [
+      43.38,
+      45.47
+    ]
+  ],
+  "interpretedEaveZ": 47.46
+}

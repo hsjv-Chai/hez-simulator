@@ -1,0 +1,47 @@
+{
+  "engine": "webkit",
+  "offline": true,
+  "engineVersion": "27.2",
+  "localLinks": 11,
+  "gallery": 20,
+  "registeredPairs": 25,
+  "cloudMatches": 8,
+  "pins": 23,
+  "webgl": {
+    "context": "WebGL 2.0",
+    "pixels": [
+      1900,
+      1386
+    ]
+  },
+  "all3DViews": 24,
+  "flights": [
+    {
+      "clip": 124,
+      "poses": 140,
+      "verifiedKeys": 6,
+      "lastMark": "beacon"
+    },
+    {
+      "clip": 130,
+      "poses": 69,
+      "verifiedKeys": 4,
+      "lastMark": "detail"
+    },
+    {
+      "clip": 134,
+      "poses": 100,
+      "verifiedKeys": 6,
+      "lastMark": "gate"
+    },
+    {
+      "clip": 138,
+      "poses": 127,
+      "verifiedKeys": 9,
+      "lastMark": "main"
+    }
+  ],
+  "requests": [],
+  "pageErrors": [],
+  "outcome": "pass"
+}

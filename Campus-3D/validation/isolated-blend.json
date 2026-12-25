@@ -1,0 +1,13 @@
+{
+  "blender": "5.3.1",
+  "isolatedCopy": true,
+  "enabledAutoExecution": false,
+  "externalImageFilesFound": [],
+  "packedSurfaceImages": 36,
+  "packedReferenceStills": 25,
+  "embeddedMovieClips": 0,
+  "imageWidth": 912,
+  "imageHeight": 570,
+  "camera": "hero",
+  "suspectedMissingTexturePixelRatio": 0.0
+}

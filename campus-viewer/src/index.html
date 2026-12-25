@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b2c">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' file:; img-src 'self' file: blob: data:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>杭州二中 · 滨江校区</title>
+<style>/*CSS*/</style>
+</head>
+<body data-mode="pano">
+<main id="stage" aria-label="校园浏览">
+  <div class="surface" id="pano"></div>
+  <div class="surface" id="model" hidden></div>
+  <div class="surface" id="print" hidden></div>
+  <div id="markers" class="hud"></div>
+  <div id="loading" role="status"><span class="loader"></span><span id="loadText">正在打开校园</span></div>
+  <div id="error" role="alert" hidden>
+    <h2 id="errorTitle">此视角暂时无法显示</h2>
+    <p id="errorText">请保留同目录的 assets 文件夹。</p>
+    <div><button id="retry">重新加载</button><button id="fallback">打开高清原图</button></div>
+  </div>
+</main>
+<div class="shade hud" aria-hidden="true"></div>
+<header class="hud">
+  <div id="identity">
+    <svg width="34" height="38" aria-hidden="true" viewBox="0 0 38 42" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+      <path d="m2 8 34-6v3L2 11z" fill="currentColor" stroke-width=".8"/>
+      <path d="M6 11v28m26-33v33M3 17h32M3 21h32M5 26h28M5 31h28M5 36h28M3 39h32M12 10v7m5-8v8m5-9v9m5-10v10M16 21v18m6-18v18"/>
+      <path d="M11 22v16m16-16v16" opacity=".65"/>
+    </svg>
+    <div><strong>杭州二中</strong><span>滨江校区</span></div>
+  </div>
+  <nav aria-label="浏览模式">
+    <button data-mode="pano" aria-pressed="true"><i data-icon="pano"></i><span>全景环视</span></button>
+    <button data-mode="model" aria-pressed="false"><i data-icon="box"></i><span>三维沙盘</span></button>
+    <button data-mode="print" aria-pressed="false"><i data-icon="image"></i><span>高清原图</span></button>
+  </nav>
+  <div class="actions">
+    <button id="guide" class="round glass" aria-label="操作说明" title="操作说明（?）"><i data-icon="help"></i></button>
+    <button id="fullscreen" class="round glass" aria-label="全屏" title="全屏（F）"><i data-icon="full"></i></button>
+  </div>
+</header>
+<div id="tools" class="hud">
+  <button id="north" class="round glass" aria-label="朝北" title="朝北">
+    <svg viewBox="0 0 54 54" aria-hidden="true">
+      <circle cx="27" cy="27" r="23" stroke="currentColor" stroke-dasharray="1 5.02" stroke-width="2.8" opacity=".38" fill="none"/>
+      <g id="needle"><text x="27" y="13.8" font-size="9" fill="currentColor" font-weight="700" text-anchor="middle">N</text>
+      <path d="m27 16-6 14 6-2 6 2Z" fill="#ff996a"/><path d="m27 41-6-10 6-2 6 2Z" fill="currentColor" opacity=".88"/></g>
+    </svg>
+  </button>
+  <div class="zoomStack glass">
+    <button id="plus" aria-label="放大" title="放大（+）"><i data-icon="plus"></i></button>
+    <button id="reset" aria-label="视角复位" title="视角复位（0）"><i data-icon="reset"></i></button>
+    <button id="minus" aria-label="缩小" title="缩小（−）"><i data-icon="minus"></i></button>
+  </div>
+  <button id="clean" class="round glass" title="隐藏界面（H）" aria-label="隐藏界面"><i data-icon="hide"></i></button>
+</div>
+<div class="hud" id="layerBar" hidden>
+  <div class="glass" role="group" aria-label="沙盘显示">
+    <button id="layers" aria-expanded="false"><i data-icon="layers"></i><span>图层</span></button>
+    <button id="aerial"><i data-icon="plan"></i><span>俯视</span></button>
+    <button id="home" title="回到校园全貌（Home）"><i data-icon="home"></i><span>全校</span></button>
+  </div>
+  <div id="options" hidden>
+    <button id="trees" aria-pressed="true">校园植被<b></b></button>
+    <button id="city" aria-pressed="false">外围街区<b></b></button>
+    <button id="late" aria-pressed="false">斜阳光照<b></b></button>
+    <button id="quality" aria-pressed="true">停稳后显示原版枝叶<b></b></button>
+  </div>
+</div>
+<div id="info" class="hud">
+  <div id="meta"><span id="index"></span><span class="rule"></span><span id="category"></span></div>
+  <h1 id="name" aria-live="polite"></h1>
+  <div id="hint"></div>
+</div>
+<div id="context" class="hud">
+  <button id="labels" class="round glass" title="地标（L）" aria-label="显示地标" aria-pressed="true"><i data-icon="pin"></i></button>
+  <button id="rotate" class="round glass" title="自动旋转（空格）" aria-label="自动旋转" aria-pressed="false"><i data-icon="spin"></i></button>
+  <button id="pixel" class="glass pill" hidden>1 : 1</button>
+  <a id="download" class="round glass" hidden title="打开原尺寸 PNG" aria-label="打开原尺寸 PNG" target="_blank" rel="noopener"><i data-icon="external"></i></a>
+  <button id="related" class="glass pill"><i data-icon="image"></i><span>同机位原图</span></button>
+</div>
+<footer class="hud">
+  <button class="browse glass" id="browse"><i data-icon="grid"></i><span>全部地点</span></button>
+  <button class="step" id="prev" title="上一个（←）" aria-label="上一个"><i data-icon="left"></i></button>
+  <div id="strip" aria-label="快速切换" role="group"></div>
+  <button class="step" id="next" title="下一个（→）" aria-label="下一个"><i data-icon="right"></i></button>
+</footer>
+<div class="legal hud">© OpenStreetMap 贡献者</div>
+<button id="restore" hidden class="round glass" aria-label="恢复界面" title="恢复界面（H）"><i data-icon="show"></i></button>
+<div role="status" id="toast" hidden></div>
+<dialog id="library" aria-labelledby="libName">
+  <div class="dialogTop"><h2 id="libName">全部地点</h2><button data-close class="close round" aria-label="关闭目录"><i data-icon="close"></i></button></div>
+  <label id="find"><i data-icon="search"></i><input type="search" id="search" placeholder="搜索地点" autocomplete="off"><span id="matches"></span></label>
+  <div id="grid"></div>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="dialogTop"><h2 id="helpTitle">怎么看校园</h2><button data-close class="close round" aria-label="关闭说明"><i data-icon="close"></i></button></div>
+  <div class="helpContent">
+    <section><h3><i data-icon="pano"></i>全景环视</h3><p>在十个固定机位拖动环看，滚轮或双指缩放。点画面上的地标换位置。全景由原工程离线渲染，每张 8192 × 4096。</p></section>
+    <section><h3><i data-icon="box"></i>三维沙盘</h3><p>拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放。触屏用双指平移和缩放。双击建筑靠近，点「全校」回到总览。</p><p>移动时使用轻量树冠，停稳后显示原版校园枝叶。光照、玻璃、远处街区用浏览器实时绘制。想更省电，可在「图层」里关掉原版枝叶。</p></section>
+    <section><h3><i data-icon="image"></i>高清原图</h3><p>用 45 张原版 PNG 看细节。双击放大，拖动画面平移，点右下角的箭头打开原文件。原图自带的光影不会随沙盘设置改变。</p></section>
+    <div class="shortcuts">
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>切换模式</span><span><kbd>←</kbd><kbd>→</kbd>上一个或下一个</span>
+      <span><kbd>0</kbd>复位</span><span><kbd>H</kbd>隐藏或恢复界面</span>
+      <span><kbd>F</kbd>全屏</span><span><kbd>L</kbd>地标</span><span><kbd>空格</kbd>旋转或暂停</span><span><kbd>G</kbd>打开目录</span>
+    </div>
+    <p class="credits">此查看器离线运行。模型表现室外空间，背面、林下与街区有推定。全景和原图均为三维渲染，未嵌入航拍原帧。地理数据 © OpenStreetMap 贡献者，ODbL 1.0。贴图来自 Poly Haven，CC0。组件及数据许可见 assets/licenses。</p>
+  </div>
+</dialog>
+<noscript>请用启用 JavaScript 的浏览器打开，或直接浏览 assets/prints 文件夹中的原图。</noscript>
+<script>/*CODE*/</script>
+</body>
+</html>

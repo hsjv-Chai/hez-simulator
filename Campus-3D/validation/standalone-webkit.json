@@ -1,0 +1,114 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "file": "standalone",
+  "network": [],
+  "errors": [],
+  "frames": [
+    [
+      124,
+      "1:16",
+      "0:12"
+    ],
+    [
+      130,
+      "0:27",
+      "0:12"
+    ],
+    [
+      134,
+      "0:44",
+      "0:12"
+    ],
+    [
+      138,
+      "0:37",
+      "0:12"
+    ]
+  ],
+  "screenTests": [
+    {
+      "width": 1024,
+      "height": 768,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "width": 568,
+      "height": 320,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "test": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "track": {
+    "plan": 74.6,
+    "height": 0,
+    "direct": 74.6
+  },
+  "expectedDiameter": 74.801,
+  "tower": {
+    "plan": 26.9,
+    "height": 49.6,
+    "direct": 56.4
+  }
+}

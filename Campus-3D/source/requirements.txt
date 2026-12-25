@@ -1,0 +1,5 @@
+# CPython 3.12. Used outside Blender. Raw photogrammetry is optional.
+numpy==2.5.5
+scipy==1.18.1
+shapely==2.2.0
+mapbox_earcut==2.1.0

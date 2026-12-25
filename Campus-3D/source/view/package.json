@@ -1,0 +1,17 @@
+{
+  "name": "binjiang-model-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs --strict"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.0",
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

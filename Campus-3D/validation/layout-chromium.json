@@ -1,0 +1,775 @@
+{
+  "engine": "chromium",
+  "offline": true,
+  "emulation": "touch, 1 device pixel per CSS pixel",
+  "results": [
+    {
+      "width": 320,
+      "height": 568,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        290,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        290,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        290,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        290,
+        330
+      ],
+      "issues": false
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        330,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        330,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        330,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        330,
+        330
+      ],
+      "issues": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        360,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        360,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        360,
+        260
+      ],
+      "issues": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        360,
+        351
+      ],
+      "issues": false
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        400,
+        267
+      ],
+      "issues": false
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        400,
+        267
+      ],
+      "issues": false
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        400,
+        267
+      ],
+      "issues": false
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        400,
+        387
+      ],
+      "issues": false
+    },
+    {
+      "width": 568,
+      "height": 320,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 149,
+      "view": [
+        363,
+        234
+      ],
+      "issues": false
+    },
+    {
+      "width": 568,
+      "height": 320,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 149,
+      "view": [
+        363,
+        234
+      ],
+      "issues": false
+    },
+    {
+      "width": 568,
+      "height": 320,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 149,
+      "view": [
+        363,
+        234
+      ],
+      "issues": false
+    },
+    {
+      "width": 568,
+      "height": 320,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 149,
+      "view": [
+        363,
+        234
+      ],
+      "issues": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 216,
+      "view": [
+        606,
+        304
+      ],
+      "issues": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 216,
+      "view": [
+        606,
+        304
+      ],
+      "issues": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 216,
+      "view": [
+        606,
+        304
+      ],
+      "issues": false
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 216,
+      "view": [
+        606,
+        304
+      ],
+      "issues": false
+    },
+    {
+      "width": 932,
+      "height": 430,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 256,
+      "view": [
+        673,
+        344
+      ],
+      "issues": false
+    },
+    {
+      "width": 932,
+      "height": 430,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 256,
+      "view": [
+        673,
+        344
+      ],
+      "issues": false
+    },
+    {
+      "width": 932,
+      "height": 430,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 256,
+      "view": [
+        673,
+        344
+      ],
+      "issues": false
+    },
+    {
+      "width": 932,
+      "height": 430,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 256,
+      "view": [
+        673,
+        344
+      ],
+      "issues": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        738,
+        476
+      ],
+      "issues": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 119,
+      "view": [
+        738,
+        476
+      ],
+      "issues": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        738,
+        476
+      ],
+      "issues": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 53,
+      "view": [
+        738,
+        563
+      ],
+      "issues": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 347,
+      "view": [
+        660,
+        585
+      ],
+      "issues": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 373,
+      "view": [
+        660,
+        585
+      ],
+      "issues": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 347,
+      "view": [
+        660,
+        585
+      ],
+      "issues": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 347,
+      "view": [
+        660,
+        585
+      ],
+      "issues": false
+    },
+    {
+      "width": 1280,
+      "height": 740,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 317,
+      "view": [
+        891,
+        558
+      ],
+      "issues": false
+    },
+    {
+      "width": 1280,
+      "height": 740,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 343,
+      "view": [
+        891,
+        558
+      ],
+      "issues": false
+    },
+    {
+      "width": 1280,
+      "height": 740,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 317,
+      "view": [
+        891,
+        558
+      ],
+      "issues": false
+    },
+    {
+      "width": 1280,
+      "height": 740,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 317,
+      "view": [
+        891,
+        558
+      ],
+      "issues": false
+    },
+    {
+      "width": 1536,
+      "height": 960,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 544,
+      "view": [
+        1069,
+        772
+      ],
+      "issues": false
+    },
+    {
+      "width": 1536,
+      "height": 960,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 544,
+      "view": [
+        1069,
+        772
+      ],
+      "issues": false
+    },
+    {
+      "width": 1536,
+      "height": 960,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 544,
+      "view": [
+        1069,
+        772
+      ],
+      "issues": false
+    },
+    {
+      "width": 1536,
+      "height": 960,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 544,
+      "view": [
+        1069,
+        772
+      ],
+      "issues": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "mode": "album",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 652,
+      "view": [
+        1404,
+        889
+      ],
+      "issues": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "mode": "compare",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 652,
+      "view": [
+        1404,
+        889
+      ],
+      "issues": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "mode": "map",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 652,
+      "view": [
+        1404,
+        889
+      ],
+      "issues": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "mode": "orbit",
+      "clipped": 0,
+      "conflict": [],
+      "outside": [],
+      "merged": 0,
+      "covered": 0,
+      "cardsHeight": 652,
+      "view": [
+        1404,
+        889
+      ],
+      "issues": false
+    }
+  ]
+}

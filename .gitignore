@@ -1,0 +1,31 @@
+# Only the model and the offline viewer belong to this repository.
+/*
+!/.gitignore
+!/README.md
+!/Campus-3D/
+!/campus-viewer/
+
+.DS_Store
+node_modules/
+.test/
+materials/
+*.log
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+
+# Download the packaged builds from GitHub Releases.
+/Campus-3D/*.blend*
+/Campus-3D/*.glb
+/Campus-3D/reference/*.glb
+/Campus-3D/*.pdf
+/Campus-3D/*.html
+/Campus-3D/SHA256SUMS.txt
+/Campus-3D/renders/*.png
+!/Campus-3D/renders/hero.png
+!/Campus-3D/renders/scan-hero.png
+/Campus-3D/viewer/*.js
+/Campus-3D/viewer/*.css
+/Campus-3D/viewer/thumbs/
