@@ -1,5 +1,15 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+## 滨江校区模型 v1.1.0
+
+**[下载 Blender 模型 · 263 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.1.0/Campus-Clock.zip)**　·　[场景与操作说明](Campus-Clock/README.md)　·　[八方向环绕预览](Campus-Clock/renders/orbit.png)
+
+解压后打开 `Binjiang-Campus.blend`。本版校正了楼梯间塔冠与四角砖墙的错位，细化了钟楼、弧形玻璃电梯和国际部门厅。场景 16 第 1–3 帧可对照原机位、正面和侧面。场景 22 可连续绕塔一周。
+
+![同一机位看楼梯间，左为修正前，右为修正后](Campus-Clock/renders/joint-comparison.png)
+
+## 初版模型与离线查看器 v1.0.0
+
 **[下载离线查看器 · 396 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.0.0/Campus-Viewer.zip)**　·　[下载完整建模工程 · 633 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.0.0/Campus-3D.zip)
 
 ![从东南角看杭州二中滨江校区](Campus-3D/renders/hero.png)

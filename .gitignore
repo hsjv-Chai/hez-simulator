@@ -4,6 +4,7 @@
 !/README.md
 !/Campus-3D/
 !/campus-viewer/
+!/Campus-Clock/
 
 .DS_Store
 node_modules/
@@ -29,3 +30,9 @@ __pycache__/
 /Campus-3D/viewer/*.js
 /Campus-3D/viewer/*.css
 /Campus-3D/viewer/thumbs/
+
+# Public Blender file and generated integrity manifest are release assets.
+/Campus-Clock/*.blend*
+/Campus-Clock/SHA256SUMS.txt
+/Campus-Clock/*.zip
+/Campus-Clock/renders/*.mp4

@@ -1,0 +1,2955 @@
+{
+ "native": "1b163f392a856061077ec83ffdd0e0cf53467ed80e97c3d2efab46195e7ba891",
+ "method": "All visible static stair meshes in the saved model are evaluated in each solid scene. Pair unique vertices by position at the minimum crown and maximum wall heights, independent of the fitted dimensions. Project the same eight pairs with the active Blender film matrices, including shift, at scene resolution. Errors describe the model seam, not site accuracy or occlusion. Only scene 22 visibility is separately ray tested.",
+ "scenes": [
+  {
+   "scene": 1,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 2,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 4,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 5,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 6,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 9,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 10,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 11,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 12,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 13,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 14,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 15,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 16,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 17,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 18,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 19,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 20,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 21,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  },
+  {
+   "scene": 22,
+   "objects": 31,
+   "vertices": 17592,
+   "maxSceneChangeM": 0.0,
+   "pairs": 8,
+   "max3dGapMm": 0.0031646648053128097
+  }
+ ],
+ "projected": [
+  {
+   "scene": 13,
+   "frame": 1,
+   "camera": "reel04",
+   "maxPx": 0.0001184,
+   "film": [
+    3528,
+    1480
+   ],
+   "lowerXY": [
+    [
+     2423.92342,
+     507.78817
+    ],
+    [
+     2477.19989,
+     502.33639
+    ],
+    [
+     2636.64647,
+     486.02014
+    ],
+    [
+     2370.25022,
+     436.42252
+    ],
+    [
+     2693.08996,
+     480.24422
+    ],
+    [
+     2428.09819,
+     429.82287
+    ],
+    [
+     2601.75235,
+     410.01134
+    ],
+    [
+     2663.41499,
+     402.97647
+    ]
+   ],
+   "upperXY": [
+    [
+     2423.92352,
+     507.78818
+    ],
+    [
+     2477.19999,
+     502.3364
+    ],
+    [
+     2636.64657,
+     486.02015
+    ],
+    [
+     2370.25032,
+     436.42253
+    ],
+    [
+     2693.09007,
+     480.24423
+    ],
+    [
+     2428.0983,
+     429.82288
+    ],
+    [
+     2601.75246,
+     410.01135
+    ],
+    [
+     2663.41511,
+     402.97648
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 14,
+   "frame": 1,
+   "camera": "crownFace",
+   "maxPx": 0.0003552,
+   "film": [
+    1956,
+    2292
+   ],
+   "lowerXY": [
+    [
+     719.77009,
+     1625.36456
+    ],
+    [
+     879.59947,
+     1609.00923
+    ],
+    [
+     1357.93912,
+     1560.06049
+    ],
+    [
+     558.7505,
+     1411.26763
+    ],
+    [
+     1527.26959,
+     1542.73272
+    ],
+    [
+     732.2944,
+     1391.46867
+    ],
+    [
+     1253.25678,
+     1332.0341
+    ],
+    [
+     1438.24467,
+     1310.92949
+    ]
+   ],
+   "upperXY": [
+    [
+     719.77038,
+     1625.3646
+    ],
+    [
+     879.59976,
+     1609.00926
+    ],
+    [
+     1357.93944,
+     1560.06052
+    ],
+    [
+     558.7508,
+     1411.26766
+    ],
+    [
+     1527.26991,
+     1542.73275
+    ],
+    [
+     732.29471,
+     1391.4687
+    ],
+    [
+     1253.25712,
+     1332.03413
+    ],
+    [
+     1438.24503,
+     1310.92952
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 16,
+   "frame": 1,
+   "camera": "jointSame",
+   "maxPx": 0.0003844,
+   "film": [
+    1884,
+    1452
+   ],
+   "lowerXY": [
+    [
+     833.36939,
+     847.62016
+    ],
+    [
+     1005.21505,
+     825.40411
+    ],
+    [
+     1521.88502,
+     758.60919
+    ],
+    [
+     682.83951,
+     587.99249
+    ],
+    [
+     1705.63992,
+     734.85331
+    ],
+    [
+     871.89077,
+     560.69165
+    ],
+    [
+     1442.57181,
+     478.27977
+    ],
+    [
+     1646.36547,
+     448.84991
+    ]
+   ],
+   "upperXY": [
+    [
+     833.36969,
+     847.62019
+    ],
+    [
+     1005.21536,
+     825.40414
+    ],
+    [
+     1521.88536,
+     758.60922
+    ],
+    [
+     682.83984,
+     587.99252
+    ],
+    [
+     1705.64027,
+     734.85334
+    ],
+    [
+     871.89111,
+     560.69167
+    ],
+    [
+     1442.57218,
+     478.27979
+    ],
+    [
+     1646.36585,
+     448.84993
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 16,
+   "frame": 2,
+   "camera": "jointFront",
+   "maxPx": 0.0003469,
+   "film": [
+    1884,
+    1452
+   ],
+   "lowerXY": [
+    [
+     591.36725,
+     668.2475
+    ],
+    [
+     734.67915,
+     668.24752
+    ],
+    [
+     1150.17645,
+     668.24755
+    ],
+    [
+     543.89269,
+     660.42797
+    ],
+    [
+     1292.6327,
+     668.24756
+    ],
+    [
+     706.60887,
+     660.42798
+    ],
+    [
+     1178.36322,
+     660.42802
+    ],
+    [
+     1340.10746,
+     660.42803
+    ]
+   ],
+   "upperXY": [
+    [
+     591.36752,
+     668.2476
+    ],
+    [
+     734.67942,
+     668.24762
+    ],
+    [
+     1150.17674,
+     668.24765
+    ],
+    [
+     543.893,
+     660.42808
+    ],
+    [
+     1292.63299,
+     668.24766
+    ],
+    [
+     706.60918,
+     660.42809
+    ],
+    [
+     1178.36355,
+     660.42813
+    ],
+    [
+     1340.10779,
+     660.42814
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 16,
+   "frame": 3,
+   "camera": "jointSide",
+   "maxPx": 0.0001703,
+   "film": [
+    1884,
+    1452
+   ],
+   "lowerXY": [
+    [
+     947.39177,
+     743.04076
+    ],
+    [
+     1035.583,
+     743.67341
+    ],
+    [
+     1317.43936,
+     745.69534
+    ],
+    [
+     506.31794,
+     746.81606
+    ],
+    [
+     1424.21525,
+     746.46132
+    ],
+    [
+     595.33759,
+     747.64924
+    ],
+    [
+     884.14382,
+     750.35233
+    ],
+    [
+     995.29767,
+     751.39268
+    ]
+   ],
+   "upperXY": [
+    [
+     947.39186,
+     743.04084
+    ],
+    [
+     1035.5831,
+     743.67349
+    ],
+    [
+     1317.43949,
+     745.69543
+    ],
+    [
+     506.31801,
+     746.81616
+    ],
+    [
+     1424.2154,
+     746.46141
+    ],
+    [
+     595.33767,
+     747.64934
+    ],
+    [
+     884.14393,
+     750.35244
+    ],
+    [
+     995.2978,
+     751.39279
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 17,
+   "frame": 1,
+   "camera": "lanternRear",
+   "maxPx": 0.0001874,
+   "film": [
+    3240,
+    2025
+   ],
+   "lowerXY": [
+    [
+     1376.5505,
+     1756.29142
+    ],
+    [
+     1239.7742,
+     1743.91049
+    ],
+    [
+     884.90605,
+     1711.78782
+    ],
+    [
+     2166.37354,
+     1706.26504
+    ],
+    [
+     775.67277,
+     1701.89998
+    ],
+    [
+     2022.64531,
+     1696.44934
+    ],
+    [
+     1645.63063,
+     1670.70169
+    ],
+    [
+     1528.37003,
+     1662.69354
+    ]
+   ],
+   "upperXY": [
+    [
+     1376.55041,
+     1756.29154
+    ],
+    [
+     1239.77411,
+     1743.9106
+    ],
+    [
+     884.906,
+     1711.78794
+    ],
+    [
+     2166.3734,
+     1706.26515
+    ],
+    [
+     775.67273,
+     1701.90009
+    ],
+    [
+     2022.64518,
+     1696.44945
+    ],
+    [
+     1645.63053,
+     1670.7018
+    ],
+    [
+     1528.36994,
+     1662.69364
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 17,
+   "frame": 2,
+   "camera": "lanternSide",
+   "maxPx": 0.0001827,
+   "film": [
+    3240,
+    2025
+   ],
+   "lowerXY": [
+    [
+     1641.39541,
+     1592.07907
+    ],
+    [
+     1511.92714,
+     1592.83455
+    ],
+    [
+     1140.89979,
+     1594.99953
+    ],
+    [
+     2064.47693,
+     1571.75397
+    ],
+    [
+     1015.15262,
+     1595.73327
+    ],
+    [
+     1943.1201,
+     1572.5116
+    ],
+    [
+     1595.04955,
+     1574.68461
+    ],
+    [
+     1476.98549,
+     1575.42168
+    ]
+   ],
+   "upperXY": [
+    [
+     1641.39526,
+     1592.07917
+    ],
+    [
+     1511.92699,
+     1592.83464
+    ],
+    [
+     1140.89965,
+     1594.99963
+    ],
+    [
+     2064.47677,
+     1571.75406
+    ],
+    [
+     1015.15248,
+     1595.73337
+    ],
+    [
+     1943.11995,
+     1572.51169
+    ],
+    [
+     1595.04941,
+     1574.6847
+    ],
+    [
+     1476.98535,
+     1575.42177
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 18,
+   "frame": 1,
+   "camera": "reel09",
+   "maxPx": 0.0001593,
+   "film": [
+    3528,
+    1480
+   ],
+   "lowerXY": [
+    [
+     39.28776,
+     94.17277
+    ],
+    [
+     102.96168,
+     103.10044
+    ],
+    [
+     277.81516,
+     127.61643
+    ],
+    [
+     121.981,
+     46.56985
+    ],
+    [
+     334.64451,
+     135.58438
+    ],
+    [
+     189.08507,
+     56.87472
+    ],
+    [
+     372.63353,
+     85.06141
+    ],
+    [
+     432.06133,
+     94.18746
+    ]
+   ],
+   "upperXY": [
+    [
+     39.28791,
+     94.17282
+    ],
+    [
+     102.96182,
+     103.10049
+    ],
+    [
+     277.81529,
+     127.61648
+    ],
+    [
+     121.98115,
+     46.5699
+    ],
+    [
+     334.64464,
+     135.58443
+    ],
+    [
+     189.08522,
+     56.87477
+    ],
+    [
+     372.63367,
+     85.06146
+    ],
+    [
+     432.06146,
+     94.18751
+    ]
+   ],
+   "pairsInsideFilm": 8
+  },
+  {
+   "scene": 22,
+   "frame": 1,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001986
+  },
+  {
+   "scene": 22,
+   "frame": 2,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001976
+  },
+  {
+   "scene": 22,
+   "frame": 3,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001966
+  },
+  {
+   "scene": 22,
+   "frame": 4,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001955
+  },
+  {
+   "scene": 22,
+   "frame": 5,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001943
+  },
+  {
+   "scene": 22,
+   "frame": 6,
+   "camera": "orbitJoint",
+   "maxPx": 0.000193
+  },
+  {
+   "scene": 22,
+   "frame": 7,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001917
+  },
+  {
+   "scene": 22,
+   "frame": 8,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001902
+  },
+  {
+   "scene": 22,
+   "frame": 9,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001887
+  },
+  {
+   "scene": 22,
+   "frame": 10,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001872
+  },
+  {
+   "scene": 22,
+   "frame": 11,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001855
+  },
+  {
+   "scene": 22,
+   "frame": 12,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001838
+  },
+  {
+   "scene": 22,
+   "frame": 13,
+   "camera": "orbitJoint",
+   "maxPx": 0.000182
+  },
+  {
+   "scene": 22,
+   "frame": 14,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001801
+  },
+  {
+   "scene": 22,
+   "frame": 15,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001782
+  },
+  {
+   "scene": 22,
+   "frame": 16,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001762
+  },
+  {
+   "scene": 22,
+   "frame": 17,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001741
+  },
+  {
+   "scene": 22,
+   "frame": 18,
+   "camera": "orbitJoint",
+   "maxPx": 0.000172
+  },
+  {
+   "scene": 22,
+   "frame": 19,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001698
+  },
+  {
+   "scene": 22,
+   "frame": 20,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001675
+  },
+  {
+   "scene": 22,
+   "frame": 21,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001652
+  },
+  {
+   "scene": 22,
+   "frame": 22,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001628
+  },
+  {
+   "scene": 22,
+   "frame": 23,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001604
+  },
+  {
+   "scene": 22,
+   "frame": 24,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001579
+  },
+  {
+   "scene": 22,
+   "frame": 25,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001554
+  },
+  {
+   "scene": 22,
+   "frame": 26,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001528
+  },
+  {
+   "scene": 22,
+   "frame": 27,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001502
+  },
+  {
+   "scene": 22,
+   "frame": 28,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001475
+  },
+  {
+   "scene": 22,
+   "frame": 29,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001448
+  },
+  {
+   "scene": 22,
+   "frame": 30,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001421
+  },
+  {
+   "scene": 22,
+   "frame": 31,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001394
+  },
+  {
+   "scene": 22,
+   "frame": 32,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001366
+  },
+  {
+   "scene": 22,
+   "frame": 33,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001338
+  },
+  {
+   "scene": 22,
+   "frame": 34,
+   "camera": "orbitJoint",
+   "maxPx": 0.000131
+  },
+  {
+   "scene": 22,
+   "frame": 35,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001283
+  },
+  {
+   "scene": 22,
+   "frame": 36,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001255
+  },
+  {
+   "scene": 22,
+   "frame": 37,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001227
+  },
+  {
+   "scene": 22,
+   "frame": 38,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001199
+  },
+  {
+   "scene": 22,
+   "frame": 39,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001172
+  },
+  {
+   "scene": 22,
+   "frame": 40,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001145
+  },
+  {
+   "scene": 22,
+   "frame": 41,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001119
+  },
+  {
+   "scene": 22,
+   "frame": 42,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001093
+  },
+  {
+   "scene": 22,
+   "frame": 43,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001076
+  },
+  {
+   "scene": 22,
+   "frame": 44,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001059
+  },
+  {
+   "scene": 22,
+   "frame": 45,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001042
+  },
+  {
+   "scene": 22,
+   "frame": 46,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001026
+  },
+  {
+   "scene": 22,
+   "frame": 47,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001009
+  },
+  {
+   "scene": 22,
+   "frame": 48,
+   "camera": "orbitJoint",
+   "maxPx": 9.93e-05
+  },
+  {
+   "scene": 22,
+   "frame": 49,
+   "camera": "orbitJoint",
+   "maxPx": 9.76e-05
+  },
+  {
+   "scene": 22,
+   "frame": 50,
+   "camera": "orbitJoint",
+   "maxPx": 9.6e-05
+  },
+  {
+   "scene": 22,
+   "frame": 51,
+   "camera": "orbitJoint",
+   "maxPx": 9.45e-05
+  },
+  {
+   "scene": 22,
+   "frame": 52,
+   "camera": "orbitJoint",
+   "maxPx": 9.3e-05
+  },
+  {
+   "scene": 22,
+   "frame": 53,
+   "camera": "orbitJoint",
+   "maxPx": 9.15e-05
+  },
+  {
+   "scene": 22,
+   "frame": 54,
+   "camera": "orbitJoint",
+   "maxPx": 9.01e-05
+  },
+  {
+   "scene": 22,
+   "frame": 55,
+   "camera": "orbitJoint",
+   "maxPx": 8.87e-05
+  },
+  {
+   "scene": 22,
+   "frame": 56,
+   "camera": "orbitJoint",
+   "maxPx": 8.74e-05
+  },
+  {
+   "scene": 22,
+   "frame": 57,
+   "camera": "orbitJoint",
+   "maxPx": 8.62e-05
+  },
+  {
+   "scene": 22,
+   "frame": 58,
+   "camera": "orbitJoint",
+   "maxPx": 8.5e-05
+  },
+  {
+   "scene": 22,
+   "frame": 59,
+   "camera": "orbitJoint",
+   "maxPx": 8.4e-05
+  },
+  {
+   "scene": 22,
+   "frame": 60,
+   "camera": "orbitJoint",
+   "maxPx": 8.33e-05
+  },
+  {
+   "scene": 22,
+   "frame": 61,
+   "camera": "orbitJoint",
+   "maxPx": 8.37e-05
+  },
+  {
+   "scene": 22,
+   "frame": 62,
+   "camera": "orbitJoint",
+   "maxPx": 8.42e-05
+  },
+  {
+   "scene": 22,
+   "frame": 63,
+   "camera": "orbitJoint",
+   "maxPx": 8.49e-05
+  },
+  {
+   "scene": 22,
+   "frame": 64,
+   "camera": "orbitJoint",
+   "maxPx": 8.58e-05
+  },
+  {
+   "scene": 22,
+   "frame": 65,
+   "camera": "orbitJoint",
+   "maxPx": 8.69e-05
+  },
+  {
+   "scene": 22,
+   "frame": 66,
+   "camera": "orbitJoint",
+   "maxPx": 8.81e-05
+  },
+  {
+   "scene": 22,
+   "frame": 67,
+   "camera": "orbitJoint",
+   "maxPx": 8.95e-05
+  },
+  {
+   "scene": 22,
+   "frame": 68,
+   "camera": "orbitJoint",
+   "maxPx": 9.11e-05
+  },
+  {
+   "scene": 22,
+   "frame": 69,
+   "camera": "orbitJoint",
+   "maxPx": 9.28e-05
+  },
+  {
+   "scene": 22,
+   "frame": 70,
+   "camera": "orbitJoint",
+   "maxPx": 9.46e-05
+  },
+  {
+   "scene": 22,
+   "frame": 71,
+   "camera": "orbitJoint",
+   "maxPx": 9.65e-05
+  },
+  {
+   "scene": 22,
+   "frame": 72,
+   "camera": "orbitJoint",
+   "maxPx": 9.85e-05
+  },
+  {
+   "scene": 22,
+   "frame": 73,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001006
+  },
+  {
+   "scene": 22,
+   "frame": 74,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001028
+  },
+  {
+   "scene": 22,
+   "frame": 75,
+   "camera": "orbitJoint",
+   "maxPx": 0.000105
+  },
+  {
+   "scene": 22,
+   "frame": 76,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001073
+  },
+  {
+   "scene": 22,
+   "frame": 77,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001096
+  },
+  {
+   "scene": 22,
+   "frame": 78,
+   "camera": "orbitJoint",
+   "maxPx": 0.000112
+  },
+  {
+   "scene": 22,
+   "frame": 79,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001143
+  },
+  {
+   "scene": 22,
+   "frame": 80,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001167
+  },
+  {
+   "scene": 22,
+   "frame": 81,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001191
+  },
+  {
+   "scene": 22,
+   "frame": 82,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001215
+  },
+  {
+   "scene": 22,
+   "frame": 83,
+   "camera": "orbitJoint",
+   "maxPx": 0.000124
+  },
+  {
+   "scene": 22,
+   "frame": 84,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001263
+  },
+  {
+   "scene": 22,
+   "frame": 85,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001287
+  },
+  {
+   "scene": 22,
+   "frame": 86,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001311
+  },
+  {
+   "scene": 22,
+   "frame": 87,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001334
+  },
+  {
+   "scene": 22,
+   "frame": 88,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001358
+  },
+  {
+   "scene": 22,
+   "frame": 89,
+   "camera": "orbitJoint",
+   "maxPx": 0.000138
+  },
+  {
+   "scene": 22,
+   "frame": 90,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001403
+  },
+  {
+   "scene": 22,
+   "frame": 91,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001425
+  },
+  {
+   "scene": 22,
+   "frame": 92,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001447
+  },
+  {
+   "scene": 22,
+   "frame": 93,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001468
+  },
+  {
+   "scene": 22,
+   "frame": 94,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001489
+  },
+  {
+   "scene": 22,
+   "frame": 95,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001509
+  },
+  {
+   "scene": 22,
+   "frame": 96,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001529
+  },
+  {
+   "scene": 22,
+   "frame": 97,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001548
+  },
+  {
+   "scene": 22,
+   "frame": 98,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001567
+  },
+  {
+   "scene": 22,
+   "frame": 99,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001585
+  },
+  {
+   "scene": 22,
+   "frame": 100,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001603
+  },
+  {
+   "scene": 22,
+   "frame": 101,
+   "camera": "orbitJoint",
+   "maxPx": 0.000162
+  },
+  {
+   "scene": 22,
+   "frame": 102,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001637
+  },
+  {
+   "scene": 22,
+   "frame": 103,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001653
+  },
+  {
+   "scene": 22,
+   "frame": 104,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001668
+  },
+  {
+   "scene": 22,
+   "frame": 105,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001683
+  },
+  {
+   "scene": 22,
+   "frame": 106,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001697
+  },
+  {
+   "scene": 22,
+   "frame": 107,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001711
+  },
+  {
+   "scene": 22,
+   "frame": 108,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001724
+  },
+  {
+   "scene": 22,
+   "frame": 109,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001736
+  },
+  {
+   "scene": 22,
+   "frame": 110,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001748
+  },
+  {
+   "scene": 22,
+   "frame": 111,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001759
+  },
+  {
+   "scene": 22,
+   "frame": 112,
+   "camera": "orbitJoint",
+   "maxPx": 0.000177
+  },
+  {
+   "scene": 22,
+   "frame": 113,
+   "camera": "orbitJoint",
+   "maxPx": 0.000178
+  },
+  {
+   "scene": 22,
+   "frame": 114,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001789
+  },
+  {
+   "scene": 22,
+   "frame": 115,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001798
+  },
+  {
+   "scene": 22,
+   "frame": 116,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001806
+  },
+  {
+   "scene": 22,
+   "frame": 117,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001826
+  },
+  {
+   "scene": 22,
+   "frame": 118,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001847
+  },
+  {
+   "scene": 22,
+   "frame": 119,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001867
+  },
+  {
+   "scene": 22,
+   "frame": 120,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001886
+  },
+  {
+   "scene": 22,
+   "frame": 121,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001905
+  },
+  {
+   "scene": 22,
+   "frame": 122,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001923
+  },
+  {
+   "scene": 22,
+   "frame": 123,
+   "camera": "orbitJoint",
+   "maxPx": 0.000194
+  },
+  {
+   "scene": 22,
+   "frame": 124,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001957
+  },
+  {
+   "scene": 22,
+   "frame": 125,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001972
+  },
+  {
+   "scene": 22,
+   "frame": 126,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001987
+  },
+  {
+   "scene": 22,
+   "frame": 127,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002002
+  },
+  {
+   "scene": 22,
+   "frame": 128,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002015
+  },
+  {
+   "scene": 22,
+   "frame": 129,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002028
+  },
+  {
+   "scene": 22,
+   "frame": 130,
+   "camera": "orbitJoint",
+   "maxPx": 0.000204
+  },
+  {
+   "scene": 22,
+   "frame": 131,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002052
+  },
+  {
+   "scene": 22,
+   "frame": 132,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002062
+  },
+  {
+   "scene": 22,
+   "frame": 133,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002072
+  },
+  {
+   "scene": 22,
+   "frame": 134,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002081
+  },
+  {
+   "scene": 22,
+   "frame": 135,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002089
+  },
+  {
+   "scene": 22,
+   "frame": 136,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002096
+  },
+  {
+   "scene": 22,
+   "frame": 137,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002102
+  },
+  {
+   "scene": 22,
+   "frame": 138,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002108
+  },
+  {
+   "scene": 22,
+   "frame": 139,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002113
+  },
+  {
+   "scene": 22,
+   "frame": 140,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002117
+  },
+  {
+   "scene": 22,
+   "frame": 141,
+   "camera": "orbitJoint",
+   "maxPx": 0.000212
+  },
+  {
+   "scene": 22,
+   "frame": 142,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002122
+  },
+  {
+   "scene": 22,
+   "frame": 143,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002124
+  },
+  {
+   "scene": 22,
+   "frame": 144,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002124
+  },
+  {
+   "scene": 22,
+   "frame": 145,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002124
+  },
+  {
+   "scene": 22,
+   "frame": 146,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002123
+  },
+  {
+   "scene": 22,
+   "frame": 147,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002121
+  },
+  {
+   "scene": 22,
+   "frame": 148,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002118
+  },
+  {
+   "scene": 22,
+   "frame": 149,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002115
+  },
+  {
+   "scene": 22,
+   "frame": 150,
+   "camera": "orbitJoint",
+   "maxPx": 0.000211
+  },
+  {
+   "scene": 22,
+   "frame": 151,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002105
+  },
+  {
+   "scene": 22,
+   "frame": 152,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002099
+  },
+  {
+   "scene": 22,
+   "frame": 153,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002093
+  },
+  {
+   "scene": 22,
+   "frame": 154,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002085
+  },
+  {
+   "scene": 22,
+   "frame": 155,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002077
+  },
+  {
+   "scene": 22,
+   "frame": 156,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002068
+  },
+  {
+   "scene": 22,
+   "frame": 157,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002058
+  },
+  {
+   "scene": 22,
+   "frame": 158,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002048
+  },
+  {
+   "scene": 22,
+   "frame": 159,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002037
+  },
+  {
+   "scene": 22,
+   "frame": 160,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002025
+  },
+  {
+   "scene": 22,
+   "frame": 161,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002012
+  },
+  {
+   "scene": 22,
+   "frame": 162,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001999
+  },
+  {
+   "scene": 22,
+   "frame": 163,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001985
+  },
+  {
+   "scene": 22,
+   "frame": 164,
+   "camera": "orbitJoint",
+   "maxPx": 0.000197
+  },
+  {
+   "scene": 22,
+   "frame": 165,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001954
+  },
+  {
+   "scene": 22,
+   "frame": 166,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001944
+  },
+  {
+   "scene": 22,
+   "frame": 167,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001942
+  },
+  {
+   "scene": 22,
+   "frame": 168,
+   "camera": "orbitJoint",
+   "maxPx": 0.000194
+  },
+  {
+   "scene": 22,
+   "frame": 169,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001937
+  },
+  {
+   "scene": 22,
+   "frame": 170,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001933
+  },
+  {
+   "scene": 22,
+   "frame": 171,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001929
+  },
+  {
+   "scene": 22,
+   "frame": 172,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001924
+  },
+  {
+   "scene": 22,
+   "frame": 173,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001918
+  },
+  {
+   "scene": 22,
+   "frame": 174,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001912
+  },
+  {
+   "scene": 22,
+   "frame": 175,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001905
+  },
+  {
+   "scene": 22,
+   "frame": 176,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001897
+  },
+  {
+   "scene": 22,
+   "frame": 177,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001889
+  },
+  {
+   "scene": 22,
+   "frame": 178,
+   "camera": "orbitJoint",
+   "maxPx": 0.000188
+  },
+  {
+   "scene": 22,
+   "frame": 179,
+   "camera": "orbitJoint",
+   "maxPx": 0.000187
+  },
+  {
+   "scene": 22,
+   "frame": 180,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001859
+  },
+  {
+   "scene": 22,
+   "frame": 181,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001848
+  },
+  {
+   "scene": 22,
+   "frame": 182,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001836
+  },
+  {
+   "scene": 22,
+   "frame": 183,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001824
+  },
+  {
+   "scene": 22,
+   "frame": 184,
+   "camera": "orbitJoint",
+   "maxPx": 0.000181
+  },
+  {
+   "scene": 22,
+   "frame": 185,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001796
+  },
+  {
+   "scene": 22,
+   "frame": 186,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001781
+  },
+  {
+   "scene": 22,
+   "frame": 187,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001766
+  },
+  {
+   "scene": 22,
+   "frame": 188,
+   "camera": "orbitJoint",
+   "maxPx": 0.000175
+  },
+  {
+   "scene": 22,
+   "frame": 189,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001733
+  },
+  {
+   "scene": 22,
+   "frame": 190,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001715
+  },
+  {
+   "scene": 22,
+   "frame": 191,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001697
+  },
+  {
+   "scene": 22,
+   "frame": 192,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001677
+  },
+  {
+   "scene": 22,
+   "frame": 193,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001658
+  },
+  {
+   "scene": 22,
+   "frame": 194,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001637
+  },
+  {
+   "scene": 22,
+   "frame": 195,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001616
+  },
+  {
+   "scene": 22,
+   "frame": 196,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001594
+  },
+  {
+   "scene": 22,
+   "frame": 197,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001571
+  },
+  {
+   "scene": 22,
+   "frame": 198,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001548
+  },
+  {
+   "scene": 22,
+   "frame": 199,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001524
+  },
+  {
+   "scene": 22,
+   "frame": 200,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001499
+  },
+  {
+   "scene": 22,
+   "frame": 201,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001474
+  },
+  {
+   "scene": 22,
+   "frame": 202,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001448
+  },
+  {
+   "scene": 22,
+   "frame": 203,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001421
+  },
+  {
+   "scene": 22,
+   "frame": 204,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001393
+  },
+  {
+   "scene": 22,
+   "frame": 205,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001365
+  },
+  {
+   "scene": 22,
+   "frame": 206,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001336
+  },
+  {
+   "scene": 22,
+   "frame": 207,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001307
+  },
+  {
+   "scene": 22,
+   "frame": 208,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001277
+  },
+  {
+   "scene": 22,
+   "frame": 209,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001246
+  },
+  {
+   "scene": 22,
+   "frame": 210,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001215
+  },
+  {
+   "scene": 22,
+   "frame": 211,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001183
+  },
+  {
+   "scene": 22,
+   "frame": 212,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001151
+  },
+  {
+   "scene": 22,
+   "frame": 213,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001118
+  },
+  {
+   "scene": 22,
+   "frame": 214,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001084
+  },
+  {
+   "scene": 22,
+   "frame": 215,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001051
+  },
+  {
+   "scene": 22,
+   "frame": 216,
+   "camera": "orbitJoint",
+   "maxPx": 0.000103
+  },
+  {
+   "scene": 22,
+   "frame": 217,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001009
+  },
+  {
+   "scene": 22,
+   "frame": 218,
+   "camera": "orbitJoint",
+   "maxPx": 9.88e-05
+  },
+  {
+   "scene": 22,
+   "frame": 219,
+   "camera": "orbitJoint",
+   "maxPx": 9.66e-05
+  },
+  {
+   "scene": 22,
+   "frame": 220,
+   "camera": "orbitJoint",
+   "maxPx": 9.44e-05
+  },
+  {
+   "scene": 22,
+   "frame": 221,
+   "camera": "orbitJoint",
+   "maxPx": 9.21e-05
+  },
+  {
+   "scene": 22,
+   "frame": 222,
+   "camera": "orbitJoint",
+   "maxPx": 8.98e-05
+  },
+  {
+   "scene": 22,
+   "frame": 223,
+   "camera": "orbitJoint",
+   "maxPx": 8.75e-05
+  },
+  {
+   "scene": 22,
+   "frame": 224,
+   "camera": "orbitJoint",
+   "maxPx": 8.51e-05
+  },
+  {
+   "scene": 22,
+   "frame": 225,
+   "camera": "orbitJoint",
+   "maxPx": 8.27e-05
+  },
+  {
+   "scene": 22,
+   "frame": 226,
+   "camera": "orbitJoint",
+   "maxPx": 8.02e-05
+  },
+  {
+   "scene": 22,
+   "frame": 227,
+   "camera": "orbitJoint",
+   "maxPx": 7.77e-05
+  },
+  {
+   "scene": 22,
+   "frame": 228,
+   "camera": "orbitJoint",
+   "maxPx": 7.51e-05
+  },
+  {
+   "scene": 22,
+   "frame": 229,
+   "camera": "orbitJoint",
+   "maxPx": 7.25e-05
+  },
+  {
+   "scene": 22,
+   "frame": 230,
+   "camera": "orbitJoint",
+   "maxPx": 6.99e-05
+  },
+  {
+   "scene": 22,
+   "frame": 231,
+   "camera": "orbitJoint",
+   "maxPx": 6.72e-05
+  },
+  {
+   "scene": 22,
+   "frame": 232,
+   "camera": "orbitJoint",
+   "maxPx": 6.45e-05
+  },
+  {
+   "scene": 22,
+   "frame": 233,
+   "camera": "orbitJoint",
+   "maxPx": 6.18e-05
+  },
+  {
+   "scene": 22,
+   "frame": 234,
+   "camera": "orbitJoint",
+   "maxPx": 5.9e-05
+  },
+  {
+   "scene": 22,
+   "frame": 235,
+   "camera": "orbitJoint",
+   "maxPx": 5.62e-05
+  },
+  {
+   "scene": 22,
+   "frame": 236,
+   "camera": "orbitJoint",
+   "maxPx": 5.33e-05
+  },
+  {
+   "scene": 22,
+   "frame": 237,
+   "camera": "orbitJoint",
+   "maxPx": 5.04e-05
+  },
+  {
+   "scene": 22,
+   "frame": 238,
+   "camera": "orbitJoint",
+   "maxPx": 4.75e-05
+  },
+  {
+   "scene": 22,
+   "frame": 239,
+   "camera": "orbitJoint",
+   "maxPx": 4.46e-05
+  },
+  {
+   "scene": 22,
+   "frame": 240,
+   "camera": "orbitJoint",
+   "maxPx": 4.16e-05
+  },
+  {
+   "scene": 22,
+   "frame": 241,
+   "camera": "orbitJoint",
+   "maxPx": 3.86e-05
+  },
+  {
+   "scene": 22,
+   "frame": 242,
+   "camera": "orbitJoint",
+   "maxPx": 3.56e-05
+  },
+  {
+   "scene": 22,
+   "frame": 243,
+   "camera": "orbitJoint",
+   "maxPx": 3.26e-05
+  },
+  {
+   "scene": 22,
+   "frame": 244,
+   "camera": "orbitJoint",
+   "maxPx": 2.97e-05
+  },
+  {
+   "scene": 22,
+   "frame": 245,
+   "camera": "orbitJoint",
+   "maxPx": 2.7e-05
+  },
+  {
+   "scene": 22,
+   "frame": 246,
+   "camera": "orbitJoint",
+   "maxPx": 2.96e-05
+  },
+  {
+   "scene": 22,
+   "frame": 247,
+   "camera": "orbitJoint",
+   "maxPx": 3.23e-05
+  },
+  {
+   "scene": 22,
+   "frame": 248,
+   "camera": "orbitJoint",
+   "maxPx": 3.49e-05
+  },
+  {
+   "scene": 22,
+   "frame": 249,
+   "camera": "orbitJoint",
+   "maxPx": 3.76e-05
+  },
+  {
+   "scene": 22,
+   "frame": 250,
+   "camera": "orbitJoint",
+   "maxPx": 4.02e-05
+  },
+  {
+   "scene": 22,
+   "frame": 251,
+   "camera": "orbitJoint",
+   "maxPx": 4.28e-05
+  },
+  {
+   "scene": 22,
+   "frame": 252,
+   "camera": "orbitJoint",
+   "maxPx": 4.54e-05
+  },
+  {
+   "scene": 22,
+   "frame": 253,
+   "camera": "orbitJoint",
+   "maxPx": 4.79e-05
+  },
+  {
+   "scene": 22,
+   "frame": 254,
+   "camera": "orbitJoint",
+   "maxPx": 5.08e-05
+  },
+  {
+   "scene": 22,
+   "frame": 255,
+   "camera": "orbitJoint",
+   "maxPx": 5.46e-05
+  },
+  {
+   "scene": 22,
+   "frame": 256,
+   "camera": "orbitJoint",
+   "maxPx": 5.85e-05
+  },
+  {
+   "scene": 22,
+   "frame": 257,
+   "camera": "orbitJoint",
+   "maxPx": 6.24e-05
+  },
+  {
+   "scene": 22,
+   "frame": 258,
+   "camera": "orbitJoint",
+   "maxPx": 6.62e-05
+  },
+  {
+   "scene": 22,
+   "frame": 259,
+   "camera": "orbitJoint",
+   "maxPx": 7e-05
+  },
+  {
+   "scene": 22,
+   "frame": 260,
+   "camera": "orbitJoint",
+   "maxPx": 7.38e-05
+  },
+  {
+   "scene": 22,
+   "frame": 261,
+   "camera": "orbitJoint",
+   "maxPx": 7.75e-05
+  },
+  {
+   "scene": 22,
+   "frame": 262,
+   "camera": "orbitJoint",
+   "maxPx": 8.12e-05
+  },
+  {
+   "scene": 22,
+   "frame": 263,
+   "camera": "orbitJoint",
+   "maxPx": 8.48e-05
+  },
+  {
+   "scene": 22,
+   "frame": 264,
+   "camera": "orbitJoint",
+   "maxPx": 8.84e-05
+  },
+  {
+   "scene": 22,
+   "frame": 265,
+   "camera": "orbitJoint",
+   "maxPx": 9.19e-05
+  },
+  {
+   "scene": 22,
+   "frame": 266,
+   "camera": "orbitJoint",
+   "maxPx": 9.54e-05
+  },
+  {
+   "scene": 22,
+   "frame": 267,
+   "camera": "orbitJoint",
+   "maxPx": 9.88e-05
+  },
+  {
+   "scene": 22,
+   "frame": 268,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001022
+  },
+  {
+   "scene": 22,
+   "frame": 269,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001055
+  },
+  {
+   "scene": 22,
+   "frame": 270,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001087
+  },
+  {
+   "scene": 22,
+   "frame": 271,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001119
+  },
+  {
+   "scene": 22,
+   "frame": 272,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001151
+  },
+  {
+   "scene": 22,
+   "frame": 273,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001181
+  },
+  {
+   "scene": 22,
+   "frame": 274,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001211
+  },
+  {
+   "scene": 22,
+   "frame": 275,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001241
+  },
+  {
+   "scene": 22,
+   "frame": 276,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001269
+  },
+  {
+   "scene": 22,
+   "frame": 277,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001297
+  },
+  {
+   "scene": 22,
+   "frame": 278,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001325
+  },
+  {
+   "scene": 22,
+   "frame": 279,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001352
+  },
+  {
+   "scene": 22,
+   "frame": 280,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001378
+  },
+  {
+   "scene": 22,
+   "frame": 281,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001403
+  },
+  {
+   "scene": 22,
+   "frame": 282,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001428
+  },
+  {
+   "scene": 22,
+   "frame": 283,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001452
+  },
+  {
+   "scene": 22,
+   "frame": 284,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001475
+  },
+  {
+   "scene": 22,
+   "frame": 285,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001497
+  },
+  {
+   "scene": 22,
+   "frame": 286,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001519
+  },
+  {
+   "scene": 22,
+   "frame": 287,
+   "camera": "orbitJoint",
+   "maxPx": 0.000154
+  },
+  {
+   "scene": 22,
+   "frame": 288,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001561
+  },
+  {
+   "scene": 22,
+   "frame": 289,
+   "camera": "orbitJoint",
+   "maxPx": 0.000158
+  },
+  {
+   "scene": 22,
+   "frame": 290,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001599
+  },
+  {
+   "scene": 22,
+   "frame": 291,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001617
+  },
+  {
+   "scene": 22,
+   "frame": 292,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001635
+  },
+  {
+   "scene": 22,
+   "frame": 293,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001652
+  },
+  {
+   "scene": 22,
+   "frame": 294,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001668
+  },
+  {
+   "scene": 22,
+   "frame": 295,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001683
+  },
+  {
+   "scene": 22,
+   "frame": 296,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001698
+  },
+  {
+   "scene": 22,
+   "frame": 297,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001711
+  },
+  {
+   "scene": 22,
+   "frame": 298,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001725
+  },
+  {
+   "scene": 22,
+   "frame": 299,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001737
+  },
+  {
+   "scene": 22,
+   "frame": 300,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001749
+  },
+  {
+   "scene": 22,
+   "frame": 301,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001762
+  },
+  {
+   "scene": 22,
+   "frame": 302,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001788
+  },
+  {
+   "scene": 22,
+   "frame": 303,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001814
+  },
+  {
+   "scene": 22,
+   "frame": 304,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001839
+  },
+  {
+   "scene": 22,
+   "frame": 305,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001864
+  },
+  {
+   "scene": 22,
+   "frame": 306,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001887
+  },
+  {
+   "scene": 22,
+   "frame": 307,
+   "camera": "orbitJoint",
+   "maxPx": 0.000191
+  },
+  {
+   "scene": 22,
+   "frame": 308,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001932
+  },
+  {
+   "scene": 22,
+   "frame": 309,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001953
+  },
+  {
+   "scene": 22,
+   "frame": 310,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001973
+  },
+  {
+   "scene": 22,
+   "frame": 311,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001992
+  },
+  {
+   "scene": 22,
+   "frame": 312,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002011
+  },
+  {
+   "scene": 22,
+   "frame": 313,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002028
+  },
+  {
+   "scene": 22,
+   "frame": 314,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002045
+  },
+  {
+   "scene": 22,
+   "frame": 315,
+   "camera": "orbitJoint",
+   "maxPx": 0.000206
+  },
+  {
+   "scene": 22,
+   "frame": 316,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002075
+  },
+  {
+   "scene": 22,
+   "frame": 317,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002088
+  },
+  {
+   "scene": 22,
+   "frame": 318,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002101
+  },
+  {
+   "scene": 22,
+   "frame": 319,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002113
+  },
+  {
+   "scene": 22,
+   "frame": 320,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002124
+  },
+  {
+   "scene": 22,
+   "frame": 321,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002133
+  },
+  {
+   "scene": 22,
+   "frame": 322,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002142
+  },
+  {
+   "scene": 22,
+   "frame": 323,
+   "camera": "orbitJoint",
+   "maxPx": 0.000215
+  },
+  {
+   "scene": 22,
+   "frame": 324,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002157
+  },
+  {
+   "scene": 22,
+   "frame": 325,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002163
+  },
+  {
+   "scene": 22,
+   "frame": 326,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002168
+  },
+  {
+   "scene": 22,
+   "frame": 327,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002172
+  },
+  {
+   "scene": 22,
+   "frame": 328,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002174
+  },
+  {
+   "scene": 22,
+   "frame": 329,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002176
+  },
+  {
+   "scene": 22,
+   "frame": 330,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002177
+  },
+  {
+   "scene": 22,
+   "frame": 331,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002177
+  },
+  {
+   "scene": 22,
+   "frame": 332,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002176
+  },
+  {
+   "scene": 22,
+   "frame": 333,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002174
+  },
+  {
+   "scene": 22,
+   "frame": 334,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002171
+  },
+  {
+   "scene": 22,
+   "frame": 335,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002168
+  },
+  {
+   "scene": 22,
+   "frame": 336,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002163
+  },
+  {
+   "scene": 22,
+   "frame": 337,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002157
+  },
+  {
+   "scene": 22,
+   "frame": 338,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002151
+  },
+  {
+   "scene": 22,
+   "frame": 339,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002143
+  },
+  {
+   "scene": 22,
+   "frame": 340,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002135
+  },
+  {
+   "scene": 22,
+   "frame": 341,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002125
+  },
+  {
+   "scene": 22,
+   "frame": 342,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002115
+  },
+  {
+   "scene": 22,
+   "frame": 343,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002104
+  },
+  {
+   "scene": 22,
+   "frame": 344,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002092
+  },
+  {
+   "scene": 22,
+   "frame": 345,
+   "camera": "orbitJoint",
+   "maxPx": 0.000208
+  },
+  {
+   "scene": 22,
+   "frame": 346,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002066
+  },
+  {
+   "scene": 22,
+   "frame": 347,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002052
+  },
+  {
+   "scene": 22,
+   "frame": 348,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002041
+  },
+  {
+   "scene": 22,
+   "frame": 349,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002041
+  },
+  {
+   "scene": 22,
+   "frame": 350,
+   "camera": "orbitJoint",
+   "maxPx": 0.000204
+  },
+  {
+   "scene": 22,
+   "frame": 351,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002039
+  },
+  {
+   "scene": 22,
+   "frame": 352,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002037
+  },
+  {
+   "scene": 22,
+   "frame": 353,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002035
+  },
+  {
+   "scene": 22,
+   "frame": 354,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002031
+  },
+  {
+   "scene": 22,
+   "frame": 355,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002027
+  },
+  {
+   "scene": 22,
+   "frame": 356,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002022
+  },
+  {
+   "scene": 22,
+   "frame": 357,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002017
+  },
+  {
+   "scene": 22,
+   "frame": 358,
+   "camera": "orbitJoint",
+   "maxPx": 0.000201
+  },
+  {
+   "scene": 22,
+   "frame": 359,
+   "camera": "orbitJoint",
+   "maxPx": 0.0002003
+  },
+  {
+   "scene": 22,
+   "frame": 360,
+   "camera": "orbitJoint",
+   "maxPx": 0.0001995
+  }
+ ],
+ "totalPairs": 2944,
+ "largestProjectedGapPx": 0.0003844,
+ "problemShotMaxPx": 0.0003844
+}

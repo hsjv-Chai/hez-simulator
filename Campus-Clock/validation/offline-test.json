@@ -1,0 +1,70 @@
+{
+  "blender": "5.3.1",
+  "isolatedCopy": true,
+  "enabledAutoExecution": false,
+  "sha256": "1b163f392a856061077ec83ffdd0e0cf53467ed80e97c3d2efab46195e7ba891",
+  "externalImageFilesFound": [],
+  "packedFiles": {
+    "textures": 39,
+    "lut": 1
+  },
+  "embeddedMovieClips": 0,
+  "renders": [
+    {
+      "scene": "01  滨江校区 · 独立沙盘",
+      "camera": "hero",
+      "width": 608,
+      "height": 380,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "15  国际部 · 前庭",
+      "camera": "reel05",
+      "width": 441,
+      "height": 185,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "14  楼梯间 · 仰望塔冠",
+      "camera": "crownFace",
+      "width": 489,
+      "height": 573,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "16  楼梯间 · 检查对齐",
+      "camera": "jointSame",
+      "width": 628,
+      "height": 484,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "19  电梯间 · 侧面玻璃",
+      "camera": "liftReturn",
+      "width": 452,
+      "height": 526,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "20  电梯间 · 弧顶轿厢",
+      "camera": "cab",
+      "width": 328,
+      "height": 564,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "21  楼梯间背面 · 屋脊与高窗",
+      "camera": "rearWindow",
+      "width": 490,
+      "height": 268,
+      "suspectedMissingTexturePixelRatio": 0.0
+    },
+    {
+      "scene": "22  楼梯间 · 绕塔一周",
+      "camera": "orbitJoint",
+      "width": 384,
+      "height": 432,
+      "suspectedMissingTexturePixelRatio": 0.0
+    }
+  ]
+}
