@@ -4,7 +4,6 @@
 !/README.md
 !/Campus-3D/
 !/campus-viewer/
-!/Campus-Clock/
 
 .DS_Store
 node_modules/
@@ -31,8 +30,34 @@ __pycache__/
 /Campus-3D/viewer/*.css
 /Campus-3D/viewer/thumbs/
 
-# Public Blender file and generated integrity manifest are release assets.
-/Campus-Clock/*.blend*
-/Campus-Clock/SHA256SUMS.txt
-/Campus-Clock/*.zip
-/Campus-Clock/renders/*.mp4
+# Keep the local editing project and raw references outside Git.
+# Only publish the reviewed model index, checks and rendered previews.
+!/Campus-Clock/
+/Campus-Clock/*
+!/Campus-Clock/public/
+/Campus-Clock/public/*
+!/Campus-Clock/public/README.md
+!/Campus-Clock/public/reference/
+!/Campus-Clock/public/renders/
+!/Campus-Clock/public/source/
+!/Campus-Clock/public/textures/
+!/Campus-Clock/public/validation/
+/Campus-Clock/public/reference/*
+!/Campus-Clock/public/reference/osm-local.json
+!/Campus-Clock/public/reference/osm-district.json
+/Campus-Clock/public/renders/*
+!/Campus-Clock/public/renders/joint-comparison.png
+!/Campus-Clock/public/renders/joint-plan.png
+!/Campus-Clock/public/renders/joint-views.png
+!/Campus-Clock/public/renders/orbit.png
+/Campus-Clock/public/source/*
+!/Campus-Clock/public/source/check_seam_views.py
+!/Campus-Clock/public/source/inspect_model.py
+!/Campus-Clock/public/source/public_export.py
+!/Campus-Clock/public/source/verify.py
+/Campus-Clock/public/textures/*
+!/Campus-Clock/public/textures/credits.json
+/Campus-Clock/public/validation/*
+!/Campus-Clock/public/validation/model.json
+!/Campus-Clock/public/validation/offline-test.json
+!/Campus-Clock/public/validation/seam-views.json

@@ -2,7 +2,13 @@
 
 [下载 Blender 模型](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.1.0/Campus-Clock.zip)　·　[版本说明](https://github.com/hsjv-Chai/hez-simulator/releases/tag/v1.1.0)　·　[八个方向看楼梯间](renders/orbit.png)
 
-解压 **Campus-Clock.zip**，在 Blender 中打开 **Binjiang-Campus.blend**。文件内嵌了表面材质和渲染所需的色彩转换数据。使用 Blender 5.3.1 关闭自动执行，已单独重开并试渲染八个机位。打开模型无需安装插件或运行脚本。
+将 **Campus-Clock.zip** 解压到一个新目录，在 Blender 中打开 **Binjiang-Campus.blend**。文件内嵌了表面材质和渲染所需的色彩转换数据。使用 Blender 5.3.1 关闭自动执行，已单独重开并试渲染八个机位。打开模型无需安装插件或运行脚本。
+
+## 与 Campus-Panorama 的关系
+
+本版从 Campus-Panorama 的全校模型继续细化，保留了碎心湖、拱桥、竺可桢长廊等 17 组全景补建内容、场景 09 的 22 个全景机位以及多视角匹配点。新增细节主要集中在钟楼、电梯间、玻璃楼梯间和国际部。可独立使用，无需另装上一版。
+
+仓库中的 `Campus-Clock/public/` 对应发布包内的说明、预览与校验工具。编辑母版单独存放，公开副本移除了相机叠图。若正在使用同名本地工程，请将发布包解压至另一目录。
 
 ## 楼梯间上下对齐
 
