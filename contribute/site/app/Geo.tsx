@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import {asset} from '../lib/asset';
-import artwork from '../lib/artwork.json';
 import {Camera,MapPin,ZoomIn,ZoomOut} from 'lucide-react';
 import placesJson from '@/lib/places.json';
-import {DIRECTIONS,REQUESTS,MODEL,dayInChina,type Point,type Place,type Direction} from '@/lib/intake';
+import {DIRECTIONS,MODEL,dayInChina,type Point,type Place,type Direction} from '@/lib/intake';
 
 export const places=placesJson as Place[];
 export function label(id:string,other=''){
@@ -59,32 +58,32 @@ function Calendar({value,set}:{value:string;set:(day:string)=>void}){
 }
 export type SceneFields={place:string;other:string;pin:Point|null;direction:Direction;taken:string;note:string};
 export function Location({value:v,change,dateSource}:{value:SceneFields;change:(patch:Partial<SceneFields>)=>void;dateSource:string}){
- const req=artwork.find(x=>x.key===v.place)||REQUESTS.find(x=>x.place===v.place);
  const setPlace=(s:string)=>change({place:s,other:s==='other'?v.other:''});
  return <div className="fields">
    <section>
      <label htmlFor="place" className="field-label">地点<span>必填</span></label>
      <select id="place" value={v.place} required onChange={e=>setPlace(e.target.value)}>
-       <option value="">选择地点或点按地图</option>
+       <option value="">选择校园地点</option>
        {groups.map(g=><optgroup key={g} label={g}>{places.filter(p=>p.group===g).map(p=><option value={p.id} key={p.id}>{label(p.id)}</option>)}</optgroup>)}
-       <option value="other">其他位置，自己填写</option>
+       <option value="other">其他地点</option>
      </select>
      {v.place==='other'&&<input aria-label="补充地点" placeholder="例如，面向图书馆的连廊" value={v.other} maxLength={50} onChange={e=>change({other:e.target.value})}/>}
-     <CampusMap place={v.place} pin={v.pin} pick={setPlace} point={pin=>change({pin})}/>
-     {req&&<p className="tip">{req.tip}</p>}
+     <details className="location-extra">
+       <summary>{v.pin?'已标拍摄位置':'在地图上选择'}</summary>
+       <CampusMap place={v.place} pin={v.pin} pick={setPlace} point={pin=>change({pin})}/>
+     </details>
    </section>
-   <section>
-     <h3 className="field-label">镜头朝向</h3>
+   <details className="direction-extra"><summary>拍摄方向{v.direction!=='不确定'?' · '+v.direction:''}</summary>
      <div className="choices" role="group" aria-label="拍摄朝向">{DIRECTIONS.map(d=><button type="button" key={d} aria-pressed={d===v.direction} onClick={()=>change({direction:d})}>{d}</button>)}</div>
-   </section>
+   </details>
    <section>
-     <h3 className="field-label">拍摄时间<span>记得年份或月份也可以</span></h3>
+     <h3 className="field-label">拍摄时间<span>选填</span></h3>
      <Calendar value={v.taken} set={taken=>change({taken})}/>
      {dateSource&&<p className="small">{dateSource}</p>}
    </section>
    <section>
     <label className="field-label" htmlFor="note">补充说明<span>选填</span></label>
-    <textarea id="note" placeholder="例如，跑道边新装的雨棚。" rows={3} maxLength={480} value={v.note} onChange={e=>change({note:e.target.value})}/>
+    <textarea id="note" placeholder="想补充的内容" rows={2} maxLength={480} value={v.note} onChange={e=>change({note:e.target.value})}/>
    </section>
  </div>
 }

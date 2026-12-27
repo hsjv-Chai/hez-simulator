@@ -21,7 +21,7 @@ async function downloadBatch(entry:Batch){
    if(buf.byteLength!==meta.bytes||await digest(buf)!==meta.sha)throw new Error('图片与原收件记录不一致，未打包。');
    content[name]=new Uint8Array(buf);files.push(name);
  }
- const rule=data.permit==='publish'?'获准经审核后在两项目的网站、仓库和建模说明中引用，可裁切、遮挡或标注。没有把照片按代码许可证公开的授权。':'仅供内部建模核验，不得公开这些照片或用作公开模型贴图。';
+ const rule=data.permit==='publish'?'可在两个项目中公开引用、裁切、遮挡或标注，版权归原权利人。':'仅供团队内部参考，请勿公开。';
  content['intake.json']=strToU8(JSON.stringify({...entry,files,placeLabel,rule,coordinates:'Normalized [0,1], campus.svg, origin top left; x east, y south.'},null,2));
  content['README.txt']=strToU8([placeLabel,rule,'署名：'+(data.credit||'匿名'),'拍摄时间：'+(data.taken||'未知'),'镜头朝向：'+data.direction,'说明：'+data.note,
    '授权记录和文件摘要见 intake.json。未经另行核实，请勿转发、更改归属或公开。'].join('\r\n'));
@@ -40,12 +40,12 @@ function Gate({info,login,logout,reload}:{info:Reviewer;login:string;logout:stri
    try{await api('join',{});reload()}catch(e){show(report(e))}finally{pending(false)}
  }
  return <main className="sheet narrow">
-  <LockKeyhole className="feature"/><h1>建模团队收件箱</h1>
+  <LockKeyhole className="feature"/><h1>投稿收件箱</h1>
   {info.role==='signedout'?<>
-   <p>照片和授权记录仅限获准的审核员查看。请使用 ChatGPT 账号登录。</p>
+   <p>审核员请用 ChatGPT 登录。</p>
    <a href={login} target="_top" className="button primary wide">使用 ChatGPT 登录</a>
   </>:<>
-   <p>此账号尚未获准查看照片。只有参与审核的建模成员才需要协作码。请通过你们已有的私密联系方式把协作码交给项目所有者核对。</p>
+   <p>申请审核权限，请将协作码私下交给项目所有者。</p>
    {info.code&&<div className="slip"><b>协作码 · 生成后 48 小时内有效</b><code>{formatted(info.code)}</code><Clipboard value={formatted(info.code)} label="复制协作码"/></div>}
    <div className="flex">
     <button type="button" className="button primary" onClick={apply} disabled={wait}>{info.code?'检查或更新协作码':'生成协作码'}</button>
@@ -53,7 +53,7 @@ function Gate({info,login,logout,reload}:{info:Reviewer;login:string;logout:stri
     <a className="text" href={logout} target="_top">退出</a>
    </div><Alert text={problem}/>
   </>}
-  <p className="small">普通同学<a href="/">直接投稿</a>或<a href="/progress">用回执查进度</a>，无需登录。</p>
+  <p className="small"><a href="/">去投稿</a>　<a href="/progress">查进度</a></p>
  </main>
 }
 
@@ -100,7 +100,7 @@ function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;chang
    finally{wait(false)}
  }
  return <article className="record">
-  <div className="record-head"><div><span className="small">{r.id} · {readable(r.created)}</span><h2>{label(d.place,d.other)}</h2></div><b className={'badge '+d.permit}>{d.permit==='model'?'仅供建模':'可审核引用'}</b></div>
+  <div className="record-head"><div><span className="small">{r.id} · {readable(r.created)}</span><h2>{label(d.place,d.other)}</h2></div><b className={'badge '+d.permit}>{d.permit==='model'?'仅供参考':'可审核引用'}</b></div>
   <p>{d.taken||'时间未知'} · 镜头{d.direction==='不确定'?'方向未知':'朝'+d.direction} · {d.credit||'匿名'} · {r.count} 张</p>
   {d.note&&<p className="annot">{d.note}</p>}
   <div className="record-grid">{r.manifest.map((f,i)=><button type="button" key={f.sha} onClick={()=>preview(i)}>

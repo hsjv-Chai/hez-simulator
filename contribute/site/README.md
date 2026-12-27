@@ -13,16 +13,15 @@ npm ci --include=dev --include=optional
 npm test
 ```
 
-1. 检查客户端类型、地点、地图文件、明暗线图、内嵌资源及脚本完整性。生成的 `dist/index.html` 可直接在本机打开。结果含 36 个地点，16 组明暗线图，37 个内嵌资源另加字体与图标。
+1. 检查客户端类型、36 个地点、5 个内嵌文件和脚本完整性。生成的 `dist/index.html` 可直接在本机打开。
 2. 将这一个文件原样同步到 [HZ2-Binjiang/docs/contribute/index.html](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，核对 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
-3. 线上入口只发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。离线模式下不自动发图或转交成品。
-4. ZIP 包内包含处理后的 JPEG、位置、时间、授权和摘要。请妥善保管。回到原站点“导入投稿包”，检查后重新确认授权。在线回执才表示送达。
+3. 线上入口只发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时可手动重试、转至 GitHub 公开表单或在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。离线模式下不自动发图或转交成品。
+4. ZIP 包内包含处理后的 JPEG、位置、时间、授权和摘要。请妥善保管。回到原站点“备用 → 导入投稿包”，检查后重新确认授权。在线回执才表示送达。
 
-## 建筑与页面
+## 地点与投稿
 
 - [地点清单](lib/places.json) 与 [地图说明](public/map-meta.json) 记录底图来源和坐标。图内坐标从左上向右、向下归一化为 0 至 1。原室外工程近似换算为 X = 540x − 247，Y = 270 − 300y，单位为米。
-- [结构图索引](lib/artwork.json) 包括地点、标注、补拍建议与依据。图纸和暮光两层使用同一投影，可拖动分界核对。西区前庭依旧标作备选，原泳馆只保留现有外壳。详见[复建与校验](structure-source/)。
-- [投稿步骤](app/Intake.tsx) 由在线和离线入口共用。[视觉层](app/Art.tsx) 和 [样式](app/studio.css) 管理自动、暮光与图纸模式。暖灯回执仅在在线送达后显示。
+- [投稿步骤](app/Intake.tsx) 和[界面样式](app/studio.css)由在线和离线入口共用。公开表单独立收件，本站不向 GitHub 转交照片。
 - [接口](app/api/%5Baction%5D/route.ts) 校验批次、图像与权限。[表结构](db/schema.ts) 和 [迁移](drizzle/) 与接口一同维护。离线打包无需数据库或平台账号。
 
 ## 在独立的测试环境复核收件站
@@ -57,6 +56,6 @@ npm run dev -- --hostname 127.0.0.1 --port 5417
 
 ## 许可与来源
 
-业务代码按 [GPL-3.0-or-later](LICENSE) 分发。[第三方依赖](THIRD-PARTY.md) 保留原有许可。校门暮色图来自 [HZ2-Binjiang](https://github.com/Loughshinny102/HZ2-Binjiang) contributors 的已有作品 `visions-afterrain`，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。题字为 Ma Shan Zheng 字集子集 BinjiangTitle，见 [OFL](public/OFL-title.txt)。
+业务代码按 [GPL-3.0-or-later](LICENSE) 分发。[第三方依赖](THIRD-PARTY.md) 保留原有许可。
 
-底图改绘自 HZ2-Binjiang contributors · [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) · © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。建筑线图遵循[原校园工程的权利范围](structure-source/README.md)。投稿者照片不随程序开源。
+底图改绘自 HZ2-Binjiang contributors · [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) · © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。投稿者照片不随程序开源。

@@ -2,13 +2,12 @@
 
 import { useEffect,useRef,useState,type ChangeEvent } from 'react';
 import { Camera, Check, ImagePlus, MapPin, Plus, ShieldCheck, TriangleAlert, Video, X, FolderOpen,Share2,Download,PackageCheck,WifiOff } from 'lucide-react';
-import { LIMIT, POLICY, SITE, bytes, digest, formatted, seconds, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
-import { api, Alert, Clipboard, Dialog, Receipt, report, send } from './Common';
+import { LIMIT, POLICY, SITE, OFFLINE, bytes, digest, formatted, seconds, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
+import { api, Alert, Clipboard, Dialog, Receipt, report, send, Header, Footer, PublicLink } from './Common';
 import { Location, label, places, type SceneFields } from './Geo';
 import { preparePhoto,type PreparedPhoto } from './media';
 import MaskEditor from './MaskEditor';
 import VideoFrames from './VideoFrames';
-import {Art,StudioNav,GalleryNotes,type Mode} from './Art';
 import {makeDraft,downloadDraft,readDraft} from './draft';
 
 const accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
@@ -17,15 +16,9 @@ type Session={receipt:string;id:string;sent:number};
 const headings=['选照片','标地点','确认'];
 const initial:SceneFields={place:'',other:'',pin:null,taken:'',direction:'不确定',note:''};
 export default function Intake({offline=false}:{offline?:boolean}) {
- const [mode,setMode]=useState<Mode>('auto');
+ const [backup,showBackup]=useState(false);
  const [archive,offer]=useState<File|null>(null);
  const [canShare,shareEnabled]=useState(false);
- useEffect(()=>{try{
-   const choice=localStorage.getItem('hz.look');if(choice==='paper'||choice==='dusk')setMode(choice);
- }catch{}},[]);
- function chooseMode(next:Mode){
-   setMode(next);try{localStorage.setItem('hz.look',next)}catch{}
- }
  const [pics,setPics]=useState<Pic[]>([]);
  const [step,setStep]=useState(0);
  const [busy,work]=useState('');
@@ -49,7 +42,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
  const temp=useRef(new Set<string>()),list=useRef<Pic[]>([]),inFlight=useRef(false),reading=useRef(false),controller=useRef<AbortController|null>(null);
  const locked=!!busy||!!upload||sending;
  const dated=[...new Set(pics.map(x=>x.shotDate||'').filter(x=>x&&validTaken(x)))];
- const hint=dated.length===1?'照片记录的日期为 '+dated[0]+'，请核对后再提交。':dated.length>1?'日期不同的照片请分组提交。':'';
+ const hint=dated.length===1?'照片日期为 '+dated[0]+'。':dated.length>1?'日期不同的照片请分组提交。':'';
  useEffect(()=>{
    const urls=temp.current;
    const p=new URLSearchParams(location.search).get('place');
@@ -167,9 +160,9 @@ export default function Intake({offline=false}:{offline?:boolean}) {
    finally{inFlight.current=false;markSending(false);controller.current=null}
  }
  function next(){
-   if(!step&&!pics.length){error('请先选一张可以用于建模的照片。');return}
+   if(!step&&!pics.length){error('请先选择照片。');return}
    if(step===1){
-     if(!scene.place||(scene.place==='other'&&!scene.other.trim())){error('请先标明照片里的地点。');return}
+     if(!scene.place||(scene.place==='other'&&!scene.other.trim())){error('请选择地点。');return}
      if(!validTaken(scene.taken)){error('请核对拍摄日期。');return}
    }
    if(step<2)advance(step+1);
@@ -177,19 +170,15 @@ export default function Intake({offline=false}:{offline?:boolean}) {
  const total=pics.reduce((n,p)=>n+p.blob.size,0);
  const canAdd=pics.length<LIMIT&&!busy;
  const empty=step===0&&!pics.length&&!complete;
- const tone=mode==='paper'?'sheetlight':step===1&&mode==='auto'?'spectral':'evenfall';
- return <div className={'studio '+tone+(empty?' empty-home':'')+(complete?' delivered':'')+' stage-'+step+(offline?' offline':'')}>
-  <StudioNav mode={mode} change={chooseMode} offline={offline} locked={locked||!!complete} choose={p=>{
-    update(t=>({...t,place:p,other:''}));attestTo(false);if(step===2)advance(1);
-  }}/>
-  <main className="exhibit">
-   <Art step={step} mode={mode} place={scene.place} done={!!complete} empty={empty}/>
+ return <div className={'uploader'+(empty?' start':'')+(complete?' delivered':'')+(offline?' offline':'')}>
+  <Header offline={offline}/>
+  <main className="contribution">
    <article className="sheet submit-box" tabIndex={-1} ref={card}>
     {offline&&<div className="offlineFlag"><WifiOff/>离线打包 <span>仅存本机</span></div>}
     {complete&&upload?<Receipt receipt={upload.receipt} entry={complete}/>:<>
-    {empty?<div className="pickTitle"><h2>{offline?'照片打包':'校园照片投稿'}</h2></div>:<ol className="journey" aria-label="投稿步骤">
+    {empty?<div className="pickTitle"><h1>{offline?'保存照片包':'校园照片投稿'}</h1><p>杭州二中 · 滨江校区</p></div>:<ol className="journey" aria-label="投稿步骤">
       {headings.map((h,i)=><li key={h} className={i===step?'now':i<step?'finished':''} aria-current={i===step?'step':undefined}>
-        <button type="button" disabled={i>=step||locked} onClick={()=>advance(i)}>{i<step?<Check/>:<i/>}{i===2?(offline?'打包':'确认'):h}</button>
+        <button type="button" disabled={i>=step||locked} onClick={()=>advance(i)}>{i<step?<Check/>:<i>{i+1}</i>}{i===2?(offline?'打包':'确认'):h}</button>
       </li>)}
     </ol>}
     {step===0&&<>
@@ -203,7 +192,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
         <button type="button" disabled={!canAdd} onDragOver={e=>{e.preventDefault();dragging(true)}} onDragLeave={()=>dragging(false)}
           onDrop={e=>{e.preventDefault();dragging(false);void load(Array.from(e.dataTransfer.files))}}
           className={'drop'+(drag?' dragging':'')} onClick={()=>files.current?.click()}>
-          <ImagePlus/><b>{busy||(drag?'松开以添加':'选择照片')}</b>
+          <ImagePlus aria-hidden="true"/><b>{busy||(drag?'松开以添加':'选择照片')}</b><span>每组最多 9 张</span>
         </button>:<>
         <div className="sectionTitle gallery-title"><h3>已选 {pics.length} / 9 张</h3><span>{busy||bytes(total)}</span></div>
         <div ref={grid} className="gallery">{pics.map((p,i)=><div key={p.url} className="photo">
@@ -214,7 +203,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
          </div>)}
          {canAdd&&<button type="button" className="more" onClick={()=>files.current?.click()}><Plus/>添加照片</button>}
         </div>
-        <p className="small">点照片遮挡人脸、姓名、车牌。</p>
+        <p className="small">点照片可遮挡隐私。</p>
         </>}
        {pics.length<LIMIT&&<div className="alternates">
          <button type="button" disabled={!canAdd} className="button outline" onClick={()=>camera.current?.click()}><Camera/>拍照</button>
@@ -222,7 +211,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
        </div>}
        {!!scene.place&&<p className="prefill"><MapPin/>{label(scene.place,scene.other)}<button type="button" className="text" onClick={()=>update(t=>({...t,place:'',other:''}))}>清除预选</button></p>}
        {dated.length>1&&<div className="notice warn"><TriangleAlert/>这些照片记录了不同日期，请按时间分组。</div>}
-       {empty&&<p className="safety"><ShieldCheck/>{offline?'本机处理':'免登录'} · 默认仅供建模 · 每组最多 9 张</p>}
+       {empty&&<p className="safety"><ShieldCheck/>{offline?'在本机打包':'私密投稿 · 无需登录'}</p>}
       </div>
     </>}
     {step===1&&<Location value={scene} change={p=>update(t=>({...t,...p}))} dateSource={hint}/>}
@@ -238,20 +227,20 @@ export default function Intake({offline=false}:{offline?:boolean}) {
        <legend className="field-label">照片用途</legend>
        <label className="option">
         <input type="radio" name="permit" value="model" checked={permit==='model'} onChange={()=>{permission('model');attestTo(false)}}/>
-        <span><b>仅供建模参考</b><small>照片不公开，建模结果可开源。</small></span>
+        <span><b>仅供内部参考</b><small>照片仅项目团队可见。</small></span>
        </label>
        <label className="option"><input type="radio" name="permit" value="publish" checked={permit==='publish'} onChange={()=>{permission('publish');attestTo(false)}}/>
-        <span><b>也允许项目公开引用</b><small>审核后可在两项目的仓库、网站和说明中裁切或标注展示。</small></span>
+        <span><b>允许公开引用</b><small>可在项目仓库和网站展示。</small></span>
        </label>
        <label className="field-label" htmlFor="credit">署名<span>选填，留空即匿名</span></label>
-       <input type="text" autoComplete="off" id="credit" placeholder="昵称，不填真名或电话" maxLength={22} value={credit} onChange={e=>setCredit(e.target.value)}/>
+       <input type="text" autoComplete="off" id="credit" placeholder="昵称" maxLength={22} value={credit} onChange={e=>setCredit(e.target.value)}/>
        <label className="consent"><input type="checkbox" checked={attest} onChange={e=>attestTo(e.target.checked)}/>
-        <span>我有权分享这些照片，已检查并遮住个人信息，同意按以上选择处理这组投稿。<a href={offline?SITE+'/privacy':'/privacy'} target="_blank" rel="noreferrer">隐私与授权</a></span>
+        <span>我同意以上用途。 <a href={offline?SITE+'/privacy':'/privacy'} target="_blank" rel="noreferrer">隐私与授权</a></span>
        </label>
       </fieldset>
       {sending&&<div className="transfer" role="status"><progress max="100" value={percent}/><span>{percent>=98?'正在核验收件':upload?'上传中 '+percent+'%':'正在建立投稿'}</span>
        <button type="button" className="text" onClick={()=>controller.current?.abort()}>暂停</button></div>}
-      {upload&&!sending&&!complete&&<div className="slip"><b>尚未确认收件</b><p>请保留此页继续上传。刷新会丢失本机选图，你仍可凭下方回执码查询或撤回。</p>
+      {upload&&!sending&&!complete&&<div className="slip"><b>尚未确认收件</b><p>请保留本页，点击“继续上传”。</p>
        <code>{formatted(upload.receipt)}</code><Clipboard value={formatted(upload.receipt)}/></div>}
     </section>}
     <div ref={problem}><Alert text={errors}/></div>
@@ -263,17 +252,25 @@ export default function Intake({offline=false}:{offline?:boolean}) {
        <button type="button" className="button primary" onClick={sendBatch} disabled={!attest||sending||!!busy}>{sending?'正在提交':upload?'继续上传':'提交 '+pics.length+' 张照片'}</button>}
     </div>}
     {empty&&<div className="draft-tools">
+     {!offline&&<PublicLink/>}
      <input type="file" id="draft" ref={drafts} accept=".zip,application/zip" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void restore(f)}}/>
-     <button className="text" type="button" disabled={locked} onClick={()=>drafts.current?.click()}><FolderOpen/> 导入投稿包</button>
+     {offline&&<button className="text" type="button" disabled={locked} onClick={()=>drafts.current?.click()}><FolderOpen/> 导入投稿包</button>}
     </div>}
     {step===2&&!sending&&!offline&&<div className="draft-tools">
      <button className="text" type="button" disabled={!attest||!!busy} onClick={save}><Download/> {busy||'保存离线包'}</button>
     </div>}
     </>}
    </article>
+   {backup&&empty&&<Dialog title="备用投稿" onClose={()=>showBackup(false)}>
+     <div className="guide backup-options">
+      <button className="button primary wide" type="button" disabled={locked} onClick={()=>{showBackup(false);drafts.current?.click()}}><FolderOpen/>导入投稿包</button>
+      <a className="button outline wide" href={OFFLINE} target="_blank" rel="noopener noreferrer"><Download/>离线打包</a>
+      <p>先保存 ZIP，回来导入再提交。</p>
+     </div>
+   </Dialog>}
    {archive&&<Dialog title="投稿包已生成" onClose={()=>{offer(null);tell('')}}><div className="guide packed">
-     <PackageCheck/><h3>{pics.length} 张照片 · {bytes(archive.size)}</h3><p>尚未发送。请在原站导入 ZIP 后提交，或私下交给建模同学。</p>
-     <button type="button" className="button primary wide" onClick={()=>{downloadDraft(archive);tell('请检查下载记录。ZIP 含照片和机位，请妥善保管。')}}><Download/>保存 ZIP</button>
+     <PackageCheck/><h3>{pics.length} 张照片 · {bytes(archive.size)}</h3><p>尚未发送。稍后去原站导入提交。</p>
+     <button type="button" className="button primary wide" onClick={()=>{downloadDraft(archive);tell('可在下载记录里找到投稿包。')}}><Download/>保存 ZIP</button>
      {canShare&&<button type="button" className="button outline wide" onClick={share}><Share2/>私下分享</button>}
      {saved&&<p role="status">{saved}</p>}
      <a href={SITE+'/'} target="_blank" rel="noreferrer">去在线投稿页</a>
@@ -290,6 +287,6 @@ export default function Intake({offline=false}:{offline?:boolean}) {
     <button type="button" className="button danger" disabled={sending} onClick={discard}>删除上传副本</button></div></div>
    </Dialog>}
   </main>
-  <GalleryNotes offline={offline}/>
+  <Footer inside offline={offline} backup={!offline&&empty?()=>showBackup(true):undefined}/>
  </div>
 }

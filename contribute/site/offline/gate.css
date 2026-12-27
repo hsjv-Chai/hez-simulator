@@ -1,0 +1,8 @@
+.gateway .submit-box{text-align:center}
+.gateway .button{margin:0 auto 12px;width:100%}
+.gateway .public-caption{font-size:.875rem;color:var(--muted)}
+.gateway .save-later{margin-top:24px;min-height:44px;font-weight:500}
+#arrival{display:grid;place-items:center;text-align:center;min-height:100vh;min-height:100svh;padding:20px;background:#fff}
+#arrival h1{font-size:1.55rem;letter-spacing:.02em}
+#arrival p{color:var(--muted);margin:12px 0 18px}
+#arrival button,#arrival a{display:inline-block;padding:11px 16px;color:var(--blue);font-size:.94rem}

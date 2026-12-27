@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect,useRef,useState,type ReactNode } from 'react';
-import { BookOpen, ClipboardCheck, ClipboardCopy, ExternalLink, Info, QrCode, X, ShieldCheck } from 'lucide-react';
-import { GITHUB_UPLOAD, MODEL, SIM, OFFLINE, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
+import { ArrowUpRight, ClipboardCheck, ClipboardCopy, Info, QrCode, X, ShieldCheck } from 'lucide-react';
+import { asset } from '../lib/asset';
+import { GITHUB_UPLOAD, GATE, SITE, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
 
 export const report=(e:unknown)=>e instanceof Error?e.message:'暂时无法继续，请稍后重试。';
 export async function api<T>(action:string,data?:unknown,signal?:AbortSignal):Promise<T> {
@@ -44,38 +45,31 @@ export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,p
   });
 }
 
-export function Header({back=false}:{back?:boolean}) {
-  const [active,setActive]=useState('');
-  return <>
-    <header className="mast"><div className="width mast-inner">
-      <a href="/" className="identity" aria-label="杭二滨江，照片投稿首页">
-        <img src="/favicon.svg" width="40" height="40" alt=""/>
-        <span>杭二滨江</span><span className="brand-detail">开源建模计划</span>
-      </a>
-      <nav>
-        <button className="share" type="button" onClick={()=>setActive('qr')}><QrCode/>扫码投稿</button>
-        <button type="button" onClick={()=>setActive('help')}><BookOpen/>投稿指南</button>
-        <a href={back?'/':'/progress'} className="statusLink">{back?'去投稿':'查进度'}</a>
-      </nav>
-    </div></header>
-    {active==='qr'&&<Dialog onClose={()=>setActive('')} title="手机扫码投稿">
-      <div className="qr"><img src="/qr.svg" width="230" height="230" alt="杭二滨江投稿码"/><p>用手机相机或微信扫一扫，直接选取照片。无需注册。</p>
-      <a href="/qr.png" download="杭二滨江校园照片投稿.png" className="button primary">保存二维码</a></div>
-    </Dialog>}
-    {active==='help'&&<Dialog onClose={()=>setActive('')} title="怎样拍更有用">
-      <div className="guide">
-        <h3>同一个位置，一正一斜</h3><p>横屏用 1× 镜头。正面照拍齐建筑两端、墙脚和檐口，斜照带出转角、邻楼和柱子。尽量让两张图里都能找到同一扇门或窗。</p>
-        <h3>时间与地点分组</h3><p>同一天、同一区域放一组，最多 9 张。方向指镜头朝向，地图标记指拍摄人所站的位置。不确定的可以留空。修缮前的旧照也有价值，请尽量写明年月。</p>
-        <h3>保护自己和同学</h3><p>只使用有权分享的照片，遵守所在区域的拍摄规定。尽量拍空场，不拍宿舍内部、出入记录或监控细节。选图后点照片遮住人脸、姓名、学号、车牌等信息，特别留意黑板和公告栏。</p>
-        <h3>照片会怎样处理</h3><p>在本机转成 JPEG 副本，最长边不超过 4096 像素。视频只截取你选中的画面。不会上传原文件名、相机定位、视频或声音。照片上的可见信息需要你手动检查。</p>
-        <p>提交后由项目审核员查看副本，默认仅用于建模。记下回执码，可以查进度或撤回投稿。<a href="/privacy" target="_blank" rel="noreferrer">了解数据和授权范围</a>。</p>
-        <h3>网络不稳时</h3><p>确认授权后，可先保存 ZIP 投稿包。在本页选“导入投稿包”可恢复内容并重新确认。若原站打不开，也可以用<a href={OFFLINE} target="_blank" rel="noreferrer">离线打包页</a>。保存文件没有提交，只有收到回执才算在线送达。</p>
-        <h3>如果你想直接公开照片</h3><p>可以登录 GitHub，通过<a href={GITHUB_UPLOAD} target="_blank" rel="noreferrer">公开投稿表单</a>提交脱敏的建筑外观图。附件上传后即可公开访问，请先处理好隐私。</p>
-      </div>
-    </Dialog>}
-  </>
+export function PublicLink({primary=false}:{primary?:boolean}){
+ return <a className={primary?'public-post button primary':'public-post'} href={GITHUB_UPLOAD}
+   aria-label="GitHub 公开投稿，需登录" target="_blank" rel="noopener noreferrer">
+   GitHub 公开投稿<ArrowUpRight aria-hidden="true"/>
+ </a>
 }
-
+export function Header({back=false,offline=false}:{back?:boolean;offline?:boolean}) {
+ const [qr,show]=useState(false);
+ return <>
+   <header className="mast"><div className="width mast-inner">
+    <a className="identity" href={offline?GATE:'/'} target={offline?'_blank':undefined} rel="noreferrer" aria-label="杭二拾光首页">
+     <img src={asset('/favicon.svg')} width="32" height="32" alt=""/><span>杭二拾光</span>
+    </a>
+    <nav>
+     <button type="button" onClick={()=>show(true)} aria-label="扫码投稿"><QrCode aria-hidden="true"/><span>扫码</span></button>
+     <a className="statusLink" href={offline?SITE+'/':back?'/':'/progress'} target={offline?'_blank':undefined} rel="noreferrer">{offline||back?'去投稿':'查进度'}</a>
+    </nav>
+   </div></header>
+   {qr&&<Dialog title="扫码投稿" onClose={()=>show(false)}>
+     <div className="qr"><img src={asset('/qr.svg')} width="222" height="222" alt="杭二拾光投稿二维码"/>
+      <a href={asset('/qr.png')} className="button primary" download="杭二拾光-投稿码.png">保存二维码</a>
+     </div>
+   </Dialog>}
+ </>
+}
 export function Dialog({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
@@ -89,13 +83,14 @@ export function Dialog({title,onClose,children}:{title:string;onClose:()=>void;c
     </div>
   </dialog>
 }
-export function Footer() {
-  return <footer className="width base">
-    <span>杭二滨江 · 民间开源建模项目</span>
-    <div><a href="/privacy" target="_blank" rel="noreferrer">隐私与授权</a><a href={OFFLINE} rel="noreferrer" target="_blank">离线打包</a><a href="/review">审核入口</a>
-      <a href={SIM} rel="noreferrer" target="_blank">联合仓库 <ExternalLink/></a>
-      <a href={MODEL} rel="noreferrer" target="_blank">室外工程 <ExternalLink/></a></div>
-  </footer>;
+export function Footer({offline=false,backup,inside=false}:{offline?:boolean;backup?:()=>void;inside?:boolean}={}) {
+ return <footer className={'width base'+(inside?' in-app':'')}>
+   <span>杭二滨江 · 校园照片</span>
+   <div><a href={offline?SITE+'/privacy':'/privacy'} target="_blank" rel="noreferrer">隐私</a>
+    {backup&&<button type="button" onClick={backup}>备用</button>}
+    <a href={offline?SITE+'/review':'/review'}>审核</a>
+   </div>
+ </footer>;
 }
 
 export function Alert({text}:{text:string}){
@@ -127,7 +122,7 @@ export function Receipt({receipt,entry}:{receipt:string;entry:Progress}) {
     <h2>已收到 {entry.count} 张照片</h2>
 
     <div className="slip"><b>私密回执码</b><code>{formatted(receipt)}</code>
-      <p>凭码查进度或撤回，请勿公开。</p>
+      <p>可查进度或撤回。</p>
       <div className="flex"><Clipboard value={formatted(receipt)}/>
       <button className="button outline" type="button" onClick={()=>{
         try{const list=localCodes();if(!list.includes(receipt))list.unshift(receipt);localStorage.setItem('hz.receipts',JSON.stringify(list.slice(0,40)));save('已保存在此浏览器，可在“查进度”中找到。')}

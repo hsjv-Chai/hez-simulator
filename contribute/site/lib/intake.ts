@@ -2,13 +2,13 @@ export const SITE = 'https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site'
 export const GATE = 'https://loughshinny102.github.io/HZ2-Binjiang/contribute/';
 export const OFFLINE = GATE+'?offline=1';
 export const SIM = 'https://github.com/hsjv-Chai/hez-simulator';
-export const GITHUB_UPLOAD = SIM + '/issues/new?template=campus-photo.yml';
 export const MODEL = 'https://github.com/Loughshinny102/HZ2-Binjiang';
+export const GITHUB_UPLOAD = MODEL + '/issues/new?template=campus-photo.yml';
 export const LIMIT = 9;
 export const MAX_BYTES = 8 * 1024 * 1024;
 export const POLICY = '2026-12-a';
 export const STEPS = {
-  pending: '已投稿', checking: '待复核', accepted: '已采纳', modeled: '已建模', declined: '未采用'
+  pending: '已投稿', checking: '待复核', accepted: '已采纳', modeled: '已完成', declined: '未采用'
 } as const;
 export const stages = Object.keys(STEPS) as Stage[];
 export type Stage = keyof typeof STEPS;
@@ -53,11 +53,3 @@ export async function digest(data:ArrayBuffer) {
   const h=await crypto.subtle.digest('SHA-256',data);
   return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
 }
-export const REQUESTS: {place:string;title:string;tip:string;short:string}[] = [
-  {place:'stand',title:'看台后廊',short:'通道、两侧端墙',tip:'从后廊尽头拍，带上立柱与端墙。'},
-  {place:'canopy',title:'风雨篮球场',short:'棚下场线、柱脚',tip:'从棚下斜拍，带上柱脚、场线和篮架。'},
-  {place:'pool',title:'原泳馆',short:'改造后的现状',tip:'请拍改造后的门牌或获准拍摄的空场。'},
-  {place:'zhongyun',title:'仲云楼二层',short:'讲台侧面、天花',tip:'空教室从窗边斜拍，带到前门与讲台侧面。'},
-  {place:'music-hall',title:'箴华音乐厅',short:'弧墙、前后檐',tip:'从花园侧拍，带上墙脚、檐口与转角。'},
-  {place:'west-campus',title:'西区前庭',short:'台阶和入口',tip:'从侧面带到第一级台阶和门前平台。'}
-];

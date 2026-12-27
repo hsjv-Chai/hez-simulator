@@ -35,8 +35,8 @@ export default function Page(){
    }catch(e){show(report(e))}finally{confirm(false);lock(false)}
  }
  return <><Header back/><main className="narrow sheet lookup">
-  <div className="postmark"><img src="/structure/gate-light.svg" alt="南门结构线图"/></div><h1>投稿进度</h1>
-  <p className="muted">凭回执查询或撤回。这里不展示照片。</p>
+  <h1>投稿进度</h1>
+  <p className="muted">输入回执码，查询或撤回投稿。</p>
   <form onSubmit={e=>{e.preventDefault();void find(value)}}>
    <label className="field-label offscreen" htmlFor="receipt">回执码</label>
    <input id="receipt" required type="text" placeholder="填写或粘贴 24 位回执码" value={value} disabled={busy} maxLength={45} autoCapitalize="characters" autoComplete="off" spellCheck={false}
@@ -58,7 +58,7 @@ export default function Page(){
     <p className="small">移除本机回执不会撤回投稿。请先在其他地方保存好回执码。</p>
   </section>}
   {check&&<Dialog title="撤回这组投稿？" onClose={()=>confirm(false)}><div className="guide">
-   <p>将删除投稿记录及线上 {record?.count} 张图片副本，之后无法恢复。已分享的公开副本、已完成的模型修改或已下载的文件无法自动收回。</p>
+   <p>将删除投稿记录及线上 {record?.count} 张图片副本，之后无法恢复。已下载的文件和公开引用无法自动收回。</p>
    <div className="flex"><button type="button" className="button outline" onClick={()=>confirm(false)}>返回</button><button type="button" className="button danger" disabled={busy} onClick={withdraw}>确认撤回</button></div>
   </div></Dialog>}
  </main></>

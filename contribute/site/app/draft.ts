@@ -9,10 +9,10 @@ const invalid = '投稿包无法读取。请用本页保存的原始 ZIP，或�
 
 export async function makeDraft(pics:{blob:Blob}[],details:Details,manifest:PhotoMeta[],place:string) {
  const d=details;
- const rule=d.permit==='publish'?'已选经审核后可在两项目的网站、仓库及说明中裁切、标注和公开引用，照片不适用软件的开源许可。':'仅供内部建模核验，照片和贴图不得公开。';
+ const rule=d.permit==='publish'?'允许审核后在项目网站、仓库和说明中展示，可裁切或标注。':'仅供项目内部参考，不公开照片。';
  const docs:Record<string,Uint8Array>={
    'draft.json':strToU8(JSON.stringify({version,details,manifest},null,2)),
-   'README.txt':strToU8(['杭二滨江 · 照片投稿包','本地生成，未自动上传。请在在线投稿页导入后确认提交，或私下交给项目建模同学。不要公开转发。',
+   'README.txt':strToU8(['杭二滨江 · 照片投稿包','请回到投稿页，点“备用”导入此包并确认提交。',
     place,'拍摄时间　'+(d.taken||'不确定'),'镜头朝向　'+d.direction,'署名　'+(d.credit||'匿名'),
     '说明　'+d.note,rule,'机位按 campus.svg 归一化，原点左上，x 向东，y 向南。','照片顺序、校验值和授权选择记录在 draft.json。'].join('\r\n'))
  };

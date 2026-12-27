@@ -2,15 +2,13 @@
 
 <a href="https://loughshinny102.github.io/HZ2-Binjiang/contribute/"><img src="contribute/qr.png" align="right" width="112" alt="扫码投稿校园照片"></a>
 
-## [校园照片 · 免账号投稿](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)
+## [校园照片投稿](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)
 
-手机扫码或点击标题投稿，无需 GitHub 账号。按地点分组，每组最多 9 张。浏览器会移除元数据，上传长边不超过 4096 像素的照片副本。视频只提交选中的画面。默认仅供建模团队核对。
+[私密投稿](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/)免登录，每组最多 9 张，提交后可凭回执码[查询或撤回](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/progress)。
 
-[直接去原站](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/) · [查询或撤回](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/progress) · [离线打包](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?offline=1) · [使用说明](contribute/README.md)
+[GitHub 公开投稿](https://github.com/Loughshinny102/HZ2-Binjiang/issues/new?template=campus-photo.yml)需要登录，附件上传后即公开。
 
-网络不通时可先保存 ZIP，稍后在原站导入再提交。**收到私密回执才算在线送达。**
-
-**[GitHub 投稿 · 公开照片专用](https://github.com/hsjv-Chai/hez-simulator/issues/new?template=campus-photo.yml)**　附件会公开。请只上传有权公开的建筑外观照，去掉定位信息，避开可识别的人物、车牌和室内隐私。
+[查看投稿说明](contribute/README.md)
 
 <br clear="right">
 
