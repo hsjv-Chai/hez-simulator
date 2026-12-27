@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Apply the geometry modules without running assets or making any pictures."""
+import kit,metric_uv,classroom,southwalk,canteen
+from kit import activate,scene,d,bpy
+
+OUTSIDE=['natatorium','pool_conflicts','pool_seam','roofs','entrance','dorm','entrance_fix','dorm_details','plaza','arcade','bridge',
+         'heqin','heqin_base','heqin_supports','field','stadium','canopy','timing','gym_skin','grove']
+
+def combine(full):
+    baseline=metric_uv.snapshot()
+    output={}
+    if full:
+        import outdoor,dorm,west,gym_joint,pool_grove,backdrop_sync
+        view26=backdrop_sync.original()
+        dorm.KIT=kit
+        output=outdoor.apply(OUTSIDE)
+        activate('01')
+        output['pool_grove']=pool_grove.apply()
+        output['view26']=backdrop_sync.relink(view26,output['pool_grove'])
+        dorm.update_report(output['entrance'],output['dorm'])
+        activate('01')
+        output['west']=west.activate()
+        output['gym_threshold']=gym_joint.apply()
+    import auditorium
+    output['auditorium']=auditorium.apply(full)
+    if full:
+        import hall_survey
+        output['hall_survey']=hall_survey.apply()
+    activate('24')
+    output['southwalk']=southwalk.apply()
+    activate('27')
+    output['canteen']=canteen.apply()
+    activate('24')
+    output['classroom']=classroom.apply()
+    activate('01' if full else '24')
+    if full:
+        import door_mounts,court_seats
+        output['court_seats']=court_seats.apply()
+        output['door_mounts']=door_mounts.apply()
+    output['metric_uv']=metric_uv.apply(before=baseline)
+    activate('31' if full else '24')
+    return output

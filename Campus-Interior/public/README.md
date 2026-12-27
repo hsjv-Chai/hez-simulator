@@ -2,6 +2,8 @@
 
 [下载整校和室内组件](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip)　·　[下载十景机位工程](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Ten-Views.zip)　·　[版本记录](https://github.com/hsjv-Chai/hez-simulator/releases/tag/v1.2.0)
 
+[可选的室内外几何校正脚本](geometry/README.md)用于从以下原件生成可编辑副本。下文的场景编号、贴图和预览仍对应 v1.2.0 原包。
+
 选一个压缩包，解压到空目录。三个工程均可在 Blender 5.3.1 中独立打开，渲染所需贴图已内嵌。打开时可以禁用自动执行脚本。用右上角的场景菜单选地点，按小键盘 0 或选择「视图 → 相机 → 活动相机」回到取景画面。实体预览关闭了阴影，正式渲染保留光照、反射和投影。
 
 | 工程 | 内容 | 打开后 |
