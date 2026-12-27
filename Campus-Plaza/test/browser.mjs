@@ -132,10 +132,23 @@ async function test(name, opt) {
       assert.ok(gate[1] >= 19.42 && gate[1] < 20.4, 'gate boundary: ' + gate)
       await shot('boundary')
       await page.keyboard.press('5')
+      // Wait until the gym camera is actually displayed. The station change
+      // itself must not count as walking in response to the following click.
+      await page.waitForFunction(({ x, y }) => {
+        const [east, north] = document.querySelector('#tour').dataset.position.split(',').map(Number)
+        return x === east && y === north
+      }, views[4])
       const start = await coords()
+      // Steps are beyond the route boundary. The paving below them is open.
       await page.mouse.click(opt.viewport.width * 0.51, opt.viewport.height * 0.785)
-      await page.waitForTimeout(530)
-      assert.notDeepEqual(await coords(), start, 'click to move')
+      await page.waitForFunction(() => document.getElementById('toast').textContent.includes('无法到达'))
+      assert.deepEqual(await coords(), start, 'clicking the gym steps should not move the visitor')
+      await page.mouse.click(opt.viewport.width * 0.51, opt.viewport.height * 0.85)
+      await page.waitForFunction(
+        (x) => Number(document.querySelector('#tour').dataset.position.split(',')[0]) > x + 1,
+        start[0],
+      )
+      assert.ok(walkable(...(await coords())), 'click to move on the plaza paving')
       await page.keyboard.press('Escape')
       await page.keyboard.press('h')
       await page.locator('#restore').waitFor()

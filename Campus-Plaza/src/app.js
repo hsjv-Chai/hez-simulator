@@ -344,7 +344,6 @@ function render(now, moving, photo = false) {
   camera.position.set(p.x, 1.78, -p.y)
   camera.rotation.set(rad * p.pitch, -rad * p.yaw, 0, 'YXZ')
   camera.updateProjectionMatrix()
-  if (!moving && (wasMoving || dirty)) world.refresh()
   if (state.pano) pano.draw(camera)
   else wet = world.draw(camera, reduced ? 0 : now, moving)
   lastDraw = now
@@ -373,7 +372,9 @@ function frame(now) {
       world.stream(state.p.x, state.p.y)
       lastStream = now
     }
-    const waterFrame = wet && !reduced && !state.pano && !state.loading && now - lastDraw >= (compact ? 85 : 61)
+    // Only the wave phase ticks at rest. Camera changes redraw immediately,
+    // including when reduced motion has stopped the waves altogether.
+    const waterFrame = wet && !reduced && !state.pano && !state.loading && now - lastDraw >= 1000 / 30 - 1
     if (dirty || screenDirty || active || wasMoving !== moving || waterFrame) render(now, moving)
     if (mapDirty) {
       map(state.p, state.route, state.current)

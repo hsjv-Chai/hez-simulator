@@ -67,7 +67,7 @@ float visibility(vec3 n) {
 }
 
 void main() {
-  if(reflection > .5 && world.y < .425) discard;
+  if(reflection > 0. && world.y < reflection + .001) discard;
   vec3 n = normalize(N);
   vec3 albedo = base;
   vec3 eye = cameraPosition-world;
@@ -145,8 +145,10 @@ export function makeSurfaces(textures) {
     probe: { value: textures.probe },
     reflection: { value: 0 },
     time: { value: 0 },
-    mirror: { value: null },
-    viewport: { value: new T.Vector2(1, 1) },
+    poolMirror: { value: null },
+    wallMirror: { value: null },
+    poolMatrix: { value: new T.Matrix4() },
+    wallMatrix: { value: new T.Matrix4() },
   }
   const solid = (defines) =>
     new T.ShaderMaterial({
@@ -195,26 +197,33 @@ export function makeSurfaces(textures) {
     uniforms,
     vertexShader: vertex,
     fragmentShader: `
-    uniform sampler2D mirror, grainTex, probe;
-    uniform vec2 viewport;
+    uniform sampler2D poolMirror, wallMirror, grainTex, probe;
+    uniform mat4 poolMatrix, wallMatrix;
     uniform float time;
     varying vec3 world;
     ${sphere}
     void main(){
       vec3 v=normalize(cameraPosition-world);
       vec2 xz=world.xz;
-      vec2 uv=gl_FragCoord.xy/viewport;
       vec2 a=xz*vec2(.16,.38)+vec2(time*.014,time*.033);
       float n=texture2D(grainTex,a).r-.5;
       float m=texture2D(grainTex,a.yx*.64-vec2(time*.011,time*.024)).r-.5;
       float radius=length(xz-vec2(3.48,-46.92));
       float wave=sin(radius*21.-time*3.9)*exp(-radius*.45);
       vec2 ripple = vec2(.006*m+.008*n,.026*n+.008*m+.009*wave);
-      vec2 uvR = clamp(vec2(uv.x,1.-uv.y)+ripple,vec2(.002),vec2(.998));
       float fresnel = pow(clamp(1.-v.y,0.,1.),4.);
-      vec3 r = normalize(reflect(-v,vec3(ripple.x,1.,ripple.y)));
+      vec3 r = reflect(-v,normalize(vec3(ripple.x,1.,ripple.y)));
       vec3 env = texture2D(probe,sphereUV(r),1.1).rgb;
-      vec3 reflected = texture2D(mirror,uvR).rgb;
+      // The reflected ray originates at the mirrored eye. Project the
+      // direction through the matrix that actually produced this texture.
+      // With a flat normal this is exactly the projection of the water point.
+      bool pool=world.y>.33;
+      vec4 clip = (pool ? poolMatrix : wallMatrix) * vec4(r,0.);
+      vec2 uvR = .5 + .5*clip.xy/max(clip.w,.0001);
+      vec2 edge = min(uvR,1.-uvR);
+      float valid = smoothstep(.0,.03,min(edge.x,edge.y))*step(.0001,clip.w);
+      vec3 sampleColor = pool ? texture2D(poolMirror,uvR).rgb : texture2D(wallMirror,uvR).rgb;
+      vec3 reflected = mix(env,sampleColor,valid);
       vec3 wet = mix(vec3(.055,.099,.101),mix(reflected,env,.14),.16+.59*fresnel);
       wet += (.024*n+.015*wave) * vec3(.92,1.,1.);
       gl_FragColor=vec4(wet,1.);

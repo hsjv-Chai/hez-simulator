@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { makeSurfaces, sun } from './surfaces.js'
 import { garden } from './foliage.js'
+import { addSprayReflection, createMirror, poolLevel, reflectionLayer, wallLevel } from './reflections.js'
 
 const texLoader = new T.TextureLoader()
 const worldLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -49,15 +50,19 @@ export async function createWorld(renderer, base, requestDraw, compact) {
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), materials.sky)
   sky.renderOrder = -1000
   sky.frustumCulled = false
+  sky.layers.enable(reflectionLayer)
   const bodies = new T.Group()
   const water = new T.Group()
   function add(g) {
     for (const mesh of [...g.scene.children]) {
       mesh.material.dispose()
       mesh.material = materials[mesh.name] || materials.static
+      if (['east', 'facade', 'gate', 'border', 'pool', 'horizon'].includes(mesh.name))
+        mesh.layers.enable(reflectionLayer)
       mesh.updateMatrix()
       mesh.matrixAutoUpdate = false
       mesh.geometry.computeBoundingSphere()
+      if (mesh.name === 'spray') addSprayReflection(mesh)
       ;(mesh.name === 'water' ? water : bodies).add(mesh)
     }
   }
@@ -71,12 +76,18 @@ export async function createWorld(renderer, base, requestDraw, compact) {
     )
     panel.position.set(x, y, z)
     panel.rotation.y = rotation
+    panel.layers.enable(reflectionLayer)
     bodies.add(panel)
   }
   backstop(-58.45, 4.17, -71.6, 30.3, 4.95, Math.PI / 4)
   backstop(54.4, 8.65, -47.4, 34.5, 14.1, -Math.PI / 2)
   backstop(0.2, 7.64, -87, 52, 14)
   const plantsGroup = garden(trees, plants, materials)
+  for (const mesh of plantsGroup.children) {
+    const { foliage, sprig } = mesh.userData
+    if (foliage === 'flower' || (sprig && (foliage === 'bush' || foliage === 'hedge'))) continue
+    mesh.layers.enable(reflectionLayer)
+  }
   const destination = new T.Mesh(
     new T.RingGeometry(0.32, 0.46, 40),
     new T.MeshBasicMaterial({ color: 0xfff2c9, transparent: true, opacity: 0.9, depthWrite: false }),
@@ -119,16 +130,31 @@ export async function createWorld(renderer, base, requestDraw, compact) {
   scene.add(destination)
   water.visible = sky.visible = plantsGroup.visible = surroundings.visible = true
 
-  const mirror = new T.WebGLRenderTarget(compact ? 480 : 832, compact ? 300 : 520)
-  const reflected = new T.PerspectiveCamera()
-  uniforms.mirror.value = mirror.texture
   const identity = new T.Matrix4()
   const frustum = new T.Frustum()
   const basin = new T.Box3(new T.Vector3(-5.5, 0.34, -54.85), new T.Vector3(10.2, 0.55, -39.3))
   const wall = new T.Box3(new T.Vector3(-13.55, 0.22, -71), new T.Vector3(18.5, 0.32, -63))
-  let previous = -Infinity,
-    dirty = true,
-    updating = false
+  const poolMirror = createMirror(
+    basin,
+    poolLevel,
+    uniforms.poolMirror,
+    uniforms.poolMatrix,
+    compact ? [320, 200] : [512, 320],
+    compact ? [480, 300] : [1024, 640],
+  )
+  const wallMirror = createMirror(
+    wall,
+    wallLevel,
+    uniforms.wallMirror,
+    uniforms.wallMatrix,
+    compact ? [192, 96] : [320, 128],
+    compact ? [320, 160] : [512, 256],
+  )
+  function refresh() {
+    poolMirror.invalidate()
+    wallMirror.invalidate()
+  }
+  let updating = false
   const extras = [
     { id: 'skyline', near: () => true },
     { id: 'fountain', near: (x, y) => Math.hypot(x - 2.42, y - 47) < 25 },
@@ -154,7 +180,7 @@ export async function createWorld(renderer, base, requestDraw, compact) {
         add(glb)
       }
       part.done = true
-      dirty = true
+      refresh()
       requestDraw()
     } catch {
       part.retry = performance.now() + 10000
@@ -166,17 +192,27 @@ export async function createWorld(renderer, base, requestDraw, compact) {
     materials.sky.uniforms.cameraWorld.value.copy(cam.matrixWorld)
     materials.sky.uniforms.inverseProjection.value.copy(cam.projectionMatrixInverse)
   }
+  function capture(eye, target, height) {
+    uniforms.reflection.value = height
+    setSky(eye)
+    renderer.setRenderTarget(target)
+    renderer.render(scene, eye)
+  }
   function draw(camera, now, moving) {
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       identity.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
     const poolVisible = frustum.intersectsBox(basin)
-    const wet = poolVisible || frustum.intersectsBox(wall)
     const { x, z } = camera.position
     const distance = Math.hypot(x - 2.42, z + 47)
     for (const m of bodies.children) {
-      if (m.name === 'spray') m.visible = poolVisible && distance < (moving ? 20 : 29)
+      if (m.name === 'spray') {
+        const visible = poolVisible && distance < (moving ? 20 : 29)
+        // The stone/nozzle mesh also changes detail when movement ends.
+        if (visible !== m.visible) poolMirror.invalidate()
+        m.visible = visible
+      }
       if (m.name === 'gate-detail') m.visible = z > -43 || x < -12
       if (m.name === 'west-detail') m.visible = x < 6 && (!moving || x < -12)
     }
@@ -187,40 +223,21 @@ export async function createWorld(renderer, base, requestDraw, compact) {
       mesh.visible = !mesh.userData.sprig || d < (shrub === 'flower' ? 24 : shrub === 'bush' ? 47 : 140)
     }
     uniforms.time.value = now / 1000
-    if (wet && (dirty || !moving || now - previous > (compact ? 120 : 60))) {
-      if (dirty || moving || previous === -Infinity) {
-        reflected.copy(camera)
-        reflected.position.y = 2 * (poolVisible ? 0.424 : 0.25) - camera.position.y
-        reflected.rotation.x = -camera.rotation.x
-        reflected.updateMatrixWorld()
-        water.visible = false
-        const marked = destination.visible
-        destination.visible = false
-        surroundings.visible = false
-        uniforms.reflection.value = 1
-        setSky(reflected)
-        renderer.setRenderTarget(mirror)
-        renderer.render(scene, reflected)
-        renderer.setRenderTarget(null)
-        uniforms.reflection.value = 0
-        water.visible = true
-        destination.visible = marked
-        surroundings.visible = true
-        previous = now
-        dirty = false
-      }
+    const poolInView = poolMirror.update(camera, frustum, moving, capture)
+    const wallInView = wallMirror.update(camera, frustum, moving, capture)
+    if (uniforms.reflection.value) {
+      renderer.setRenderTarget(null)
+      uniforms.reflection.value = 0
     }
+    water.visible = poolInView || wallInView
     setSky(camera)
-    renderer.getDrawingBufferSize(uniforms.viewport.value)
     renderer.render(scene, camera)
-    return wet
+    return water.visible
   }
   return {
     draw,
     stream,
     target,
-    refresh() {
-      dirty = true
-    },
+    refresh,
   }
 }
