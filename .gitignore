@@ -1,10 +1,12 @@
-# Only the model and the offline viewer belong to this repository.
+# Only the model and the published viewer projects belong to this repository.
 /*
 !/.gitignore
 !/README.md
 !/Campus-3D/
 !/campus-viewer/
 !/Campus-LeafCards/
+!/Campus-Plaza/
+/Campus-Plaza/dist/
 
 .DS_Store
 node_modules/

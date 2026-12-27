@@ -1,0 +1,8 @@
+杭州第二中学 · 滨江校区 / 校前广场
+模型依据航拍和已整理资料拟合。构件、色彩和空间位置为近似表现，不作测绘或通行依据。
+建筑、广场和细部来自本项目 Campus-Interior 第 31 场景，街景来自第 02 场景。
+叶簇来自 Campus-LeafCards。全景在广场内用 Blender Cycles 渲染。
+地理数据 © OpenStreetMap contributors · ODbL 1.0 https://www.openstreetmap.org/copyright
+表面纹理 Poly Haven · CC0 https://polyhaven.com/license
+相关记录 https://github.com/hsjv-Chai/hez-simulator
+引擎和解码器许可见下。

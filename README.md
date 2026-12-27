@@ -1,5 +1,11 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+## 校前广场 · 浏览器漫游测试版
+
+[预览和测试说明](Campus-Plaza/README.md)　·　[查看实际画面](Campus-Plaza/preview.jpg)
+
+在南门内侧与滴水壁之间自由行走，点击铺装可自动绕开涌泉池。五个广场机位可以切换到 8K 全景。用 Node.js 22.16 或更高版本在仓库根目录运行 `npm --prefix Campus-Plaza ci` 和 `npm --prefix Campus-Plaza start`，再打开 [本机预览](http://127.0.0.1:4174/)。此版本使用独立的广场资源，启动时无需下载完整建模工程。
+
 ## 叶簇优化版
 
 **[独立沙盘 · 28.77 MiB](Campus-LeafCards/demo/campus.html)**　·　[六处同机位对照 · 12.25 MiB](Campus-LeafCards/demo/compare.html)　·　[五种乔木 GLB · 1.36 MiB](Campus-LeafCards/demo/trees.glb)

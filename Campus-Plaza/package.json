@@ -1,0 +1,24 @@
+{
+  "name": "hez-plaza-tour",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "杭州二中滨江校区 · 校前广场漫游",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && node tools/server.mjs",
+    "test": "node --test test/unit.mjs test/assets.mjs",
+    "test:server": "npm run build && node --test test/server.mjs",
+    "test:browser": "npm run build && node test/browser.mjs",
+    "test:webkit": "npm run build && node test/browser.mjs --webkit",
+    "test:perf": "npm run build && node test/perf.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "meshoptimizer": "0.24.0",
+    "playwright-core": "1.66.0"
+  }
+}
