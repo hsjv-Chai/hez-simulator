@@ -16,6 +16,7 @@ const keys = new Set([
   'ShiftRight',
 ])
 export function controls(stage, state, act) {
+  const translate = act.move || move
   const held = new Set(),
     pointers = new Map()
   const stick = document.querySelector('#stick')
@@ -121,6 +122,7 @@ export function controls(stage, state, act) {
   window.addEventListener('keyup', (e) => held.delete(e.code))
   window.addEventListener('keydown', (e) => {
     if (!state.ready || e.altKey || e.ctrlKey || e.metaKey || act.modal()) return
+    if (act.key?.(e)) return
     if (keys.has(e.code)) {
       e.preventDefault()
       if (!e.code.startsWith('Shift') && !e.code.match(/^Key[QE]$/)) {
@@ -161,10 +163,10 @@ export function controls(stage, state, act) {
     const d = Math.hypot(north, east)
     if (d > 0.045) {
       act.cancel()
-      const speed = down('ShiftLeft', 'ShiftRight') ? 6.2 : 3.35
+      const speed = (down('ShiftLeft', 'ShiftRight') ? 6.2 : 3.35) * (act.pace?.() ?? 1)
       const yaw = p.yaw * rad,
         step = (dt * speed) / Math.max(1, d)
-      const success = move(
+      const success = translate(
         p,
         (north * Math.sin(yaw) + east * Math.cos(yaw)) * step,
         (north * Math.cos(yaw) - east * Math.sin(yaw)) * step,
@@ -176,8 +178,8 @@ export function controls(stage, state, act) {
     if (!state.route.length) return !!spin
     const q = state.route[0],
       len = distance(p, q)
-    const scale = Math.min(1, (dt * 4.85) / Math.max(0.00001, len))
-    if (!move(p, (q.x - p.x) * scale, (q.y - p.y) * scale)) {
+    const scale = Math.min(1, (dt * 4.85 * (act.pace?.() ?? 1)) / Math.max(0.00001, len))
+    if (!translate(p, (q.x - p.x) * scale, (q.y - p.y) * scale)) {
       act.cancel()
       act.boundary()
     }

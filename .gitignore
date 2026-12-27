@@ -7,6 +7,7 @@
 !/Campus-LeafCards/
 !/Campus-Plaza/
 /Campus-Plaza/dist/
+/Campus-Plaza/campus/dist/
 
 .DS_Store
 node_modules/

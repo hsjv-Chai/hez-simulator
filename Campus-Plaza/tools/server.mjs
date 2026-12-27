@@ -12,7 +12,7 @@ const mime = {
   '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8',
 }
-async function send(req, res) {
+async function send(req, res, root) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
@@ -25,15 +25,31 @@ async function send(req, res) {
     )
   )
     return res.writeHead(404).end()
-  const compressed =
-    /\bbr\b/.test(req.headers['accept-encoding'] || '') &&
-    !/\bbr\s*;\s*q=0(?:\.0*)?(?:,|$)/.test(req.headers['accept-encoding']) &&
-    !/webp|txt$/.test(name)
+  const accept = new Map()
+  for (const item of (req.headers['accept-encoding'] || '').toLowerCase().split(',')) {
+    const [key, q = '1'] = item.trim().split(/\s*;\s*q\s*=\s*/)
+    accept.set(key, Number(q))
+  }
   try {
-    const file = await realpath(root + name + (compressed ? '.br' : ''))
+    let file, encoding
+    if (!/\.(webp|txt)$/.test(name)) {
+      const supported = ['br', 'gzip']
+        .filter((k) => accept.get(k) > 0)
+        .sort((a, b) => accept.get(b) - accept.get(a))
+      for (const key of supported) {
+        try {
+          file = await realpath(root + name + (key === 'br' ? '.br' : '.gz'))
+          encoding = key
+          break
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error
+        }
+      }
+    }
+    file ??= await realpath(root + name)
     if (!file.startsWith((await realpath(root)) + sep)) return res.writeHead(404).end()
     const s = await stat(file)
-    const etag = '"' + s.size + '-' + Math.trunc(s.mtimeMs) + '"'
+    const etag = '"' + (encoding || 'identity') + '-' + s.size + '-' + Math.trunc(s.mtimeMs) + '"'
     res.setHeader('Vary', 'Accept-Encoding')
     res.setHeader('ETag', etag)
     res.setHeader(
@@ -44,7 +60,7 @@ async function send(req, res) {
     )
     if (req.headers['if-none-match'] === etag) return res.writeHead(304).end()
     res.setHeader('Content-Type', mime[extname(name)])
-    if (compressed) res.setHeader('Content-Encoding', 'br')
+    if (encoding) res.setHeader('Content-Encoding', encoding)
     res.setHeader('Content-Length', s.size)
     if (req.method === 'HEAD') return res.end()
     res.end(await readFile(file))
@@ -52,8 +68,10 @@ async function send(req, res) {
     res.writeHead(404).end()
   }
 }
-export async function serve(port = 0) {
-  const server = http.createServer((req, res) => send(req, res).catch(() => res.writeHead(500).end()))
+export async function serve(port = 0, directory = root) {
+  const server = http.createServer((req, res) =>
+    send(req, res, directory).catch(() => res.writeHead(500).end()),
+  )
   await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve))
   return {
     url: 'http://127.0.0.1:' + server.address().port + '/',
@@ -64,8 +82,10 @@ export async function serve(port = 0) {
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { url } = await serve(Number(process.env.PORT || 4174))
-  console.log('校前广场 · 本机预览', url)
+  const campus = process.argv.includes('--campus')
+  const dir = campus ? fileURLToPath(new URL('../campus/dist/', import.meta.url)) : root
+  const { url } = await serve(Number(process.env.PORT || (campus ? 4175 : 4174)), dir)
+  console.log(campus ? '全校漫游 · 本机预览' : '校前广场 · 本机预览', url)
   if (process.platform === 'darwin' && process.argv.includes('--open')) {
     const { execFile } = await import('node:child_process')
     execFile('/usr/bin/open', [url], (error) => {

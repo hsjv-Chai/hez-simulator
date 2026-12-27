@@ -5,9 +5,13 @@ import { writeFileSync } from 'node:fs'
 import { launch, out } from './launch.mjs'
 
 const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
-const run = await launch(engine)
+const campus = process.argv.includes('--campus')
+const campusTest = campus ? await import('../campus/test/setup.mjs') : null
+const model = campus ? 'core.glb' : 'plaza.glb'
+const mapCount = campus && !process.argv.includes('--draft') ? 3 : 2
+const run = await launch(engine, campusTest?.dist)
 const report = []
-const prefix = out + engine + '-quality-'
+const prefix = (campusTest?.output ?? out) + engine + '-quality-'
 
 async function route() {
   const canvas = document.querySelector('#tour')
@@ -82,11 +86,14 @@ async function compare(name, width, height, scale, touch) {
     await page.goto(run.url)
     await ready()
     await page.waitForFunction(
-      () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('-hd.webp')).length === 2,
+      (count) =>
+        performance.getEntriesByType('resource').filter((r) => r.name.endsWith('-hd.webp')).length === count,
+      mapCount,
     )
+    if (campus) await campusTest.checkpoint(page)
     await page.waitForTimeout(220)
     assert.equal(await button.getAttribute('aria-pressed'), 'true')
-    for (const name of ['plaza.glb', 'cover.webp', 'leaves.webp', 'sky.webp', 'grain.webp'])
+    for (const name of [model, 'cover.webp', 'leaves.webp', 'sky.webp', 'grain.webp'])
       assert.equal(traffic.filter((t) => t === name).length, 1, 'downloaded more than once: ' + name)
     assert.equal(
       traffic.some((t) => /^\d-\d.webp$/.test(t)),
@@ -121,8 +128,8 @@ async function compare(name, width, height, scale, touch) {
       console.log(JSON.stringify(entry))
       if (mode === 'standard') assert.equal(still, normal.size)
     }
-    assert.equal(traffic.filter((t) => t.endsWith('-hd.webp')).length, 2)
-    assert.equal(traffic.filter((t) => t === 'plaza.glb').length, 1)
+    assert.equal(traffic.filter((t) => t.endsWith('-hd.webp')).length, mapCount)
+    assert.equal(traffic.filter((t) => t === model).length, 1)
     await page.keyboard.press('1')
     await page.locator('#pan').click()
     await page.waitForSelector('body[data-mode=panorama]')
@@ -164,6 +171,7 @@ async function slowMaps() {
     const requested = page.waitForRequest('**/brick-hd.webp')
     await page.goto(run.url)
     await requested
+    if (campus) await campusTest.checkpoint(page)
     await page.keyboard.press('h')
     await page.keyboard.press('g')
     await page.waitForTimeout(220)
@@ -176,10 +184,13 @@ async function slowMaps() {
     const failure = page.waitForResponse('**/grain-hd.webp')
     await page.keyboard.press('g')
     await failure
-    await page.keyboard.press('4')
+    await page.keyboard.press(campus ? '2' : '4')
     await page.waitForTimeout(400)
     assert.equal(await page.locator('body').getAttribute('data-ready'), 'true')
-    assert.match(await page.locator('#tour').getAttribute('data-position'), /^-6.700,58.800,/)
+    assert.match(
+      await page.locator('#tour').getAttribute('data-position'),
+      campus ? /^-61\.140,116\.100,/ : /^-6\.700,58\.800,/,
+    )
     assert.deepEqual(errors, [])
   } finally {
     release()

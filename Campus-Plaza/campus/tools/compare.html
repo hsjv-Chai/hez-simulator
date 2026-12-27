@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d2c">
+<title>全校漫游 · 同机位画质对比</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#f6f5ef;color:#163d36;font-synthesis:none}
+body{margin:0}
+main{width:min(calc(100% - 64px), 1024px, max(720px,calc((100svh - 255px) * 16 / 9)));margin:clamp(22px,5.2vh,60px) auto 34px}
+header{display:flex;align-items:center;gap:13px;margin:0 0 23px}
+.mark{width:43px;height:auto;flex:none}
+p,h1,figure{margin:0}
+h1{font:650 28px/1.35 'Songti SC','STSong','Noto Serif CJK SC',serif;letter-spacing:0.09em}
+.school{font-size:12px;font-weight:600;letter-spacing:0.16em;color:#5c736b}
+.note{margin-left:auto;font-size:13px;letter-spacing:0.05em;color:#58736a}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:13px;align-items:center}
+button{appearance:none;font:inherit;font-size:14px;border:0;border-radius:100px;cursor:pointer;padding:8px 16px;background:transparent;color:#355c52;white-space:nowrap;transition:color .1s, background-color .1s}
+button:hover{background:#e3ebe4}
+button[aria-pressed=true]{color:#fffbf1;background:#144439}
+button:focus-visible, input:focus-visible{outline:3px solid #ca833e;outline-offset:3px}
+#reset{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 4px 6px 9px;font-size:13px}
+#reset:hover{background:transparent;color:#0b201d}
+#reset svg{width:16px;height:auto}
+figure{position:relative;overflow:hidden;aspect-ratio:16/9;background:#c3cdc8;border-radius:14px;isolation:isolate;box-shadow:0 6px 25px #0a372a0c;user-select:none;--cut:50%}
+img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#standard{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:has(input:focus-visible){outline:3px solid #ca833e;outline-offset:4px}
+.line{position:absolute;left:var(--cut);width:2px;top:0;bottom:0;transform:translateX(-50%);background:#fffdf5;box-shadow:0 0 5px #152f2a88}
+.handle{width:41px;height:41px;border-radius:50%;display:grid;place-items:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffdf5;box-shadow:0 3px 10px #091b1a3a}
+.handle svg{width:24px;height:auto}
+.label{position:absolute;top:16px;display:flex;align-items:center;gap:8px;color:#fffef7;background:#112b29d9;border:1px solid #ffffff3b;border-radius:22px;padding:8px 15px;box-shadow:0 2px 8px #11212718;font-size:14px;letter-spacing:.03em;font-weight:550;transition:opacity .1s}
+.label small{opacity:.86;font-size:12px;letter-spacing:0}
+.left{left:16px}
+.right{right:16px;color:#ffe1a8}
+.controls{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:16px 0}
+.controls button{border-radius:7px;padding:8px 13px;color:#315e53;background:#e7ece5}
+.controls button:hover{background:#d7e6dc}
+.controls button[aria-pressed=true]{color:white;background:#18473d}
+.instructions{font-size:14px;line-height:1.55;text-align:center;color:#435f55}
+kbd{font:12px system-ui,sans-serif;border:1px solid #bbc9c1;padding:1px 5px;border-radius:5px;box-shadow:0 1px 0 #bbc9c1;color:#335b51}
+footer{font-size:12px;line-height:1.7;color:#61736c;border-top:1px solid #d9dfd7;padding-top:13px}
+@media(max-width:700px){
+main{width:calc(100% - 30px);margin-top:24px}
+header{margin-bottom:18px;gap:9px}.mark{width:35px}h1{font-size:22px}.school{font-size:10px}.note{display:none}
+button{font-size:12px;padding:7px 9px}nav{gap:3px}
+.label{font-size:11px;top:8px;padding:5px 9px}.left{left:8px}.right{right:8px}.label small{display:none}
+figure{border-radius:10px}.handle{width:30px;height:30px}.handle svg{width:18px}
+.controls{gap:8px;margin:14px 0}.controls button{font-size:12px;padding:8px 11px}
+.instructions{font-size:12px}.shortcut{display:none}
+#reset{font-size:12px;padding-left:0}
+footer{font-size:11px}
+}
+@media(max-width:410px){#reset span{display:none}nav button{padding:7px 7px}#reset{padding:7px 3px}}
+@media(prefers-reduced-motion:reduce){button,.label{transition:none}}
+</style>
+<main>
+<header>__MARK__<div><p class="school">杭州二中 · 滨江校区</p><h1>全校漫游 · 画质对比</h1></div><p class="note">实时漫游 &nbsp; / &nbsp; 同机位实测</p></header>
+<nav aria-label="对比区域">
+__TABS__
+<button id="reset" aria-label="分隔线居中"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .5 5.5"/></svg><span>居中</span></button>
+</nav>
+<figure>
+<img id="hd" alt="自适应高清实测截图" draggable="false">
+<img id="standard" alt="标准画质实测截图" draggable="false">
+<div class="label left">标准 <small>2498 × 1561</small></div>
+<div class="label right">自适应高清 <small>2683 × 1677</small></div>
+<div class="line"><div class="handle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></div></div>
+<input type="range" min="0" max="100" value="50" step=".1" aria-label="左右拖动对比标准和自适应高清">
+</figure>
+<div class="controls">
+<button id="left" aria-pressed="false">只看标准</button>
+<p class="instructions">左右拖动分隔线<span class="shortcut">，或按 <kbd>G</kbd> 原地切换画质</span></p>
+<button id="right" aria-pressed="false">只看高清</button>
+</div>
+<footer>Chromium · 1440 × 900 视口 · 屏幕像素比 2 &nbsp; / &nbsp; 两侧为同机位的静止画面局部，已固定水波。标注尺寸为整幅画面的实际渲染尺寸。</footer>
+</main>
+<script>
+const views = __SOURCES__
+const $ = s=>document.querySelector(s)
+function show(percent){
+  $('figure').style.setProperty('--cut',percent+'%')
+  $('input').value=percent
+  $('input').setAttribute('aria-valuetext','标准占 '+Math.round(percent)+'%，高清占 '+Math.round(100-percent)+'%')
+  $('.line').style.opacity=percent<=1||percent>=99 ? 0:1
+  $('.left').style.opacity=percent<24?0:1
+  $('.right').style.opacity=percent>76?0:1
+  $('#left').setAttribute('aria-pressed',percent===100)
+  $('#right').setAttribute('aria-pressed',percent===0)
+}
+const tabs=document.querySelectorAll('[data-view]')
+function select(id){
+  for (const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.view===id)
+  for(const mode of ['hd','standard']) $('#'+mode).src=views[id][mode]
+  show(50)
+}
+for(const tab of tabs) tab.onclick=()=>select(tab.dataset.view)
+$('#reset').onclick=()=>show(50)
+$('#left').onclick=()=>show(100)
+$('#right').onclick=()=>show(0)
+$('input').oninput=event=>show(+event.target.value)
+addEventListener('keydown',event=>{
+  if(event.repeat || event.ctrlKey || event.altKey || event.metaKey)return
+  if(event.code==='KeyG')show(+$('input').value>50?0:100)
+  if(event.code==='Escape')show(50)
+})
+select('__FIRST__')
+</script>
+</html>

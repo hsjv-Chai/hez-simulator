@@ -1,5 +1,11 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+## 全校漫游 · 浏览器测试版
+
+[运行与性能记录](Campus-Plaza/campus/README.md)　·　[全校俯瞰](Campus-Plaza/campus/preview.jpg)
+
+从涌泉池出发，沿路走到碎心湖、教学区、田径场和生活区，或在导览图中选择 22 个室外和 9 个室内机位。支持自适应高清、实时倒影、俯瞰落地和分块 8K 全景。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。
+
 ## 校前广场 · 浏览器漫游测试版
 
 [预览和测试说明](Campus-Plaza/README.md)　·　[查看实际画面](Campus-Plaza/preview.jpg)

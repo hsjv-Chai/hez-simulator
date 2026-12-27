@@ -32,8 +32,8 @@ const wk = [
   webkit.executablePath(),
   ...cached('webkit').map((name) => cache + name + '/pw_run.sh'),
 ].find((p) => p && existsSync(p))
-export async function launch(engine = 'chromium') {
-  const server = await serve()
+export async function launch(engine = 'chromium', directory) {
+  const server = await serve(0, directory)
   try {
     const browser =
       engine === 'webkit'

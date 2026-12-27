@@ -1,0 +1,183 @@
+// Check the actual generated visitor assets, including the quantized water
+// heights used by the reflection cameras, without needing Blender.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { brotliDecompressSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+import { MeshoptDecoder } from 'meshoptimizer'
+import chunks from '../assets/chunks.json' with { type: 'json' }
+import { insideViews, views } from '../src/stations.js'
+import { poolLevel, wallLevel } from '../../src/reflections.js'
+const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+const content = readFileSync(dist + 'index.html', 'utf8')
+const root = dist + content.match(/href="\.\/(plaza-[a-f0-9]{12}\/)cover.webp"/)[1]
+const dirs = readdirSync(dist)
+  .filter((d) => d.startsWith('plaza-'))
+  .map((d) => dist + d + '/')
+function webp(file, width, height) {
+  const bytes = readFileSync(file)
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file)
+  assert.equal(bytes.readUInt32LE(4) + 8, bytes.length)
+  const start = bytes.indexOf('VP8 ')
+  assert.ok(start >= 12, file)
+  if (width) assert.equal(bytes.readUInt16LE(start + 14) & 0x3fff, width, file)
+  if (height) assert.equal(bytes.readUInt16LE(start + 16) & 0x3fff, height, file)
+  return bytes.length
+}
+
+test('all 31 stations have a 1536 px preview and 32 padded 8K tiles', () => {
+  for (const v of views) {
+    const folder = dirs.find(
+      (dir) => readdirSync(dir).includes('pano') && readdirSync(dir + 'pano').includes(v.id),
+    )
+    assert.ok(folder, v.id)
+    const base = folder + 'pano/' + v.id + '/'
+    assert.equal(readdirSync(base).length, 34)
+    webp(base + 'thumb.webp', 248, 155)
+    webp(base + 'preview.webp', 1536, 768)
+    for (let i = 0; i < 32; i++) webp(base + (i % 8) + '-' + (i >> 3) + '.webp', 1028, 1028)
+  }
+  webp(root + 'field.webp', 2048, 1024)
+  webp(root + 'silver.webp', 1536, 768)
+  webp(dirs.find((d) => readdirSync(d).includes('field-hd.webp')) + 'field-hd.webp', 4096, 2048)
+  for (const v of insideViews) webp(root + 'contact-' + v.id + '.webp')
+})
+
+test('the initial transfer stays below 2.4 MB, with an isolated, immutable resource directory', () => {
+  const app = content.match(/src="(tour-[a-f0-9]{12}\.js)"/)[1]
+  const bytes = (file) => statSync(file).size
+  const files = [
+    'cover.webp',
+    'leaves.webp',
+    'sky.webp',
+    'grain.webp',
+    'light.webp',
+    'brick.webp',
+    'probe.webp',
+    'core.glb.br',
+    'trees.json.br',
+    'plants.json.br',
+    'walk-yard.json.br',
+  ]
+  const total = files.reduce(
+    (n, k) => n + bytes(root + k),
+    bytes(dist + app + '.br') + bytes(dist + 'index.html.br'),
+  )
+  assert.ok(total < 2400000, total)
+  assert.equal(brotliDecompressSync(readFileSync(dist + 'index.html.br')).toString(), content)
+  assert.doesNotMatch(content, /__(?:STYLE|ASSETS|BUNDLE)__|src="https?:|href="https?:/)
+  assert.match(content, /全校漫游/)
+  for (const path of readdirSync(dist, { recursive: true })) {
+    assert.doesNotMatch(path, /swim|aquatic/)
+    assert.doesNotMatch(path, /\.(?:blend\d?|npz|png|jpg|py|cpp|ts|dylib|zip|map)$/i)
+  }
+  console.log('core visitor transfer', total, 'bytes')
+})
+
+test('Meshopt streams decode, indices stay in bounds and water heights match the cameras', async () => {
+  await MeshoptDecoder.ready
+  const water = new Map([
+    ['mirror-pool', poolLevel],
+    ['mirror-wall', wallLevel],
+    ['mirror-lake', 0.0803],
+  ])
+  // Drapes must keep the original folds, be a single double-sided skin
+  // and travel with their room even if the outside street tile is evicted.
+  const drapes = new Map([
+    ['room-concert', 11880],
+    ['room-arena', 37026],
+    ['room-teaching', 16632],
+  ])
+  let faces = 0,
+    instances = 0
+  for (const [name, [expected, br]] of Object.entries(chunks)) {
+    const path = root + name + '.glb'
+    const bytes = readFileSync(path)
+    const encoded = readFileSync(path + '.br')
+    assert.ok(encoded.length < br * 1.06 + 200)
+    assert.ok(encoded.length < (name === 'core' ? 1300000 : 1000000), name)
+    assert.ok(brotliDecompressSync(encoded).equals(bytes))
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF')
+    assert.equal(bytes.readUInt32LE(4), 2)
+    assert.equal(bytes.readUInt32LE(8), bytes.length)
+    const n = bytes.readUInt32LE(12)
+    const doc = JSON.parse(bytes.toString('utf8', 20, 20 + n))
+    assert.ok(!doc.buffers.some((b) => b.uri))
+    const buffer = bytes.subarray(28 + n)
+    const decode = (id) => {
+      const attr = doc.accessors[id]
+      const { count, byteOffset, byteLength, byteStride, mode } =
+        doc.bufferViews[attr.bufferView].extensions.EXT_meshopt_compression
+      const dst = new Uint8Array(count * byteStride)
+      MeshoptDecoder.decodeGltfBuffer(
+        dst,
+        count,
+        byteStride,
+        buffer.subarray(byteOffset, byteOffset + byteLength),
+        mode,
+      )
+      return { count, buffer: dst.buffer, byteStride }
+    }
+    let sum = 0
+    for (const node of doc.nodes) {
+      const p = doc.meshes[node.mesh].primitives[0]
+      const v = decode(p.attributes.POSITION),
+        f = decode(p.indices)
+      // GLTFLoader creates one WebGL buffer per (view, component type).
+      // A mixed interleaved layout can silently triple a mesh's footprint.
+      const layouts = new Map()
+      for (const index of Object.values(p.attributes)) {
+        const a = doc.accessors[index]
+        assert.equal(a.count, v.count)
+        assert.equal(a.byteOffset % 4, 0)
+        layouts.set(a.bufferView + '/' + a.componentType, doc.bufferViews[a.bufferView].byteStride)
+      }
+      assert.ok([...layouts.values()].reduce((sum, n) => sum + n, 0) <= 20, name + ' vertex upload')
+      assert.equal(decode(p.attributes.NORMAL).count, v.count)
+      assert.equal(decode(p.attributes.COLOR_0).count, v.count)
+      assert.equal(
+        doc.accessors[p.attributes.COLOR_0].bufferView,
+        doc.accessors[p.attributes._SURFACE].bufferView,
+      )
+      const ids = f.byteStride === 2 ? new Uint16Array(f.buffer) : new Uint32Array(f.buffer)
+      assert.equal(ids.length % 3, 0)
+      assert.ok(ids.every((i) => i < v.count))
+      if (node.extras?.matrices) {
+        for (const mat of node.extras.matrices) assert.ok(mat.length === 12 && mat.every(Number.isFinite))
+        instances += node.extras.matrices.length
+      }
+      if (node.name.startsWith('curtain-')) {
+        assert.equal(node.name, name.replace('room-', 'curtain-'))
+        assert.equal(f.count / 3, drapes.get(name), node.name)
+        drapes.delete(name)
+      }
+      if (node.name.startsWith('mirror-')) {
+        assert.ok(water.has(node.name), node.name)
+        const data = new DataView(v.buffer)
+        let top = -Infinity
+        for (let i = 0; i < v.count; i++) {
+          const h = node.translation[1] + (node.scale[1] * data.getUint16(i * v.byteStride + 2, true)) / 65535
+          top = Math.max(top, h)
+        }
+        assert.ok(Math.abs(top - water.get(node.name)) < 0.002, node.name + ' ' + top)
+        water.delete(node.name)
+      }
+      sum += f.count / 3
+    }
+    assert.equal(sum, expected, name)
+    faces += sum
+  }
+  assert.deepEqual([...water], [])
+  assert.deepEqual([...drapes], [])
+  assert.ok(instances > 1000)
+  assert.equal(Object.keys(chunks).filter((key) => key.startsWith('room-')).length, 5)
+  console.log(
+    Object.keys(chunks).length,
+    'chunks',
+    faces,
+    'triangles before instancing',
+    instances,
+    'instances',
+  )
+})

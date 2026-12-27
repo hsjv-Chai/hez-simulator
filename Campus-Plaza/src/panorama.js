@@ -74,37 +74,49 @@ export function panorama(renderer, assets, requestDraw, onError, compact) {
   const pieces = Array.from({ length: 32 }, (_, i) => patch(i % 8, i >> 3))
   scene.add(background, ...pieces)
   const loader = new T.TextureLoader()
-  const pending = new Map(),
+  const pending = new Set(),
     lastSeen = new Map(),
     failed = new Set()
-  let version = 0,
+  let transfers = new AbortController(),
+    switching = false,
     folder = '',
     visible = [],
     stamp = 0
   const budget = compact ? 10 : 14
-  const fetchMap = async (name, mesh, gen) => {
-    const texture = await loader.loadAsync(folder + '/' + name + '.webp')
-    if (gen !== version) {
-      texture.dispose()
-      return false
-    }
+  function apply(mesh, texture) {
     texture.colorSpace = T.SRGBColorSpace
     texture.anisotropy = 2
     mesh.material.map = texture
     mesh.material.needsUpdate = true
     mesh.visible = true
     requestDraw()
-    return true
+  }
+  // Changing an <img> source does not stop the transfer in all browsers.
+  // Use one abortable group per station and keep the decoded image path
+  // identical for the preview and all the patches.
+  async function download(path, signal) {
+    const response = await fetch(path, { signal })
+    if (!response.ok) throw Error(path + ' ' + response.status)
+    const blob = await response.blob()
+    signal.throwIfAborted()
+    const url = URL.createObjectURL(blob)
+    try {
+      return await loader.loadAsync(url)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
   function pump() {
+    if (switching) return
+    const { signal } = transfers
     for (const i of visible) {
       if (pending.size >= 2) return
       if (pieces[i].visible || pending.has(i) || failed.has(i)) continue
-      const gen = version
-      pending.set(i, gen)
-      fetchMap((i % 8) + '-' + (i >> 3), pieces[i], gen)
-        .then((ok) => {
-          if (!ok) return
+      pending.add(i)
+      download(folder + '/' + (i % 8) + '-' + (i >> 3) + '.webp', signal)
+        .then((texture) => {
+          if (signal.aborted) return texture.dispose()
+          apply(pieces[i], texture)
           lastSeen.set(i, stamp)
           while (lastSeen.size > Math.max(budget, visible.length)) {
             const coldest = [...lastSeen.keys()]
@@ -116,48 +128,73 @@ export function panorama(renderer, assets, requestDraw, onError, compact) {
           }
         })
         .catch(() => {
-          if (gen === version) {
+          if (!signal.aborted) {
             if (!failed.size) onError('部分高清图块暂不可用，继续显示预览')
             failed.add(i)
           }
         })
         .finally(() => {
-          if (pending.get(i) === gen) {
+          if (!signal.aborted) {
             pending.delete(i)
             pump()
           }
         })
     }
   }
-  function clear() {
-    version++
+  function cancel() {
+    transfers.abort()
+    transfers = new AbortController()
+    pending.clear()
+    switching = false
+  }
+  function release() {
     folder = ''
     visible = []
-    pending.clear()
     failed.clear()
     lastSeen.clear()
     for (const mesh of [background, ...pieces]) removeMap(mesh)
   }
+  function clear() {
+    cancel()
+    release()
+  }
   async function load(id) {
-    clear()
-    folder = assets + 'pano/' + id
-    const gen = version
+    // A panorama-only visit may have no walking scene in memory. Keep the
+    // last good view until the replacement preview has actually decoded.
+    const dir = (typeof assets === 'function' ? assets(id) : assets) + 'pano/' + id
+    cancel()
+    const { signal } = transfers
+    switching = true
     try {
-      return await fetchMap('preview', background, gen)
+      // A reset or another selection in the same turn can supersede this
+      // camera before the browser needs to start a network request.
+      await Promise.resolve()
+      if (signal.aborted) return false
+      const texture = await download(dir + '/preview.webp', signal)
+      if (signal.aborted) {
+        texture.dispose()
+        return false
+      }
+      release()
+      folder = dir
+      apply(background, texture)
+      return true
     } catch (e) {
-      if (gen === version) throw e
+      if (!signal.aborted) throw e
       return false
+    } finally {
+      if (!signal.aborted) switching = false
     }
   }
-  function draw(source) {
+  function draw(source, paused = false) {
     camera.copy(source)
     camera.position.set(0, 0, 0)
     camera.updateMatrixWorld()
     stamp++
     visible = wanted(camera)
     for (const i of visible) if (lastSeen.has(i)) lastSeen.set(i, stamp)
-    pump()
+    if (!paused) pump()
     renderer.render(scene, camera)
   }
-  return { load, draw, clear }
+  return { load, draw, clear, cancel }
 }

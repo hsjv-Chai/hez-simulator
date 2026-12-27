@@ -48,7 +48,7 @@ def backdrop(scene):
     nt.links.new(clouds.outputs[0], bg.inputs[0])
 
 
-def bake(scene, eye):
+def bake(scene, eye, center=(2.4, 44), width=96, height=64, resolution=3072, sky=True, receiver=None):
     """Record the sky and shadowed irradiance without changing any saved objects."""
     scene.render.use_persistent_data = False
     scene.cycles.samples = 4
@@ -58,31 +58,42 @@ def bake(scene, eye):
     for obj in scene.objects:
         if obj.type in {'MESH', 'CURVE', 'FONT'}:
             obj.visible_camera = False
-    bpy.ops.render.render(write_still=True, scene=scene.name)
-    # One texel every 31.25 mm. Only a neutral diffuse receiver is visible
+    if sky:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+    # Only a neutral diffuse receiver is visible
     # from above. Trees, pergolas and the pool still cast shadows and bounce light.
     mesh = bpy.data.meshes.new('irradiance')
-    mesh.from_pydata([(-49, -34, 0), (49, -34, 0), (49, 34, 0), (-49, 34, 0)], [], [(0, 1, 2, 3)])
+    if receiver:
+        receiver(mesh, center, width, height)
+    else:
+        w, h = width/2+1, height/2+2
+        mesh.from_pydata([(-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0)], [], [(0, 1, 2, 3)])
     plane = bpy.data.objects.new('irradiance', mesh)
     scene.collection.objects.link(plane)
-    plane.location = (2.4, 44, .084)
+    plane.location = (*center, 0 if receiver else .084)
     mat = bpy.data.materials.new('neutral')
     mat.use_nodes = True
     shader = mat.node_tree.nodes.new('ShaderNodeBsdfDiffuse')
     shader.inputs[0].default_value = (.16, .16, .16, 1.)
+    if receiver:
+        plane.visible_shadow = False
+        plane.visible_diffuse = False
+        up = mat.node_tree.nodes.new('ShaderNodeCombineXYZ')
+        up.inputs[2].default_value = 1
+        mat.node_tree.links.new(up.outputs[0], shader.inputs['Normal'])
     out = mat.node_tree.nodes.get('Material Output')
     mat.node_tree.links.new(shader.outputs[0], out.inputs['Surface'])
     plane.data.materials.append(mat)
     eye.data.type = 'ORTHO'
-    eye.data.ortho_scale = 96
-    eye.location = (2.4, 44, 60)
+    eye.data.ortho_scale = width
+    eye.location = (*center, 60)
     eye.rotation_euler = (0, 0, 0)
     scene.cycles.samples = 40
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = 'Standard'
     scene.view_settings.look = 'None'
     scene.view_settings.exposure = 0
-    scene.render.resolution_x, scene.render.resolution_y = 3072, 2048
+    scene.render.resolution_x, scene.render.resolution_y = resolution, round(resolution*height/width)
     scene.render.filepath = str(WORK / 'light.png')
     bpy.ops.render.render(write_still=True, scene=scene.name)
 

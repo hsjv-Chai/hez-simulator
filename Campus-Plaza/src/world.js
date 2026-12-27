@@ -9,7 +9,7 @@ const texLoader = new T.TextureLoader()
 const worldLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const tick = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
-async function textures(base, anisotropy) {
+export async function textures(base, anisotropy) {
   const out = {}
   await Promise.all(
     ['sky', 'grain', 'brick', 'probe', 'leaves', 'light'].map(async (key) => {

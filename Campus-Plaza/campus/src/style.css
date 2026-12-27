@@ -1,0 +1,470 @@
+/* Campus-specific extensions to the plaza controls. */
+#location {
+  letter-spacing: 0.065em;
+  max-width: 42vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#views .all {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: clamp(80px, 6.8vw, 105px);
+  border: 1px solid #fff5;
+  background: linear-gradient(145deg, #234f46ee, #153a34eb);
+  color: #fff3d8;
+}
+#views .all:before,
+#views .all:after {
+  display: none;
+}
+.all svg {
+  width: 24px;
+  height: 24px;
+}
+#views .all span {
+  margin: 0;
+}
+#views .spot {
+  max-width: 134px;
+}
+#views .spot span {
+  font-size: clamp(12px, 1.02vw, 15px);
+  white-space: nowrap;
+}
+#views .spot:not(.all) {
+  background: #365e53;
+}
+#door {
+  pointer-events: auto;
+  border-radius: 22px;
+  gap: 6px;
+  padding: 9px 16px;
+  background: #f9edd4;
+  color: #153e35;
+  font-weight: 600;
+  box-shadow: 0 2px 14px #13271d32;
+  white-space: nowrap;
+  font-size: 14px;
+}
+#door svg {
+  width: 17px;
+  height: 17px;
+}
+#door:not([hidden]) + #hint {
+  display: none;
+}
+#atlas {
+  width: min(1140px, 95vw);
+  max-height: 93dvh;
+  padding: 27px;
+  color: var(--pine);
+  overflow: auto;
+}
+#atlas form {
+  top: 22px;
+  right: 22px;
+}
+.atlas-title,
+.atlas-foot,
+#tabs,
+#routeOption,
+.place {
+  display: flex;
+  align-items: center;
+}
+.atlas-title {
+  gap: 24px;
+  margin-bottom: 19px;
+}
+#atlas h2,
+#atlas p {
+  margin: 0;
+}
+#tabs {
+  border-radius: 22px;
+  background: #e9eee5;
+  padding: 3px;
+  gap: 3px;
+}
+#tabs button {
+  height: 31px;
+  padding: 0 15px;
+  border-radius: 20px;
+  font-size: 13px;
+  gap: 6px;
+}
+#tabs span {
+  font: 500 11px/1 system-ui;
+  opacity: 0.75;
+}
+#tabs [aria-pressed='true'],
+#tabs button:hover {
+  background: var(--pine);
+  color: #fff;
+}
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 253px;
+  gap: 22px;
+}
+.overview {
+  min-width: 0;
+}
+#plan button {
+  width: clamp(21px, 2.1vw, 27px);
+  height: clamp(21px, 2.1vw, 27px);
+  padding: 0;
+  font: 600 12px/1 system-ui;
+  border: 1.6px solid #fffdf2;
+}
+#plan button:hover,
+#plan button.over {
+  background: #b34827;
+  z-index: 2;
+}
+@media (hover: hover) {
+  #plan button:hover,
+  #plan button.over {
+    scale: 1.14;
+  }
+}
+#places {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: clamp(255px, 35vw, 404px);
+  overflow: auto;
+  padding-right: 6px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #aebfb0 transparent;
+}
+.place {
+  display: flex;
+  width: 100%;
+  border-radius: 11px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 6px;
+  min-height: 61px;
+}
+.place[aria-current='true'] {
+  background: #e3ece3;
+}
+.place:hover,
+.place.over {
+  background: #f2e4cc;
+}
+.place img {
+  width: 77px;
+  height: 49px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.place span {
+  display: grid;
+  gap: 3px;
+}
+.place strong {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.place small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #637568;
+}
+.atlas-foot {
+  justify-content: space-between;
+  margin: 15px 0 0;
+  gap: 10px;
+  color: #53695d;
+  font-size: 13px;
+}
+#routeOption {
+  white-space: nowrap;
+  margin: 0;
+}
+#atlas button:focus-visible {
+  outline: 2px solid #ab5037;
+  outline-offset: -2px;
+}
+#performance {
+  min-width: 195px;
+}
+@media (max-width: 1100px) {
+  #views {
+    gap: 9px;
+  }
+  #views .spot {
+    width: clamp(86px, 9.35vw, 108px);
+  }
+  #views .spot span {
+    font-size: 12px;
+    margin: 0 0 8px 8px;
+  }
+  #views .all {
+    width: 76px;
+  }
+}
+@media (max-width: 930px) {
+  #atlas {
+    width: min(92vw, 734px);
+    padding: 21px;
+  }
+  .directory {
+    display: block;
+  }
+  #places {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 13px;
+    height: min(29dvh, 240px);
+    gap: 4px;
+    padding: 0;
+  }
+  #atlas form {
+    top: 18px;
+    right: 17px;
+  }
+  #map {
+    width: 108px;
+  }
+  #views .spot {
+    width: 83px;
+  }
+  #views .all {
+    width: 68px;
+  }
+  #views .spot span {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  #modes button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .toolbar {
+    gap: 7px;
+  }
+  .identity h1 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 790px), (max-height: 560px) {
+  #dock {
+    width: 100%;
+  }
+  #views {
+    width: 100%;
+    max-width: 610px;
+    padding: 0 14px;
+  }
+  #views .spot,
+  #views .all {
+    min-width: 0;
+    flex: 1;
+    height: 58px;
+    width: auto;
+  }
+  #views .spot {
+    justify-content: center;
+  }
+  #views .spot span {
+    font-size: clamp(10px, 2.65vw, 12px);
+    margin: 0 0 6px;
+  }
+  #views .all {
+    gap: 4px;
+  }
+  #views .all svg {
+    width: 19px;
+    height: 19px;
+  }
+  #map {
+    width: 82px;
+  }
+  #modes button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #modes button svg {
+    display: none;
+  }
+  .identity h1 {
+    font-size: 21px;
+  }
+  #door {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  #location {
+    max-width: 30vw;
+  }
+}
+@media (max-width: 660px) {
+  #atlas {
+    padding: 15px;
+    max-height: 94dvh;
+    width: 96vw;
+    border-radius: 16px;
+  }
+  #atlas form {
+    top: 14px;
+    right: 13px;
+  }
+  #atlas h2 {
+    font-size: 20px;
+  }
+  .atlas-title {
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+  #tabs button {
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 3px;
+    height: 27px;
+  }
+  #plan button {
+    font-size: 10px;
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+  }
+  .atlas-foot {
+    margin-top: 9px;
+    font-size: 11px;
+  }
+  #routeOption {
+    font-size: 11px;
+    gap: 3px;
+  }
+  #places {
+    height: min(43dvh, 375px);
+    margin-top: 10px;
+  }
+  .place {
+    gap: 7px;
+    padding: 4px;
+    min-height: 49px;
+  }
+  .place img {
+    width: 52px;
+    height: 38px;
+  }
+  .place strong {
+    font-size: 12px;
+  }
+  .place small {
+    font-size: 10px;
+  }
+  #views {
+    gap: 7px;
+    padding: 0 12px;
+  }
+  #views .spot:nth-of-type(5) {
+    display: none;
+  }
+  #views .spot:not(.all) {
+    max-width: 105px;
+  }
+  #views .all {
+    max-width: 74px;
+  }
+  #views .spot span {
+    font-size: clamp(10px, 2.8vw, 13px);
+  }
+}
+@media (max-width: 560px) {
+  #location {
+    max-width: 44vw;
+  }
+  #modes button {
+    padding: 0 10px;
+  }
+  #door {
+    position: absolute;
+    bottom: 82px;
+  }
+}
+@media (max-width: 385px) {
+  #views .spot span {
+    font-size: 10px;
+  }
+  #views .spot:nth-of-type(6) {
+    display: none;
+  }
+  #tabs button {
+    padding: 0 6px;
+  }
+  .place img {
+    width: 42px;
+    height: 34px;
+  }
+  .place {
+    gap: 4px;
+  }
+  #location {
+    font-size: 19px;
+  }
+}
+@media (max-height: 560px) and (min-width: 561px) {
+  #views .spot {
+    height: 49px;
+  }
+  #views {
+    max-width: 66vw;
+  }
+  #door {
+    position: absolute;
+    bottom: 59px;
+  }
+  #places {
+    height: 48dvh;
+  }
+  #atlas {
+    padding: 13px;
+    max-height: 95dvh;
+  }
+  .directory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 178px;
+    gap: 13px;
+  }
+  #places {
+    grid-template-columns: 1fr;
+    margin: 0;
+    height: 60dvh;
+  }
+  .atlas-title {
+    margin-bottom: 9px;
+  }
+  #atlas form {
+    top: 10px;
+  }
+  .place img {
+    width: 54px;
+    height: 38px;
+  }
+  .place {
+    gap: 7px;
+    min-height: 43px;
+  }
+  .place strong {
+    font-size: 12px;
+  }
+  #plan button {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+  .atlas-foot {
+    margin-top: 7px;
+    font-size: 11px;
+  }
+}

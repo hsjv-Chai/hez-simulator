@@ -129,7 +129,7 @@ export function garden(trees, placements, materials) {
   }
   const dummy = new T.Object3D(),
     tint = new T.Color()
-  const heights = { wide: 10.677, street: 11.06, garden: 10.789 }
+  const heights = { wide: 10.677, street: 11.06, garden: 10.789, spire: 10.866, willow: 10.475 }
   for (const list of batches.values()) {
     const kind = list[0][0],
       ht = heights[kind]
@@ -154,6 +154,7 @@ export function garden(trees, placements, materials) {
       mesh.matrixAutoUpdate = false
       mesh.userData.foliage = kind
       mesh.userData.sprig = i === 1
+      mesh.userData.batch = list
       garden.add(mesh)
     })
   }

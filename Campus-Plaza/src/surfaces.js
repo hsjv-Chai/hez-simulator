@@ -50,6 +50,11 @@ varying vec2 leafUV;
 uniform sampler2D shadowTex, lightTex, brickTex, grainTex, probe, leaves;
 uniform float texel, reflection, time, detailBias;
 uniform vec3 sunDir;
+#ifdef CAMPUS
+uniform sampler2D campusLight, contact, silver;
+uniform vec4 contactRect;
+uniform float hasCampusLight, interior;
+#endif
 ${sphere}
 float visibility(vec3 n) {
   vec3 p = shadowCoord;
@@ -75,6 +80,15 @@ void main() {
   vec3 v = eye / dist;
   vec3 rgb;
   #ifdef GREENERY
+    #ifdef CAMPUS
+      // Shared crowns extend through the walls of the classroom and
+      // rehearsal room. Clip just these interior volumes, leaving the
+      // leaves visible through the windows and the indoor plants intact.
+      if(world.x>-3.65 && world.x<6.42 && world.z>-91.5 && world.z< -83.
+         && world.y>4.5 && world.y<8.4)discard;
+      if(world.x>163.56 && world.x<175.91 && world.z> -220.30 && world.z< -210.55
+         && world.y>.84 && world.y<6.57)discard;
+    #endif
     #ifdef SPRIG
       vec4 tile = texture2D(leaves,leafUV,detailBias);
       if(tile.a < .45) discard;
@@ -89,6 +103,10 @@ void main() {
   #else
     n = faceforward(n, -v, n);
     int k = int(kind+.5);
+    #ifdef CAMPUS
+      bool pavement=k>=32;
+      if(pavement)k-=32;
+    #endif
     float sun = max(0.,dot(n,sunDir));
     vec3 amb = mix(vec3(.179,.147,.13),vec3(.344,.454,.637),n.y*.5+.5);
     vec3 radiance = amb + vec3(1.225,1.086,.878)*sun*visibility(n);
@@ -108,12 +126,68 @@ void main() {
       vec3 baked = texture2D(lightTex,uv,detailBias).rgb * vec3(2.05,2.06,1.97);
       radiance = mix(radiance,max(vec3(.11,.11,.14),pow(baked,vec3(2.0)))*vec3(1.02,1.,.99),smoothstep(.0,.025,edge));
     #endif
+    #ifdef CAMPUS
+      if(pavement) {
+        vec2 p=vec2(world.x,-world.z);
+        vec2 uv=(p-vec2(2.4,44.))/vec2(96.,64.)+.5;
+        float edge=min(.5-abs(uv.x-.5),.5-abs(uv.y-.5));
+        float blend=smoothstep(.0,.025,edge);
+        vec3 bake=mix(texture2D(campusLight,(p-vec2(18.,130.))/vec2(544.,272.)+.5,detailBias).rgb,
+                      texture2D(lightTex,uv,detailBias).rgb,blend)*vec3(2.05,2.06,1.97);
+        radiance=mix(radiance,max(vec3(.13,.13,.15),bake*bake),max(blend,hasCampusLight));
+      }
+      if(k==13){
+        vec2 board=coord*vec2(.48,4.);
+        float timber=texture2D(grainTex,board,detailBias).r;
+        albedo*=.83+timber*.34;
+      }
+      if(k==15 || k==17) albedo*=.81+texture2D(grainTex,coord/3.3,detailBias).r*.38;
+      if(k==16) {
+        float grain=texture2D(grainTex,coord*.6,detailBias).r;
+        albedo*=vec3(.84,1.08,.9)*(.69+.62*grain);
+      }
+      if(k==7 && abs(n.y)>.66) {
+        float groove=dot(world.xz,normalize(vec2(n.z,-n.x)+.00001))*34.;
+        albedo*=1.+.21*cos(groove)*(1.-smoothstep(.45,3.,fwidth(groove)));
+      }
+      if(k==11) {
+        albedo*=vec3(.24,.31,.35);
+        k=2;
+      }
+      if(k==12)radiance=vec3(1.65,1.58,1.49);
+      else if(interior>0. && k>=10 && k<=15) {
+        vec3 soft=vec3(.75,.725,.68)*(.8+.21*n.y+.10*n.x);
+        radiance=mix(radiance,soft,.89)+vec3(.22,.19,.16)*sun*visibility(n);
+        if(contactRect.z>0. && n.y>.55) {
+          vec2 xy=(vec2(world.x,-world.z)-contactRect.xy)/contactRect.zw;
+          if(all(greaterThan(xy,vec2(0.)))&&all(lessThan(xy,vec2(1.)))) {
+            xy.y*=.5;
+            float h=texture2D(contact,xy).r*10.;
+            float occlusion=texture2D(contact,xy+vec2(0.,.5)).r;
+            float weight=1.-smoothstep(.075,.29,abs(world.y-h));
+            radiance*=mix(1.,max(.29,occlusion*occlusion*1.11),weight*.84);
+          }
+        }
+      }
+    #endif
     rgb = radiance*albedo;
-    if(k==2 || k==4) {
+    if(k==2 || k==4 || k==18) {
       vec3 r = reflect(-v,n);
-      vec3 env = texture2D(probe,sphereUV(r), k==4 ? 1.25 : 1.7+detailBias).rgb;
+      #ifdef CAMPUS
+        // Derivatives across the longitude seam otherwise pick the
+        // coarsest mip, leaving a dotted stripe on polished sculpture.
+        vec2 uv=sphereUV(r);
+        vec2 dx=dFdx(uv),dy=dFdy(uv);
+        dx.x-=round(dx.x);
+        dy.x-=round(dy.x);
+        float spread=exp2(k==2?1.7+detailBias:k==18?.88:1.25);
+        vec3 env=k==18?textureGrad(silver,uv,dx*spread,dy*spread).rgb:
+                       textureGrad(probe,uv,dx*spread,dy*spread).rgb;
+      #else
+        vec3 env=texture2D(probe,sphereUV(r),k==4?1.25:1.7+detailBias).rgb;
+      #endif
       float fresnel = pow(1.-abs(dot(v,n)),4.);
-      if(k==4) {
+      if(k!=2) {
         float sparkle = pow(max(0.,dot(r,sunDir)),55.);
         rgb = env * vec3(.8,.86,.9) + .03*albedo + vec3(1.28,.99,.73)*sparkle;
       } else {
@@ -126,13 +200,22 @@ void main() {
     }
   #endif
   float haze = smoothstep(48.,196.,dist);
+  #ifdef CAMPUS
+    haze=smoothstep(56.,330.,dist)*mix(1.45,.13,smoothstep(18.,125.,cameraPosition.y));
+  #endif
   rgb = mix(rgb,vec3(.72,.809,.885),.32*haze);
+  #ifdef CAMPUS
+    if(cameraPosition.y>50.) {
+      vec2 edge=max(abs(world.xz-vec2(15.,-130.))-vec2(241.,111.),vec2(0.));
+      rgb=mix(rgb,vec3(.77,.831,.835),smoothstep(0.,100.,length(edge)));
+    }
+  #endif
   rgb = max(vec3(0.),rgb);
   gl_FragColor = vec4(rgb,1.);
   #include <colorspace_fragment>
 }`
 
-export function makeSurfaces(textures) {
+export function makeSurfaces(textures, campus = false) {
   const uniforms = {
     sunSpace: { value: new T.Matrix4() },
     shadowTex: { value: null },
@@ -152,6 +235,14 @@ export function makeSurfaces(textures) {
     wallMirror: { value: null },
     poolMatrix: { value: new T.Matrix4() },
     wallMatrix: { value: new T.Matrix4() },
+    ...(campus && {
+      silver: { value: textures.probe },
+      campusLight: { value: null },
+      hasCampusLight: { value: 0 },
+      interior: { value: 0 },
+      contact: { value: null },
+      contactRect: { value: new T.Vector4(0, 0, 0, 0) },
+    }),
   }
   const solid = (defines) =>
     new T.ShaderMaterial({
@@ -159,9 +250,10 @@ export function makeSurfaces(textures) {
       fragmentShader: frag,
       side: T.DoubleSide,
       uniforms,
-      defines,
+      defines: campus ? { CAMPUS: 1, ...defines } : defines,
     })
   const sky = new T.ShaderMaterial({
+    defines: campus ? { CAMPUS: 1 } : {},
     uniforms: { canvasSky: { value: textures.sky }, horizon: { value: null }, hasHorizon: { value: false } },
     depthWrite: false,
     depthTest: false,
@@ -175,6 +267,9 @@ export function makeSurfaces(textures) {
       void main(){
         vec3 d = normalize(mat3(cameraWorld) * (inverseProjection*vec4(ndc,1.,1.)).xyz);
         vec3 rgb = texture2D(canvasSky,sphereUV(d)).rgb;
+        #ifdef CAMPUS
+          if(cameraWorld[3].y>50.)rgb=mix(vec3(.77,.831,.835),rgb,smoothstep(.0,.35,d.y));
+        #endif
         if(hasHorizon && d.y < .72) {
           // Ray intersection with a distant sphere provides approximate
           // parallax as the eye moves. The southern street is real geometry.
@@ -229,6 +324,9 @@ export function makeSurfaces(textures) {
       vec3 reflected = mix(env,sampleColor,valid);
       vec3 wet = mix(vec3(.055,.099,.101),mix(reflected,env,.14),.16+.59*fresnel);
       wet += (.024*n+.015*wave) * vec3(.92,1.,1.);
+      #ifdef LAKE
+        wet=mix(vec3(.028,.088,.063),reflected,.27+.62*fresnel)+.017*n;
+      #endif
       gl_FragColor=vec4(wet,1.);
       #include <colorspace_fragment>
     }`,

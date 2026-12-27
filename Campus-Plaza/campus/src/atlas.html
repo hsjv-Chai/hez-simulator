@@ -1,0 +1,26 @@
+<dialog id="atlas" aria-labelledby="mapTitle">
+  <form method="dialog">
+    <button aria-label="关闭校园导览">
+      <svg><use href="#i-close" /></svg>
+    </button>
+  </form>
+  <div class="atlas-title">
+    <h2 id="mapTitle">校园导览</h2>
+    <div id="tabs" role="group" aria-label="地点类型">
+      <button id="yardTab" aria-pressed="true">室外 <span>__OUTDOORS__</span></button>
+      <button id="roomTab" aria-pressed="false">室内 <span>__ROOMS__</span></button>
+    </div>
+  </div>
+  <div class="directory">
+    <div class="overview">
+      <div id="plan">
+        <canvas id="large" width="2000" height="910" aria-label="杭州二中滨江校区平面图"></canvas>
+      </div>
+      <div class="atlas-foot">
+        <span id="mapHint" role="status"></span>
+        <label id="routeOption"><input type="checkbox" id="route" /> 步行前往</label>
+      </div>
+    </div>
+    <div id="places" aria-label="游览地点"></div>
+  </div>
+</dialog>

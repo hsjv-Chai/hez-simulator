@@ -1,0 +1,112 @@
+[
+  {
+    "id": "classroom",
+    "name": "仲云楼教室",
+    "house": "teaching",
+    "x": -2.88,
+    "y": 90.58,
+    "eye": 6.14,
+    "yaw": 116.73,
+    "pitch": 0,
+    "fov": 64,
+    "portrait": 68
+  },
+  {
+    "id": "gallery",
+    "name": "二层南廊",
+    "house": "teaching",
+    "x": 4.89,
+    "y": 81.9,
+    "eye": 6.11,
+    "yaw": -91.86,
+    "pitch": 0,
+    "fov": 64,
+    "portrait": 62
+  },
+  {
+    "id": "foyer",
+    "name": "书院门厅",
+    "house": "academy",
+    "x": 142.06,
+    "y": 216.21,
+    "eye": 2.49,
+    "yaw": 146.02,
+    "pitch": 1,
+    "fov": 61,
+    "portrait": 68
+  },
+  {
+    "id": "lecture",
+    "name": "报告厅",
+    "house": "academy",
+    "x": 150.26,
+    "y": 219.56,
+    "eye": 2.49,
+    "yaw": -37.03,
+    "pitch": 12.92,
+    "fov": 63,
+    "portrait": 64,
+    "inferred": true
+  },
+  {
+    "id": "studio",
+    "name": "音乐实践室",
+    "house": "academy",
+    "x": 164.55,
+    "y": 212.57,
+    "eye": 2.32,
+    "yaw": 52.71,
+    "pitch": 0,
+    "fov": 66,
+    "portrait": 70,
+    "inferred": true
+  },
+  {
+    "id": "dining",
+    "name": "学生食堂",
+    "house": "canteen",
+    "x": -103.55,
+    "y": 173.85,
+    "eye": 2.12,
+    "yaw": 34.13,
+    "pitch": 0,
+    "fov": 64,
+    "portrait": 70
+  },
+  {
+    "id": "court",
+    "name": "君复体育馆",
+    "house": "arena",
+    "x": 56.84,
+    "y": 40.63,
+    "eye": 3.63,
+    "yaw": 66.57,
+    "pitch": 0,
+    "fov": 62,
+    "portrait": 62
+  },
+  {
+    "id": "grandstand",
+    "name": "体育馆看台",
+    "house": "arena",
+    "x": 67.52,
+    "y": 33.13,
+    "eye": 8.93,
+    "yaw": 31.45,
+    "pitch": -16.55,
+    "fov": 59,
+    "portrait": 65
+  },
+  {
+    "id": "hall",
+    "name": "箴华音乐厅",
+    "house": "concert",
+    "x": -101.58,
+    "y": 120.6,
+    "eye": 5.12,
+    "yaw": -43.2,
+    "pitch": 0,
+    "fov": 63,
+    "portrait": 66
+  }
+]
