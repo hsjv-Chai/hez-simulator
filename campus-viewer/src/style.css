@@ -341,3 +341,9 @@ body[data-mode=model] #related:hover{background:#275c4f;color:white}
 #find{flex:none}
 #layerBar{z-index:2}
 @media(max-width:650px){#grid{grid-auto-rows:clamp(74px,22vw,125px)}}
+.photo-post{color:var(--gold);font-weight:600}
+@media(max-height:650px) and (orientation:landscape){.actions .photo-post{min-height:32px;font-size:12px;padding:0 8px}}
+@media(max-width:405px){#identity span{display:none}}
+@media(max-width:610px) and (orientation:landscape){header nav{position:static;transform:none}}
+@media(max-width:440px) and (orientation:landscape){#identity{display:none}nav button{padding:0 4px}}
+@media(max-width:375px) and (orientation:landscape){:root{--side:max(6px,env(safe-area-inset-left))}nav button{padding:0 2px}}

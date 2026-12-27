@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+.vinext/
+*.log
+*.tsbuildinfo
+*.zip
+*.jpg
+*.jpeg
+*.heic
+*.mp4
+*.mov
+.env*
+.dev.vars*
+.wrangler/
+.sites-runtime/
+.openai/

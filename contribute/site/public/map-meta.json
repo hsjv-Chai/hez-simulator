@@ -1,0 +1,461 @@
+{
+  "title": "杭州二中滨江校区 · 拍摄位置示意",
+  "language": "zh-CN",
+  "viewBox": [
+    0,
+    0,
+    1080,
+    600
+  ],
+  "aspectRatio": 1.8,
+  "ratio": "9:5",
+  "preserveAspectRatio": "xMidYMid meet",
+  "north": "up",
+  "files": [
+    {
+      "file": "campus.svg",
+      "bytes": 55398,
+      "sha256": "c5fdf871d3411278dc6f93ad857c33880fc44746505c228419827a769a245ea1"
+    },
+    {
+      "file": "places.json",
+      "bytes": 7076,
+      "sha256": "bec5bfc4539344145629694098c6da682a87c5895fe27ee1ae259382c2fe815d"
+    }
+  ],
+  "extent_m": {
+    "west": -247.0,
+    "east": 293.0,
+    "south": -30.0,
+    "north": 270.0
+  },
+  "coordinate_system": {
+    "frame": "公开室外工程局部平面，X 向东、Y 向北，单位为米。",
+    "normalized": "places.json 的 x,y 以 SVG 左上角为原点，向右、向下为正，范围 0 至 1。",
+    "world_to_svg": [
+      [
+        2,
+        0,
+        494
+      ],
+      [
+        0,
+        -2,
+        540
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "svg_to_world": [
+      [
+        0.5,
+        0,
+        -247
+      ],
+      [
+        0,
+        -0.5,
+        270
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "world_to_normalized": [
+      "x = (X + 247) / 540",
+      "y = (270 - Y) / 300"
+    ],
+    "normalized_to_world": [
+      "X = 540 * x - 247",
+      "Y = 270 - 300 * y"
+    ],
+    "normalized_to_svg": [
+      "u = 1080 * x",
+      "v = 600 * y"
+    ],
+    "meters_per_svg_unit": 0.5,
+    "placement": "使用实际图像内容框的宽高。若外框长宽比不同，扣除居中留白后再换算。不要以短标签所在位置代替锚点。"
+  },
+  "usage": "供校园照片位置标记。地点为楼体、屋面、场地或标志物代表点。标签和引线为适应小屏作了偏移。相邻地点可按名称区分。",
+  "limitations": [
+    "底图据已公开的室外工程归纳，西区显示原校舍旧貌。后期施工与联合版修改可能与此图有差异。",
+    "没有引入新影像、室内空间或现场监控资料。道路按模型投影装饰化简，树木使用平面符号。",
+    "场地边界只作参考，比例尺为局部模型尺度，图面不用于测绘、权属认定或通行导航。"
+  ],
+  "sources": {
+    "project": "https://github.com/Loughshinny102/HZ2-Binjiang",
+    "release": "public115",
+    "files": [
+      {
+        "path": "work/campus.json",
+        "bytes": 1343634,
+        "sha256": "11df651b9f0943f8c3a60d9c34f29737af2adc198fe6eb5db2cd190a14e8f902"
+      },
+      {
+        "path": "work/campus.npz",
+        "bytes": 107731095,
+        "sha256": "1e855b0fdd54916360fc07969cb5ed429290eab3a0fe509495d76a6f7e372339"
+      },
+      {
+        "path": "evidence/campus.geojson",
+        "bytes": 152911,
+        "sha256": "3d8e94e01c34cb4d7fded8da9789b63a188991b35e8d076f9c8a90684dbe2328"
+      },
+      {
+        "path": "evidence/geometry.json",
+        "bytes": 602,
+        "sha256": "a8e1a991480ef370ccda2da734cd6b9f4dc83f0dc9ce3dd2ec88d6ad1f4afdb2"
+      }
+    ],
+    "parcels": [
+      {
+        "name": "杭州二中滨江本部",
+        "osm": 388703034
+      },
+      {
+        "name": "西区参考范围",
+        "osm": 392184894
+      }
+    ],
+    "projection": "evidence/geometry.json 记录局部米制换算。evidence/campus.geojson 提供校区参考范围、建筑外轮廓、湖面、广场和树位。campus.npz 按 campus.json 的构件编号及材质取平面并集。",
+    "changes": "以北朝上的局部坐标重绘。分层简化轮廓和道路，图面坐标取整到 0.05 米网格。增加色块、短标签、北箭头、比例尺和归一化地标，局部桥面为辨读略加宽。",
+    "line_sources": {
+      "roads": [
+        117,
+        227,
+        228
+      ],
+      "paths": [
+        227
+      ],
+      "gardens": [
+        41,
+        117,
+        125,
+        226,
+        229,
+        368
+      ],
+      "tracks_and_courts": [
+        67,
+        69,
+        71,
+        73,
+        87,
+        91
+      ],
+      "pool_roof": [
+        111
+      ],
+      "west": [
+        271,
+        368
+      ],
+      "plazas_water_and_bridge": [
+        41,
+        57,
+        58,
+        63,
+        125,
+        153,
+        207,
+        229,
+        238,
+        266,
+        271,
+        368
+      ]
+    }
+  },
+  "license": {
+    "attribution": "底图改绘自 HZ2-Binjiang contributors（CC BY 4.0） · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors（ODbL 1.0）",
+    "notice": "按原项目 LICENSES.md 列出。公开页面请在图旁保留署名、改绘说明和许可链接。派生地图数据库按 ODbL 的可获取和相同方式共享等条款处理。",
+    "credits": [
+      {
+        "name": "杭州二中 · 滨江校区三维复原",
+        "author": "HZ2-Binjiang contributors",
+        "url": "https://github.com/Loughshinny102/HZ2-Binjiang",
+        "scope": "原创几何、图解及改绘表达",
+        "spdx": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "name": "OpenFreeMap",
+        "url": "https://openfreemap.org/"
+      },
+      {
+        "name": "© OpenMapTiles",
+        "url": "https://openmaptiles.org/"
+      },
+      {
+        "name": "© OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "scope": "原始及派生开放地图数据库",
+        "spdx": "ODbL-1.0",
+        "license_url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      }
+    ],
+    "exporter_spdx": "GPL-3.0-or-later"
+  },
+  "place_count": 36,
+  "label_count": 21,
+  "anchors": {
+    "south-gate": {
+      "local_m": [
+        4.041,
+        6.674
+      ],
+      "source": "g045 花岗石正面"
+    },
+    "east-gate": {
+      "local_m": [
+        195.82,
+        214.64
+      ],
+      "source": "g127 东门构件的平面基准点"
+    },
+    "spring-plaza": {
+      "local_m": [
+        6.251,
+        35.631
+      ],
+      "source": "g057 方池水面"
+    },
+    "dripping-wall": {
+      "local_m": [
+        7.602,
+        53.088
+      ],
+      "source": "g063 弧形水槽"
+    },
+    "flag-plinth": {
+      "local_m": [
+        26.277,
+        15.61
+      ],
+      "source": "g041 红色石台"
+    },
+    "bell-plaza": {
+      "local_m": [
+        18.319,
+        124.963
+      ],
+      "source": "赤子广场铺地"
+    },
+    "bell": {
+      "local_m": [
+        28.09,
+        122.916
+      ],
+      "source": "g153 钟座"
+    },
+    "office": {
+      "local_m": [
+        -85.538,
+        40.033
+      ],
+      "source": "g000 办公楼主体"
+    },
+    "clock-tower": {
+      "local_m": [
+        -58.659,
+        36.093
+      ],
+      "source": "g015 钟面刻度"
+    },
+    "glass-tower": {
+      "local_m": [
+        -32.577,
+        63.065
+      ],
+      "source": "g018 玻璃塔冠"
+    },
+    "zhongyun": {
+      "local_m": [
+        3.881,
+        75.44
+      ],
+      "source": "g020 教室主体"
+    },
+    "xiwen": {
+      "local_m": [
+        2.178,
+        108.142
+      ],
+      "source": "g028 教室主体"
+    },
+    "qianning": {
+      "local_m": [
+        -45.916,
+        142.685
+      ],
+      "source": "g129 实验主楼"
+    },
+    "dafu": {
+      "local_m": [
+        -1.12,
+        151.37
+      ],
+      "source": "g139 主楼平台"
+    },
+    "heqin": {
+      "local_m": [
+        148.352,
+        212.808
+      ],
+      "source": "g122 综合楼屋面"
+    },
+    "music-hall": {
+      "local_m": [
+        -102.85,
+        117.154
+      ],
+      "source": "g163 扇形厅屋盖"
+    },
+    "lake": {
+      "local_m": [
+        -64.046,
+        101.869
+      ],
+      "source": "碎心湖水面"
+    },
+    "bridge": {
+      "local_m": [
+        -59.77,
+        105.399
+      ],
+      "source": "g207 桥面"
+    },
+    "lake-gallery": {
+      "local_m": [
+        -66.303,
+        127.7
+      ],
+      "source": "竺可桢长廊中段，沿投影质心东坐标取廊中点"
+    },
+    "droplet": {
+      "local_m": [
+        -61.523,
+        77.065
+      ],
+      "source": "g237 镜面水滴"
+    },
+    "gazebo": {
+      "local_m": [
+        -115.968,
+        76.132
+      ],
+      "source": "g223 凉亭瓦顶"
+    },
+    "dorm-1": {
+      "local_m": [
+        -39.89,
+        198.92
+      ],
+      "source": "g168 西栋主楼平屋顶"
+    },
+    "dorm-2": {
+      "local_m": [
+        23.01,
+        199.4
+      ],
+      "source": "g175 东栋主楼平屋顶"
+    },
+    "dorm-annex": {
+      "local_m": [
+        45.15,
+        183.1
+      ],
+      "source": "g182 公寓配楼"
+    },
+    "canteen": {
+      "local_m": [
+        -104.382,
+        188.237
+      ],
+      "source": "食堂主楼"
+    },
+    "food-plaza": {
+      "local_m": [
+        -87.7,
+        223.488
+      ],
+      "source": "g266 食堂后街铺地"
+    },
+    "book-kiosk": {
+      "local_m": [
+        -8.169,
+        180.23
+      ],
+      "source": "g192 书亭基座"
+    },
+    "staff-apartment": {
+      "local_m": [
+        101.805,
+        199.108
+      ],
+      "source": "教师公寓"
+    },
+    "pool": {
+      "local_m": [
+        79.698,
+        198.556
+      ],
+      "source": "游泳馆"
+    },
+    "gym": {
+      "local_m": [
+        75.91,
+        34.966
+      ],
+      "source": "g105 主屋盖压顶"
+    },
+    "track": {
+      "local_m": [
+        168.72,
+        102.48
+      ],
+      "source": "g067 第一跑道内缘四个直弯交点"
+    },
+    "stand": {
+      "local_m": [
+        111.22,
+        106.478
+      ],
+      "source": "g091 悬挑屋盖"
+    },
+    "canopy": {
+      "local_m": [
+        87.062,
+        107.579
+      ],
+      "source": "风雨球场屋盖"
+    },
+    "ball-courts": {
+      "local_m": [
+        239.748,
+        33.152
+      ],
+      "source": "排球区"
+    },
+    "west-campus": {
+      "local_m": [
+        -182.585,
+        117.518
+      ],
+      "source": "西区参考范围，旧貌示意"
+    },
+    "west-field": {
+      "local_m": [
+        -198.231,
+        206.451
+      ],
+      "source": "g271 西区运动草坪，旧貌示意"
+    }
+  }
+}

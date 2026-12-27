@@ -1,0 +1,65 @@
+name: 校园建筑照片投稿（公开）
+description: 只分享可立即公开的校园外观照片。未脱敏、仅供建模的素材请走免账号入口。
+title: "[校园照片] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **请先确认可以公开，再选择文件。** GitHub 的公开仓库附件一经上传，就可能通过链接访问。请先移除 GPS 等元数据，遮住可辨认的人脸、姓名、车牌和个人信息。
+
+        只供建模团队查看、室内参考或不想注册 GitHub，请使用[手机照片投稿页](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)。已在该页面提交的照片不必再发 Issue。
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: 公开范围
+      options:
+        - label: 我有权公开这些照片，已处理个人信息，允许 hez-simulator 与 HZ2-Binjiang 项目用于建模，并在项目说明、仓库和网站引用或标注。
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 校园区域
+      options:
+        - 田径场、看台与风雨球场
+        - 君复体育馆、原游泳馆及室外球场
+        - 仲云楼及其他教学区
+        - 鹤琴书院、达夫图书馆与音乐厅
+        - 碎心湖、桥廊及广场
+        - 生活区外观
+        - 校门、道路与西区
+        - 其他或不确定
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 拍的是什么，站在何处
+      placeholder: 例如，从北弯跑道向西南拍看台和棚顶
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: 大致拍摄时间
+      description: 请写拍照时间，早期照片也有参考价值。实在不记得可填不确定。
+      placeholder: 例如，2025 年 10 月，修缮后
+    validations:
+      required: true
+  - type: upload
+    id: pictures
+    attributes:
+      label: 已脱敏的公开照片
+      description: 每张不超过 10 MB。建议选择同一处的一正一斜，不要上传含学生信息或内部资料的照片。
+    validations:
+      required: true
+      accept: ".jpg,.jpeg,.png,.webp"
+  - type: textarea
+    id: difference
+    attributes:
+      label: 希望核对的细节（选填）
+      placeholder: 例如，屏幕向南偏，最近拆除了临时棚。可以附上模型中同角度的链接。
+  - type: input
+    id: credit
+    attributes:
+      label: 引用时使用的昵称（选填）
+      description: 留空时模型说明按匿名处理。GitHub 仍会公开显示你的账号。

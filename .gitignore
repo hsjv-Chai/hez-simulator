@@ -1,9 +1,20 @@
-# Only the model and the offline viewer belong to this repository.
+# Project sources and reviewed public assets.
 /*
 !/.gitignore
 !/README.md
 !/Campus-3D/
 !/campus-viewer/
+
+# Shared photo intake. Keep private submissions and deployment state out of Git.
+!/.github/
+/.github/*
+!/.github/ISSUE_TEMPLATE/
+!/contribute/
+/contribute/*
+!/contribute/README.md
+!/contribute/qr.png
+!/contribute/qr.svg
+!/contribute/site/
 
 .DS_Store
 node_modules/

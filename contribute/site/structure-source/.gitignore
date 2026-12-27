@@ -1,0 +1,7 @@
+/mesh/
+/diagrams/
+__pycache__/
+*.npz
+*.blend
+*.blend1
+*.pyc

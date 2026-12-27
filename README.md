@@ -1,5 +1,19 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+<a href="https://loughshinny102.github.io/HZ2-Binjiang/contribute/"><img src="contribute/qr.png" align="right" width="112" alt="扫码投稿校园照片"></a>
+
+## [校园照片 · 免账号投稿](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)
+
+手机扫码或点击标题投稿，无需 GitHub 账号。按地点分组，每组最多 9 张。浏览器会移除元数据，上传长边不超过 4096 像素的照片副本。视频只提交选中的画面。默认仅供建模团队核对。
+
+[直接去原站](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/) · [查询或撤回](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/progress) · [离线打包](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?offline=1) · [使用说明](contribute/README.md)
+
+网络不通时可先保存 ZIP，稍后在原站导入再提交。**收到私密回执才算在线送达。**
+
+**[GitHub 投稿 · 公开照片专用](https://github.com/hsjv-Chai/hez-simulator/issues/new?template=campus-photo.yml)**　附件会公开。请只上传有权公开的建筑外观照，去掉定位信息，避开可识别的人物、车牌和室内隐私。
+
+<br clear="right">
+
 ## 室内外合模与校园十景 v1.2.0
 
 **[下载整校与室内组件 · 348 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip)**　·　**[下载十景机位工程 · 237 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Ten-Views.zip)**

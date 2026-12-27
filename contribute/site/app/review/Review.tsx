@@ -1,0 +1,195 @@
+'use client';
+
+import {useEffect,useState} from 'react';
+import {Camera,Check,Download,FileDown,Inbox,LockKeyhole,MapPin,RefreshCw,Users} from 'lucide-react';
+import {api,Alert,Clipboard,Dialog,report} from '../Common';
+import {bytes,formatted,readable,seconds,stages,STEPS,digest,type Stage,type Batch,type Team,type Reviewer} from '@/lib/intake';
+import {CampusMap,label} from '../Geo';
+
+function url(id:string,i:number){return '/api/view?id='+id+'&slot='+i}
+async function downloadBatch(entry:Batch){
+ const {zipSync,strToU8}=await import('fflate');
+ const content:Record<string,Uint8Array>={};
+ const data=entry.details;
+ const placeLabel=label(data.place,data.other);
+ const files=[];
+ for(const [i,meta] of entry.manifest.entries()){
+   const name=entry.id+'-'+(i+1)+'.jpg';
+   const r=await fetch(url(entry.id,i),{cache:'no-store'});
+   if(!r.ok)throw new Error('读取失败，可能已经撤回。');
+   const buf=await r.arrayBuffer();
+   if(buf.byteLength!==meta.bytes||await digest(buf)!==meta.sha)throw new Error('图片与原收件记录不一致，未打包。');
+   content[name]=new Uint8Array(buf);files.push(name);
+ }
+ const rule=data.permit==='publish'?'获准经审核后在两项目的网站、仓库和建模说明中引用，可裁切、遮挡或标注。没有把照片按代码许可证公开的授权。':'仅供内部建模核验，不得公开这些照片或用作公开模型贴图。';
+ content['intake.json']=strToU8(JSON.stringify({...entry,files,placeLabel,rule,coordinates:'Normalized [0,1], campus.svg, origin top left; x east, y south.'},null,2));
+ content['README.txt']=strToU8([placeLabel,rule,'署名：'+(data.credit||'匿名'),'拍摄时间：'+(data.taken||'未知'),'镜头朝向：'+data.direction,'说明：'+data.note,
+   '授权记录和文件摘要见 intake.json。未经另行核实，请勿转发、更改归属或公开。'].join('\r\n'));
+ const zip=zipSync(content,{level:0});
+ const blob=new Blob([zip as BlobPart],{type:'application/zip'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='HZ2-'+entry.id+'.zip';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+}
+
+function Gate({info,login,logout,reload}:{info:Reviewer;login:string;logout:string;reload:()=>void}){
+ const [problem,show]=useState('');
+ const [wait,pending]=useState(false);
+ async function apply(){
+   pending(true);
+   try{await api('join',{});reload()}catch(e){show(report(e))}finally{pending(false)}
+ }
+ return <main className="sheet narrow">
+  <LockKeyhole className="feature"/><h1>建模团队收件箱</h1>
+  {info.role==='signedout'?<>
+   <p>照片和授权记录仅限获准的审核员查看。请使用 ChatGPT 账号登录。</p>
+   <a href={login} target="_top" className="button primary wide">使用 ChatGPT 登录</a>
+  </>:<>
+   <p>此账号尚未获准查看照片。只有参与审核的建模成员才需要协作码。请通过你们已有的私密联系方式把协作码交给项目所有者核对。</p>
+   {info.code&&<div className="slip"><b>协作码 · 生成后 48 小时内有效</b><code>{formatted(info.code)}</code><Clipboard value={formatted(info.code)} label="复制协作码"/></div>}
+   <div className="flex">
+    <button type="button" className="button primary" onClick={apply} disabled={wait}>{info.code?'检查或更新协作码':'生成协作码'}</button>
+    <button type="button" className="button outline" onClick={reload}>刷新权限</button>
+    <a className="text" href={logout} target="_top">退出</a>
+   </div><Alert text={problem}/>
+  </>}
+  <p className="small">普通同学<a href="/">直接投稿</a>或<a href="/progress">用回执查进度</a>，无需登录。</p>
+ </main>
+}
+
+function Members({close}:{close:()=>void}){
+ const [team,set]=useState<Team[]>([]);
+ const [code,input]=useState(''),[name,rename]=useState('');
+ const [problem,show]=useState(''),[working,wait]=useState(false);
+ const [remove,select]=useState<Team|null>(null);
+ const [confirm,grant]=useState(false);
+ const load=()=>api<Team[]>('team',{}).then(set).catch(e=>show(report(e)));
+ useEffect(()=>{void load()},[]);
+ async function save(revoke?:Team){
+  wait(true);show('');
+  try{
+    if(revoke)await api('revoke',{code:revoke.code});
+    else {await api('grant',{code,label:name});input('');rename('');grant(false)}
+    select(null);await load();
+  }catch(e){show(report(e))}
+  finally{wait(false)}
+ }
+ return <Dialog title="管理审核员" onClose={close}><div className="guide roster">
+  <p>请让协作者在本页用自己的账号登录并生成协作码，私下交给你。请先核实对方身份。授权后，对方能查看、下载所有投稿并更新进度，不能增删审核员或删除投稿。</p>
+  <label>审核员代称<input value={name} maxLength={22} placeholder="只供管理时辨认" onChange={e=>rename(e.target.value)}/></label>
+  <label>对方的协作码<input value={code} maxLength={26} placeholder="12 位协作码" onChange={e=>input(e.target.value)}/></label>
+  <label className="consent"><input type="checkbox" checked={confirm} onChange={e=>grant(e.target.checked)}/>已核实身份，同意此人查看当前及后续投稿</label>
+  <button type="button" className="button primary" disabled={working||!code.trim()||!name.trim()||!confirm} onClick={()=>save()}>授权审核</button>
+  <Alert text={problem}/>
+  <h3>其他审核员 · {team.length} 人</h3>
+  {team.map(a=><div className="member" key={a.code}><b>{a.label}</b>{remove===a?
+   <div className="flex"><button type="button" className="text" onClick={()=>select(null)}>取消</button><button type="button" className="text destructive" disabled={working} onClick={()=>save(a)}>确认撤销</button></div>:
+    <button type="button" className="text" onClick={()=>select(a)}>撤销权限</button>}</div>)}
+ </div></Dialog>
+}
+function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;change:(r:Batch)=>void;onDelete:()=>void}){
+ const [active,preview]=useState(-1);
+ const [progress,step]=useState<Stage>(r.stage);
+ const [working,wait]=useState(false);
+ const [problem,show]=useState(''),[confirm,confirmDrop]=useState(false);
+ const [map,reveal]=useState(false);
+ const d=r.details;
+ async function run(fn:()=>Promise<void>){
+   wait(true);show('');
+   try{await fn()}catch(e){show(report(e))}
+   finally{wait(false)}
+ }
+ return <article className="record">
+  <div className="record-head"><div><span className="small">{r.id} · {readable(r.created)}</span><h2>{label(d.place,d.other)}</h2></div><b className={'badge '+d.permit}>{d.permit==='model'?'仅供建模':'可审核引用'}</b></div>
+  <p>{d.taken||'时间未知'} · 镜头{d.direction==='不确定'?'方向未知':'朝'+d.direction} · {d.credit||'匿名'} · {r.count} 张</p>
+  {d.note&&<p className="annot">{d.note}</p>}
+  <div className="record-grid">{r.manifest.map((f,i)=><button type="button" key={f.sha} onClick={()=>preview(i)}>
+   <img src={url(r.id,i)} loading="lazy" alt={'查看第 '+(i+1)+' 张'}/><span>{f.w} × {f.h}{f.videoSec!==undefined?' · '+seconds(f.videoSec):''}</span>
+  </button>)}</div>
+  <div className="flex record-nav">
+   <button type="button" className="text" onClick={()=>reveal(!map)}>{d.pin?<Camera/>:<MapPin/>}{map?'收起定位':d.pin?'查看机位':'查看地标'}</button>
+   <button type="button" disabled={working} className="text" onClick={()=>run(()=>downloadBatch(r))}><FileDown/>下载整组及授权记录</button>
+   {owner&&<button type="button" className="text destructive" disabled={working} onClick={()=>confirmDrop(true)}>移除</button>}
+  </div>
+  {map&&<CampusMap place={d.place} pin={d.pin}/>}
+  <div className="record-status">
+    <span>当前 · {STEPS[r.stage]}</span>
+    <select aria-label="切换审核进度" value={progress} onChange={ev=>step(ev.target.value as Stage)}>{stages.map(s=><option value={s} key={s}>{STEPS[s]}</option>)}</select>
+    <button type="button" className="button primary" disabled={progress===r.stage||working} onClick={()=>run(async()=>{
+      change(await api<Batch>('advance',{id:r.id,stage:progress,updated:r.updated}));
+    })}><Check/>保存进度</button>
+  </div>
+  <Alert text={problem}/>
+  {active>=0&&<Dialog title={label(d.place,d.other)+' · '+(active+1)+' / '+r.count} onClose={()=>preview(-1)}>
+    <div className="picture"><img src={url(r.id,active)} alt="投稿照片"/>
+    <div className="flex">
+      <button className="text" disabled={active===0} onClick={()=>preview(active-1)}>前一张</button>
+      <a className="text" target="_blank" rel="noreferrer" href={url(r.id,active)}>查看大图</a>
+      <a className="text" href={url(r.id,active)+'&save=1'} download><Download/>{bytes(r.manifest[active].bytes)}</a>
+      <button className="text" disabled={active===r.count-1} onClick={()=>preview(active+1)}>后一张</button>
+    </div></div></Dialog>}
+  {confirm&&<Dialog title="移除整组投稿？" onClose={()=>confirmDrop(false)}><div className="guide">
+    <p>线上照片、回执和授权记录会一起删除。普通未采纳的稿件也可以只标为“未采用”。</p>
+    <div className="flex"><button type="button" className="button outline" onClick={()=>confirmDrop(false)}>取消</button>
+    <button type="button" className="button danger" disabled={working} onClick={()=>run(async()=>{
+      confirmDrop(false);await api('erase',{id:r.id});onDelete()
+    })}>确认删除</button></div>
+  </div></Dialog>}
+ </article>
+}
+type PageData={items:Batch[];next:number|null};
+export default function Review({login,logout}:{login:string;logout:string}){
+ const [info,who]=useState<Reviewer|null>(null);
+ const [team,manage]=useState(false);
+ const [data,set]=useState<PageData>({items:[],next:null});
+ const [problem,show]=useState(''),[waiting,wait]=useState(false);
+ const [filter,choose]=useState<Stage|''>('');
+ const canReview=info?.role==='owner'||info?.role==='reviewer';
+ async function load(stage:Stage|''='',before?:number){
+   wait(true);show('');
+   try{
+    const next=await api<PageData>('list',{stage:stage||undefined,before});
+    set(prior=>before?{items:[...prior.items,...next.items],next:next.next}:next);
+    choose(stage);
+   }catch(e){show(report(e))}
+   finally{wait(false)}
+ }
+ function reload(){
+   show('');who(null);set({items:[],next:null});
+   api<Reviewer>('me').then(r=>{
+     who(r);
+     if(r.role==='owner'||r.role==='reviewer')void load();
+   }).catch(e=>show(report(e)))
+ }
+ useEffect(()=>{
+   reload();
+   function back(e:PageTransitionEvent){if(e.persisted)reload()}
+   window.addEventListener('pageshow',back);
+   return ()=>window.removeEventListener('pageshow',back);
+ },[]);
+ if(!info)return <main className="sheet narrow">{problem?<><Alert text={problem}/><button className="text" onClick={reload}>重试</button></>:<p role="status">正在核对权限…</p>}</main>;
+ if(!canReview)return <Gate info={info} login={login} logout={logout} reload={reload}/>;
+ return <main className="width review">
+   <div className="sectionTitle">
+     <h1>收件审核</h1>
+     <div className="flex">
+       {info.role==='owner'&&<button type="button" className="text" onClick={()=>manage(true)}><Users/>管理审核员</button>}
+       <a href={logout} target="_top" className="text">退出</a>
+     </div>
+   </div>
+   <p className="muted">这里的图片默认不公开。更新进度只改变回执，不会发布图片。可公开引用的照片仍须先人工检查。</p>
+   <div className="filter-bar">
+    <select aria-label="按进度筛选" disabled={waiting} value={filter} onChange={ev=>load(ev.target.value as Stage|'')}>
+     <option value="">全部进度</option>{stages.map(s=><option key={s} value={s}>{STEPS[s]}</option>)}
+    </select>
+    <button type="button" className="button outline" onClick={()=>load(filter)} disabled={waiting}><RefreshCw/>刷新</button>
+   </div>
+   <Alert text={problem}/>
+   {data.items.map(r=><Record key={r.id+'-'+r.updated} entry={r} owner={info.role==='owner'}
+    change={n=>set(o=>({...o,items:o.items.flatMap(p=>p.id!==r.id?[p]:!filter||n.stage===filter?[n]:[])}))}
+    onDelete={()=>set(o=>({...o,items:o.items.filter(p=>p.id!==r.id)}))}/>)}
+   {waiting?<p role="status">正在读取…</p>:data.next!==null?<button type="button" className="button outline" onClick={()=>load(filter,data.next!)}>加载更早投稿</button>:
+    data.items.length===0&&!problem?<div className="empty"><Inbox/>暂无符合条件的投稿</div>:null}
+   {team&&<Members close={()=>manage(false)}/>}
+ </main>
+}

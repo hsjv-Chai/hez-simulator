@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2022"
+    ],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "offline",
+    "lib",
+    "app/*.tsx",
+    "app/media.ts",
+    "app/draft.ts",
+    "app/progress",
+    "app/privacy",
+    "app/review/Review.tsx"
+  ],
+  "exclude": [
+    "app/layout.tsx",
+    "app/chatgpt-auth.ts",
+    "app/api",
+    "app/review/page.tsx"
+  ]
+}
