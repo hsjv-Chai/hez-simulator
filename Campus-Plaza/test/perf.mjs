@@ -89,6 +89,10 @@ try {
         'panorama tiles should not be fetched during free walk',
       )
       assert.equal(assets.filter((e) => e.file === 'plaza.glb').length, 1)
+      assert.ok(
+        assets.every((e) => !e.file.endsWith('-hd.webp') || e.start >= perf.interactive),
+        'optional maps must not compete with the first interactive view',
+      )
       if (name === 'desktop' && visit === 'cold') {
         const done = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve))
         await cdp.send('Tracing.end')

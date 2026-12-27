@@ -3,6 +3,7 @@ import { createWorld } from './world.js'
 import { panorama } from './panorama.js'
 import { controls } from './controls.js'
 import { setupMap } from './map.js'
+import { createQuality } from './quality.js'
 import { distance, path, walkable } from './navigation.js'
 import views from './views.json'
 
@@ -10,6 +11,9 @@ const $ = (id) => document.getElementById(id)
 const icon = (id) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>'
 const rad = Math.PI / 180
 const compact = matchMedia('(pointer:coarse)').matches
+const walkQuality = createQuality(compact)
+const panoQuality = createQuality(compact)
+const preference = 'plaza.quality'
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const state = { p: { ...views[0] }, current: 0, route: [], ready: false, pano: false, loading: false }
@@ -20,7 +24,6 @@ const pick = new T.Raycaster(),
   plane = new T.Plane(new T.Vector3(0, 1, 0), -0.075)
 let renderer, world, pano, input, toastTimer, hintTimer
 let dirty = true,
-  exitTime = 0,
   showPerformance = false,
   lastBoundary = -Infinity
 let mapDirty = true,
@@ -32,9 +35,9 @@ let lastFrame = 0,
   wet = false,
   lastStream = -1000
 let frameStart = 0,
-  frames = 0,
-  frameCost = 16.7,
-  adapt = 1
+  frames = 0
+let hd = true,
+  settled = false
 const requestDraw = () => {
   dirty = true
 }
@@ -229,6 +232,28 @@ function toggleMeter() {
   frames = 0
   requestDraw()
 }
+function showQuality() {
+  $('qualityName').textContent = hd ? '高清' : '标准'
+  $('quality').setAttribute('aria-pressed', String(hd))
+  $('quality').title = hd ? '自适应高清 · 切换到标准画质 (G)' : '标准画质 · 切换到自适应高清 (G)'
+  body.dataset.quality = hd ? 'hd' : 'standard'
+  requestDraw()
+}
+try {
+  hd = localStorage.getItem(preference) !== 'standard'
+} catch {
+  // Storage can be disabled in embedded viewers.
+}
+showQuality()
+$('quality').onclick = () => {
+  hd = !hd
+  showQuality()
+  try {
+    localStorage.setItem(preference, body.dataset.quality)
+  } catch {
+    // Switching still works for this visit.
+  }
+}
 function hide() {
   body.classList.toggle('clean')
   $('restore').hidden = !body.classList.contains('clean')
@@ -326,14 +351,9 @@ function render(now, moving, photo = false) {
   const p = state.p,
     w = canvas.clientWidth || 1,
     h = canvas.clientHeight || 1
-  const high = Math.min(devicePixelRatio, compact ? 2 : 1.8)
-  const budget = photo ? 5500000 : moving ? (compact ? 850000 : 2100000) : compact ? 1700000 : 3900000
-  const dpr = Math.min(
-    Math.sqrt(budget / (w * h)),
-    moving ? Math.min(high, compact ? 1.32 : 1.14) * adapt : high,
-  )
-  const sx = Math.max(1, Math.round(w * dpr)),
-    sy = Math.max(1, Math.round(h * dpr))
+  const quality = state.pano ? panoQuality : walkQuality
+  const enhanced = hd && (photo || (settled && (!moving || quality.canEnhance(now))))
+  const [sx, sy] = quality.size(w, h, devicePixelRatio, moving, enhanced, photo)
   if (sx !== canvas.width || sy !== canvas.height) renderer.setSize(sx, sy, false)
   screenDirty = false
   camera.aspect = w / h
@@ -345,7 +365,7 @@ function render(now, moving, photo = false) {
   camera.rotation.set(rad * p.pitch, -rad * p.yaw, 0, 'YXZ')
   camera.updateProjectionMatrix()
   if (state.pano) pano.draw(camera)
-  else wet = world.draw(camera, reduced ? 0 : now, moving)
+  else wet = world.draw(camera, reduced ? 0 : now, moving, enhanced)
   lastDraw = now
   wasMoving = moving
   dirty = photo
@@ -354,22 +374,20 @@ function render(now, moving, photo = false) {
 
 function frame(now) {
   const elapsed = now - lastFrame
+  const drewLastFrame = lastDraw === lastFrame
   lastFrame = now
   const dt = clamp(elapsed / 1000, 0, 0.065)
   if (!modal() && !document.hidden) {
     const active = input.advance(dt)
-    const moving = active || now - lastMotion < 175
-    if (moving && wasMoving && elapsed > 0 && elapsed < 120) {
-      frameCost = frameCost * 0.9 + elapsed * 0.1
-      if (now - exitTime > 660) {
-        const previous = adapt
-        if (frameCost > 27) adapt = Math.max(0.64, adapt - 0.12)
-        else if (frameCost < 19) adapt = Math.min(1, adapt + 0.12)
-        if (previous !== adapt) exitTime = now
-      }
+    if (active) lastMotion = now
+    const moving = now - lastMotion < 175
+    if (moving && wasMoving && drewLastFrame && (active || dirty)) {
+      const quality = state.pano ? panoQuality : walkQuality
+      quality.sample(now, elapsed)
     }
     if (!state.pano && !state.loading && now - lastStream > 290) {
-      world.stream(state.p.x, state.p.y)
+      // Leave bandwidth for a station or panorama chosen just after a turn.
+      world.stream(state.p, hd && settled && now - lastMotion > 600)
       lastStream = now
     }
     // Only the wave phase ticks at rest. Camera changes redraw immediately,
@@ -464,7 +482,11 @@ async function start() {
   hint()
   $('loading').classList.add('done')
   setTimeout(() => {
-    if (state.ready) $('loading').hidden = true
+    if (state.ready) {
+      $('loading').hidden = true
+      settled = true
+      if (hd) requestDraw()
+    }
   }, 390)
   body.setAttribute('aria-busy', 'false')
   body.dataset.ready = 'true'

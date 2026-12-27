@@ -34,9 +34,15 @@ for (const { id, x, y } of views) {
   files.push(prefix + 'preview.webp', prefix + 'thumb.webp')
   for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) files.push(prefix + i + '-' + j + '.webp')
 }
-const fileList = files.map((name) => root + 'assets/' + name).sort()
-const revision = hash(fileList.map((path) => path.slice(root.length) + hash(readFileSync(path))).join('|'))
-const folder = 'plaza-' + revision
+// Keep the existing scene and panorama URLs cached when tuning optional maps.
+function bundle(names) {
+  const paths = names.map((name) => root + 'assets/' + name).sort()
+  const revision = hash(paths.map((path) => path.slice(root.length) + hash(readFileSync(path))).join('|'))
+  return { paths, revision, folder: 'plaza-' + revision }
+}
+const scene = bundle(files)
+const details = bundle(['brick-hd.webp', 'grain-hd.webp'])
+const { folder } = scene
 const out = root + 'dist/'
 mkdirSync(out, { recursive: true })
 const js = (
@@ -51,7 +57,10 @@ const js = (
     write: false,
     target: ['safari16', 'chrome107', 'firefox115'],
     legalComments: 'none',
-    define: { ASSETS: JSON.stringify('./' + folder + '/') },
+    define: {
+      ASSETS: JSON.stringify('./' + folder + '/'),
+      DETAILS: JSON.stringify('./' + details.folder + '/'),
+    },
   })
 ).outputFiles[0].contents
 const name = 'tour-' + hash(js) + '.js'
@@ -63,8 +72,9 @@ function compress(path) {
 }
 writeFileSync(out + name, js)
 compress(out + name)
-if (!existsSync(out + folder + '/ready.txt')) {
-  for (const path of fileList) {
+for (const { paths, folder, revision } of [scene, details]) {
+  if (existsSync(out + folder + '/ready.txt')) continue
+  for (const path of paths) {
     const rel = path.slice((root + 'assets/').length)
     const dest = out + folder + '/' + rel
     cpSync(path, dest)
@@ -89,7 +99,10 @@ writeFileSync(
 // Only prune generated versions, after writing a complete new entry point.
 for (const f of readdirSync(out)) {
   if (
-    (/^plaza-[0-9a-f]{12}$/.test(f) && f !== folder && existsSync(out + f + '/ready.txt')) ||
+    (/^plaza-[0-9a-f]{12}$/.test(f) &&
+      f !== folder &&
+      f !== details.folder &&
+      existsSync(out + f + '/ready.txt')) ||
     (/^tour-[0-9a-f]{12}\.js(\.br)?$/.test(f) && !f.startsWith(name))
   ) {
     rmSync(out + f, { recursive: true })

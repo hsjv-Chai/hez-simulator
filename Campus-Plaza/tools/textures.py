@@ -63,18 +63,28 @@ def viewport(pano, v, w, h, fov=None):
                    + ((1-x)*pano[j+1, a]+x*pano[j+1, b])*y).astype('uint8')
 
 
+def materials(hd=False):
+    for key, source, size in [('brick', 'red_bricks_04', 512), ('grain', 'granite_tile', 768)]:
+        original = read(ROOT / 'Campus-Clock/textures' / (source + '_color.jpg'))
+        if hd:
+            size = original.shape[1]
+            key += '-hd'
+        # Monochrome luminance near 0.5. Keep the original material tints in the GLB.
+        pixels = resize(original, size).astype('f').mean(axis=2)
+        # At matching mip sizes the 1K sources lose 9–13% of their contrast
+        # when filtered. Compensate in the map, without sharpening the frame.
+        contrast = 32 if hd else 27
+        pixels = np.clip((pixels-pixels.mean()) / pixels.std()*contrast+128, 0, 255).astype('uint8')
+        write(OUT / (key + '.webp'), np.repeat(pixels[:, :, None], 3, axis=2), 88 if hd else 84)
+
+
 def environment():
     light = read(WORK / 'light.png')
     sky = read(WORK / 'sky.png')
     write(WORK / 'lighting.webp', resize(light, 816))
     write(OUT / 'light.webp', light, 90)
     write(OUT / 'sky.webp', resize(sky, 3072), 88)
-    for key, source, size in [('brick', 'red_bricks_04', 512), ('grain', 'granite_tile', 768)]:
-        original = read(ROOT / 'Campus-Clock/textures' / (source + '_color.jpg'))
-        # Monochrome luminance near 0.5. Keep the original material tints in the GLB.
-        pixels = resize(original, size).astype('f').mean(axis=2)
-        pixels = np.clip((pixels-pixels.mean()) / pixels.std()*27+128, 0, 255).astype('uint8')
-        write(OUT / (key + '.webp'), np.repeat(pixels[:, :, None], 3, axis=2), 84)
+    materials()
     # Reuse only the transparent branch atlas from the tracked tree library.
     glb = (ROOT / 'Campus-LeafCards/demo/trees.glb').read_bytes()
     length, = struct.unpack_from('<I', glb, 12)
@@ -113,6 +123,7 @@ def pano(view, draft):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--env', action='store_true')
+    parser.add_argument('--hd', action='store_true')
     parser.add_argument('--probe', action='store_true')
     parser.add_argument('--horizon', action='store_true')
     parser.add_argument('--thumbs', action='store_true')
@@ -121,6 +132,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.env:
         environment()
+    if args.hd:
+        materials(hd=True)
     if args.probe:
         write(OUT/'probe.webp', resize(read(WORK/'reflection.png'), 1536), 81)
     if args.horizon:

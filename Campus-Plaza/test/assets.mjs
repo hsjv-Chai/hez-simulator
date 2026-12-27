@@ -103,6 +103,18 @@ test('trunks, bushes and planting beds have clearance', () => {
     }
   }
 })
+test('optional masonry textures retain the original 1K detail within an 800 KB budget', () => {
+  let bytes = 0
+  for (const key of ['brick', 'grain']) {
+    const image = asset(key + '-hd.webp')
+    bytes += image.byteLength
+    const start = image.indexOf(Buffer.from('VP8 '))
+    assert.ok(start >= 12)
+    assert.equal(image.readUInt16LE(start + 14) & 0x3fff, 1024)
+    assert.equal(image.readUInt16LE(start + 16) & 0x3fff, 1024)
+  }
+  assert.ok(bytes < 800000)
+})
 test('five panoramas have a preview and a complete padded 8×4 WebP pyramid', () => {
   assert.equal(views.length, 5)
   for (const v of views) {

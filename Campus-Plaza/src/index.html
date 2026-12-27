@@ -9,12 +9,14 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173d35'/%3E%3Cpath d='M6 25h20M10 25V8l6 3 6-3v17M9 13h14M9 17h14M9 21h14' fill='none' stroke='%23fce5ab' stroke-width='1.4'/%3E%3C/svg%3E"
     />
-    <link rel="preload" href="__ASSETS__plaza.glb" as="fetch" crossorigin />
-    <link rel="preload" href="__ASSETS__cover.webp" as="image" />
+    <link rel="preload" href="__ASSETS__cover.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="__ASSETS__leaves.webp" as="image" crossorigin />
+    <link rel="preload" href="__ASSETS__sky.webp" as="image" crossorigin />
+    <link rel="preload" href="__ASSETS__grain.webp" as="image" crossorigin />
     <style>
       __STYLE__
     </style>
-    <script defer src="__BUNDLE__"></script>
+    <script defer fetchpriority="high" src="__BUNDLE__"></script>
   </head>
   <body aria-busy="true">
     <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -97,6 +99,20 @@
               <svg><use href="#i-sphere" /></svg>8K 全景
             </button>
           </div>
+          <button
+            id="quality"
+            class="round glass"
+            aria-pressed="true"
+            aria-label="自适应高清画质"
+            aria-keyshortcuts="G"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.4" y="4.5" width="19.2" height="15" rx="3" />
+              <path d="m3 17 5-5 4 4 4-5 5 6" />
+              <circle cx="10.5" cy="9" r="1" />
+            </svg>
+            <span id="qualityName">高清</span>
+          </button>
           <button class="round glass" id="help" aria-label="操作说明" title="操作说明 (?)">
             <svg><use href="#i-help" /></svg>
           </button>
@@ -153,6 +169,10 @@
         <dd>点击石板路自动前往，或用 WASD、方向键、左侧摇杆行走。按住 Shift 加速。</dd>
         <dt>视角</dt>
         <dd>拖动环视，滚轮或双指缩放。按 Q、E 左右转向，按 Home 复位。</dd>
+        <dt>画质</dt>
+        <dd>
+          点右上角的画质按钮或按 G，原地切换标准和自适应高清。高清会根据移动帧率调节分辨率，停下后显示更多细节。
+        </dd>
         <dt>全景</dt>
         <dd>在最近的机位查看 8K 全景，底部可切换机位。选择自由漫游即可继续行走。</dd>
         <dt>快捷键</dt>

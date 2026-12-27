@@ -226,6 +226,21 @@ header {
     background-color 0.18s,
     border-color 0.18s;
 }
+#quality {
+  width: 92px;
+  border-radius: 32px;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+}
+#quality[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: #ffe1a875;
+}
+#quality svg {
+  width: 20px;
+  height: 20px;
+}
 #modes {
   display: flex;
   border-radius: 50px;
@@ -698,6 +713,15 @@ input {
   .toolbar {
     gap: 7px;
   }
+  #quality {
+    width: 74px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  #quality svg {
+    width: 17px;
+    height: 17px;
+  }
   #modes {
     padding: 3px;
     margin: 0;
@@ -811,10 +835,6 @@ input {
   }
 }
 @media (max-width: 560px) {
-  .toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-  }
   #modes {
     position: absolute;
     right: 0;
@@ -823,9 +843,6 @@ input {
   #hint {
     position: absolute;
     bottom: 77px;
-  }
-  .toolbar:has(#full[hidden]) {
-    display: flex;
   }
   #performance {
     top: calc(max(17px, env(safe-area-inset-top)) + 112px);
@@ -836,6 +853,14 @@ input {
     white-space: normal;
     width: max-content;
     max-width: 89vw;
+  }
+}
+@media (max-width: 350px) {
+  #quality {
+    width: 49px;
+  }
+  #quality svg {
+    display: none;
   }
 }
 @media (max-height: 560px) and (min-width: 561px) {

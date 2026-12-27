@@ -136,6 +136,7 @@ export function controls(stage, state, act) {
       KeyH: 'hide',
       KeyM: 'map',
       KeyP: 'meter',
+      KeyG: 'quality',
       KeyC: 'photo',
       Slash: 'help',
       Escape: 'escape',

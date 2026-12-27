@@ -13,7 +13,7 @@ test('the loopback preview only serves the visitor build and negotiates Brotli a
   assert.equal(entry.status, 200)
   assert.equal(entry.headers.get('cache-control'), 'no-cache')
   assert.doesNotMatch(html, /__(?:STYLE|BUNDLE|ASSETS)__/)
-  const prefix = html.match(/\.\/(plaza-[a-f\d]{12}\/)plaza\.glb/)[1]
+  const prefix = html.match(/\.\/(plaza-[a-f\d]{12}\/)cover\.webp/)[1]
   const url = prefix + 'plaza.glb'
   const original = readFileSync(new URL('../assets/plaza.glb', import.meta.url))
   for (const [encoding, compressed] of [

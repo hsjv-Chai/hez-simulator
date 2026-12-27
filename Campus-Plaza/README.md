@@ -24,6 +24,16 @@ npm --prefix Campus-Plaza start
 3. 点底部缩略图或按 1–5 选择涌泉池、南门校训、钟楼远眺、滴水壁、君复体育馆。点「8K 全景」后放大看题字。离开预设地点时，全景会切换到最近的机位。回到自由漫游会保留该机位与观察方向。
 4. 桌面端用 WASD、方向键移动，Q/E 转向，滚轮缩放。触屏用左下角摇杆、单指拖动和双指缩放。Home 可复位，C 保存干净的 PNG，H 隐藏界面，P 查看帧率、绘制量和传输量。
 
+## 同机位画质对比
+
+首次打开默认使用自适应高清。点右上角显示当前画质的「高清」或「标准」按钮，也可直接按 G。切换保留位置、朝向、缩放、正在行走的路线和全景机位，浏览器允许本地存储时会记住选择。标准档沿用水面同步版的分辨率上限和原始贴图。
+
+按 4 到滴水壁，滚轮放大一两档，观察红砖、窗框和树叶。用 H 隐藏界面后仍可按 G 比较。按 1 回到涌泉池，按 P 打开性能显示，持续左右转头数秒再松开。静止约 175 毫秒后画面恢复较高分辨率。
+
+- [自适应分辨率](src/quality.js)只统计移动绘制的帧间隔。自由漫游与全景分别计时。移动顺畅约 2 秒后提高上限，250 毫秒内连续两次掉帧或单帧达到 55 毫秒时退档，冷却 5 秒后重新积累流畅时间。较轻的抖动结合移动平均判断。持续低帧率时两档都能继续降分辨率。静止水波仍约每秒更新 30 次。
+- 高清档在主场景可操作、当前视野的场景资源加载完且停止移动后，逐张读取原尺寸的红砖和花岗岩纹理，合计约 0.79 MB。桌面最高 16 倍各向异性过滤，触屏最高 8 倍，受设备能力限制。浏览器启用节省数据时跳过可选纹理，下载失败时沿用对应标准纹理。两档共用水波纹理，不改变水位、倒影投影和刷新方式。
+- 渲染尺寸受屏幕像素比和总像素预算共同限制。普通 1 倍屏保留原生像素，提升来自材质采样。全景仍使用原来的 8K 图块，切换不重新下载模型或全景。
+
 ## 资源与边界
 
 - [导航](src/navigation.js)从原模型的广场铺装轮廓生成可走范围，扣除池沿、台阶、花台、树干和垃圾桶等障碍。视点高度固定在模型坐标 1.78 米。键盘、摇杆、地面点选、地图寻路和[机位](src/views.json)共用同一判定。链接参数不能指定外部坐标，页面没有飞行或全校切换入口。
@@ -46,10 +56,24 @@ npm --prefix Campus-Plaza run test:server
 npm --prefix Campus-Plaza run test:browser
 npm --prefix Campus-Plaza run test:webkit
 npm --prefix Campus-Plaza run test:water
+npm --prefix Campus-Plaza run test:quality
 npm --prefix Campus-Plaza run test:perf
 ```
 
-前两项覆盖机位间路径、随机移动、交付网格的障碍采样、植被、160 张高清图块、两处水面的投影和本机 HTTP 访问范围。其余测试使用 Playwright 浏览器。缺少浏览器时，在本目录执行 `npx playwright-core install chromium webkit`，也可通过 `CHROMIUM` 和 `WEBKIT` 指定可执行文件。浏览器测试用独立的本机临时端口，截图、性能报告与追踪文件写入仓库根目录的 `.test/plaza/qa/`。
+前两项覆盖机位间路径、随机移动、交付网格的障碍采样、植被、160 张高清图块、两处水面的投影、画质升降档和本机 HTTP 访问范围。其余测试使用 Playwright 浏览器。缺少浏览器时，在本目录执行 `npx playwright-core install chromium webkit`，也可通过 `CHROMIUM` 和 `WEBKIT` 指定可执行文件。浏览器测试用独立的本机临时端口，截图、性能报告与追踪文件写入仓库根目录的 `.test/plaza/qa/`。
+
+### 画质与帧率
+
+[画质测试](test/compare.mjs)先固定水波，在放大后的同一机位比较两档截图，再切回标准并核对画面逐像素不变。两档依次从涌泉池出发，分别连续转头 180 帧、横移 84 帧。表中为同一台 Apple M5 在 Chromium 下的一轮结果，高清移动尺寸取自升档后。重复切换、刷新记忆、切换全景、纹理响应迟到和单张纹理失败也有单独检查。
+
+| 视口 | 画质 | 移动绘制尺寸 | 静止绘制尺寸 | 转头 / 横移帧率 |
+| --- | --- | ---: | ---: | ---: |
+| 1440 × 900，像素比 2 | 标准 | 1642 × 1026 | 2498 × 1561 | 60 / 60 |
+| 同上 | 高清 | 1757 × 1098 | 2683 × 1677 | 60 / 60 |
+| 390 × 844，像素比 3，触屏模拟 | 标准 | 515 × 1114 | 780 × 1688 | 60 / 60 |
+| 同上 | 高清 | 538 × 1165 | 819 × 1772 | 60 / 60 |
+
+在这组桌面视口中，升档后移动和静止时分别多绘制约 14.5% 和 15.4% 的像素。两档的帧间隔第 95 百分位在 Chromium 下为 16.7–16.8 毫秒，WebKit 下为 17–18 毫秒。该数值反映动画回调间隔，不能推算眼睛感知到的清晰度提升比例或实体手机性能。
 
 ### 水面同步测试
 
@@ -63,7 +87,7 @@ npm --prefix Campus-Plaza run test:perf
 | 池边横移，84 帧 | 62 | 0 | 72 | 0 |
 | 滴水壁转头，28 帧 | 20 | 0 | 24 | 0 |
 
-新版 Chromium 与 WebKit 的转头、横移主画面均约 60 帧/秒。移动时两种视口的主画面仍分别为 1642 × 1026 和 515 × 1114。此处测量的是渲染提交时的投影同步和帧间隔，实际设备显示延迟需另测。
+水面同步版（`2873bd0`）在两种视口下的移动尺寸分别为 1642 × 1026 和 515 × 1114。自适应高清版再次运行逐帧测试，在升档前后均未观察到超过 1 像素的投影偏差。此处测量的是渲染提交时的投影同步和帧间隔，实际设备显示延迟需另测。
 
 ### 本机一次测试记录
 
@@ -71,12 +95,12 @@ npm --prefix Campus-Plaza run test:perf
 
 | 视口与网络 | 冷启动可操作 | 缓存复访 | 初次全景预览下载 | 首个视野高清图块下载完成 |
 | --- | ---: | ---: | ---: | ---: |
-| 1440 × 900，本机不限速 | 247 ms | 242 ms | 4 ms | 38 ms |
-| 1440 × 900，20 Mbps，45 ms | 1296 ms | 279 ms | 100 ms | 372 ms |
-| 390 × 844，20 Mbps，45 ms | 1278 ms | 265 ms | 103 ms | 379 ms |
-| 390 × 844，5 Mbps，80 ms | 4301 ms | 313 ms | 296 ms | 1089 ms |
+| 1440 × 900，本机不限速 | 247 ms | 219 ms | 3 ms | 30 ms |
+| 1440 × 900，20 Mbps，45 ms | 1332 ms | 279 ms | 104 ms | 379 ms |
+| 390 × 844，20 Mbps，45 ms | 1299 ms | 272 ms | 103 ms | 373 ms |
+| 390 × 844，5 Mbps，80 ms | 4277 ms | 305 ms | 296 ms | 1102 ms |
 
-可操作时间取页面开始加载至首次三维绘制并启用输入的 `plaza-interactive` 标记。冷启动约传输 2.43 MB，包含约 1.03 MB 的主模型。桌面 20 Mbps 下，连续转向 3 秒的动画回调约 60 帧/秒，帧间隔第 95 百分位为 16.8 毫秒。全景两列均从选择涌泉池全景起算，计至网络响应结束，未计屏幕显示耗时。首次视野加预览共约 547 KB，使用 4 张高清图块。
+可操作时间取页面开始加载至首次三维绘制并启用输入的 `plaza-interactive` 标记。冷启动约传输 2.43 MB，包含约 1.03 MB 的主模型。入口预载封面、树叶、天空与普通石材纹理，主模型由加载器单次请求，避免 WebKit 重复下载。高清纹理后续加载。桌面 20 Mbps 下，连续转向 3 秒的动画回调约 60 帧/秒，帧间隔第 95 百分位为 16.8 毫秒。全景两列均从选择涌泉池全景起算，计至网络响应结束，未计屏幕显示耗时。首次视野加预览共约 547 KB，使用 4 张高清图块。
 
 ## 可选的素材重建
 
@@ -94,7 +118,7 @@ run_plaza_blender Campus-Plaza/tools/render.py -- --bake spring
 run_plaza_blender Campus-Plaza/tools/render.py -- --probe --width 2048 --samples 18 spring
 run_plaza_blender Campus-Plaza/tools/render.py -- --horizon --width 4096 --samples 16 spring
 run_plaza_blender Campus-Plaza/tools/render.py -- --width 8192 --samples 32 spring axis west wall gym
-/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 Campus-Plaza/tools/textures.py --env --probe --horizon --views
+/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 Campus-Plaza/tools/textures.py --env --hd --probe --horizon --views
 ```
 
 重建使用 `Campus-LeafCards/demo/trees.glb` 与 `Campus-Clock/textures/` 中的 `red_bricks_04_color.jpg` 和 `granite_tile_color.jpg`。详见[模型与素材说明](CREDITS.txt)。构建时会把 Three.js 和 Meshoptimizer 的许可附到 `dist/credits.txt`。

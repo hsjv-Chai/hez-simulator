@@ -38,9 +38,10 @@ export async function createWorld(renderer, base, requestDraw, compact) {
     if (!r.ok) throw Error(key + ' ' + r.status)
     return r.json()
   }
+  const anisotropy = renderer.capabilities.getMaxAnisotropy()
   const [model, maps, trees, plants] = await Promise.all([
     worldLoader.loadAsync(base + 'plaza.glb'),
-    textures(base, renderer.capabilities.getMaxAnisotropy()),
+    textures(base, anisotropy),
     json('trees'),
     json('plants'),
   ])
@@ -154,18 +155,55 @@ export async function createWorld(renderer, base, requestDraw, compact) {
     poolMirror.invalidate()
     wallMirror.invalidate()
   }
+  // Separate from the scene queue so that a slow optional WebP cannot
+  // postpone the fountain or a newly visible inscription.
+  const detail = ['brick', 'grain'].map((key) => ({ key, uniform: uniforms[key + 'Tex'] }))
+  let fetching = false
+  async function loadDetail() {
+    if (fetching || navigator.connection?.saveData) return
+    const item = detail.find((d) => !d.texture && (!d.retry || performance.now() > d.retry))
+    if (!item) return
+    fetching = true
+    try {
+      const t = await texLoader.loadAsync(DETAILS + item.key + '-hd.webp')
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      t.anisotropy = Math.min(compact ? 8 : 16, anisotropy)
+      item.texture = t
+      requestDraw()
+    } catch {
+      item.retry = performance.now() + 30000
+    } finally {
+      fetching = false
+    }
+  }
+  function setDetail(hd, moving) {
+    uniforms.detailBias.value = hd && !moving ? -0.3 : 0
+    // A request may have finished after the visitor started moving, switched
+    // modes or disabled HD. Bind (and upload) the new map only at rest.
+    if (moving && hd) return
+    for (const { key, texture, uniform } of detail) {
+      const next = hd && texture ? texture : maps[key]
+      if (uniform.value === next) continue
+      uniform.value = next
+      refresh()
+    }
+  }
   let updating = false
   const extras = [
     { id: 'skyline', near: () => true },
     { id: 'fountain', near: (x, y) => Math.hypot(x - 2.42, y - 47) < 25 },
     { id: 'horizon', near: () => true },
-    { id: 'inscriptions', near: (x, y) => y < 33 || x < -21 },
+    { id: 'inscriptions', near: (x, y, gate) => y < 33 || x < -21 || (gate && y < 43) },
     { id: 'terrace', near: (x) => x < 0 },
   ]
-  async function stream(x, y) {
+  async function stream({ x, y, yaw }, hd) {
     if (updating) return
-    const part = extras.find((p) => !p.done && p.near(x, y) && (!p.retry || performance.now() > p.retry))
-    if (!part) return
+    const gate = hd && Math.abs(yaw) > 120
+    const part = extras.find((p) => !p.done && p.near(x, y, gate) && (!p.retry || performance.now() > p.retry))
+    if (!part) {
+      if (hd) loadDetail()
+      return
+    }
     updating = true
     try {
       if (part.id === 'horizon') {
@@ -198,7 +236,8 @@ export async function createWorld(renderer, base, requestDraw, compact) {
     renderer.setRenderTarget(target)
     renderer.render(scene, eye)
   }
-  function draw(camera, now, moving) {
+  function draw(camera, now, moving, hd) {
+    setDetail(hd, moving)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       identity.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),

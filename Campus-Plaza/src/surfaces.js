@@ -48,7 +48,7 @@ varying vec3 world, N, base, shadowCoord;
 varying float kind;
 varying vec2 leafUV;
 uniform sampler2D shadowTex, lightTex, brickTex, grainTex, probe, leaves;
-uniform float texel, reflection, time;
+uniform float texel, reflection, time, detailBias;
 uniform vec3 sunDir;
 ${sphere}
 float visibility(vec3 n) {
@@ -76,7 +76,7 @@ void main() {
   vec3 rgb;
   #ifdef GREENERY
     #ifdef SPRIG
-      vec4 tile = texture2D(leaves,leafUV);
+      vec4 tile = texture2D(leaves,leafUV,detailBias);
       if(tile.a < .45) discard;
       albedo *= tile.rgb;
     #endif
@@ -94,24 +94,24 @@ void main() {
     vec3 radiance = amb + vec3(1.225,1.086,.878)*sun*visibility(n);
     vec2 coord = abs(n.y)>.7 ? world.xz : vec2(dot(world.xz,normalize(vec2(n.z,-n.x)+.0001)),world.y);
     if(k==1) {
-      float b = texture2D(brickTex,coord/vec2(2.34,2.23)).r;
+      float b = texture2D(brickTex,coord/vec2(2.34,2.23),detailBias).r;
       albedo *= mix(.42,1.58,b)*vec3(1.18,.97,.92);
     } else if (k==3 || k==6) {
-      float grain = texture2D(grainTex,coord/2.5).r;
+      float grain = texture2D(grainTex,coord/2.5,detailBias).r;
       albedo *= .77+.46*grain;
     } else if (k==7) {
-      albedo *= .83+.33*texture2D(grainTex,coord*vec2(2.1,.39)).r;
+      albedo *= .83+.33*texture2D(grainTex,coord*vec2(2.1,.39),detailBias).r;
     }
     #ifdef GROUND
       vec2 uv = (vec2(world.x,-world.z)-vec2(2.4,44.))/vec2(96.,64.)+.5;
       float edge = min(.5-abs(uv.x-.5),.5-abs(uv.y-.5));
-      vec3 baked = texture2D(lightTex,uv).rgb * vec3(2.05,2.06,1.97);
+      vec3 baked = texture2D(lightTex,uv,detailBias).rgb * vec3(2.05,2.06,1.97);
       radiance = mix(radiance,max(vec3(.11,.11,.14),pow(baked,vec3(2.0)))*vec3(1.02,1.,.99),smoothstep(.0,.025,edge));
     #endif
     rgb = radiance*albedo;
     if(k==2 || k==4) {
       vec3 r = reflect(-v,n);
-      vec3 env = texture2D(probe,sphereUV(r), k==4 ? 1.25 : 1.7).rgb;
+      vec3 env = texture2D(probe,sphereUV(r), k==4 ? 1.25 : 1.7+detailBias).rgb;
       float fresnel = pow(1.-abs(dot(v,n)),4.);
       if(k==4) {
         float sparkle = pow(max(0.,dot(r,sunDir)),55.);
@@ -141,6 +141,9 @@ export function makeSurfaces(textures) {
     lightTex: { value: textures.light },
     brickTex: { value: textures.brick },
     grainTex: { value: textures.grain },
+    // Keep wave displacement independent of the selected masonry maps.
+    waveTex: { value: textures.grain },
+    detailBias: { value: 0 },
     leaves: { value: textures.leaves },
     probe: { value: textures.probe },
     reflection: { value: 0 },
@@ -197,7 +200,7 @@ export function makeSurfaces(textures) {
     uniforms,
     vertexShader: vertex,
     fragmentShader: `
-    uniform sampler2D poolMirror, wallMirror, grainTex, probe;
+    uniform sampler2D poolMirror, wallMirror, waveTex, probe;
     uniform mat4 poolMatrix, wallMatrix;
     uniform float time;
     varying vec3 world;
@@ -206,8 +209,8 @@ export function makeSurfaces(textures) {
       vec3 v=normalize(cameraPosition-world);
       vec2 xz=world.xz;
       vec2 a=xz*vec2(.16,.38)+vec2(time*.014,time*.033);
-      float n=texture2D(grainTex,a).r-.5;
-      float m=texture2D(grainTex,a.yx*.64-vec2(time*.011,time*.024)).r-.5;
+      float n=texture2D(waveTex,a).r-.5;
+      float m=texture2D(waveTex,a.yx*.64-vec2(time*.011,time*.024)).r-.5;
       float radius=length(xz-vec2(3.48,-46.92));
       float wave=sin(radius*21.-time*3.9)*exp(-radius*.45);
       vec2 ripple = vec2(.006*m+.008*n,.026*n+.008*m+.009*wave);

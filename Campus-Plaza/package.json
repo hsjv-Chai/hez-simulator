@@ -7,11 +7,12 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "start": "node tools/build.mjs && node tools/server.mjs",
-    "test": "node --test test/unit.mjs test/assets.mjs test/reflections.mjs",
+    "test": "node --test test/unit.mjs test/assets.mjs test/reflections.mjs test/quality.mjs",
     "test:server": "npm run build && node --test test/server.mjs",
     "test:browser": "npm run build && node test/browser.mjs",
     "test:webkit": "npm run build && node test/browser.mjs --webkit",
     "test:water": "npm run build && node test/water.mjs && node test/water.mjs --webkit",
+    "test:quality": "npm run build && node test/compare.mjs && node test/compare.mjs --webkit",
     "test:perf": "npm run build && node test/perf.mjs"
   },
   "dependencies": {
