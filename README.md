@@ -1,5 +1,17 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+## 室内外合模与校园十景 v1.2.0
+
+**[下载整校与室内组件 · 348 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip)**　·　**[下载十景机位工程 · 237 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Ten-Views.zip)**
+
+整校包解压后，用 Blender 5.3.1 打开 `Binjiang-Campus.blend`。从仲云楼教室出发，切换到场景 **31** 看室内外合模，**32** 看分区剖视，**23** 看校园题字。只想编辑室内时，可打开同包里的 `Interior-Rooms.blend`。
+
+十景包内的 `Campus-Ten-Views.blend` 可单独使用。选一个场景，按 F12 渲染 4096 × 2304 的静帧。下图是十个机位的试渲染。原泳馆已改作羽毛球场，整校和室内组件中的泳池为历史场景，十景只保留该场馆的外壳。
+
+[场景、参考资料与使用说明](Campus-Interior/public/README.md)　·　[查看机位图](Campus-Interior/public/renders/camera-map.jpg)　·　[下载校验值](Campus-Interior/public/DOWNLOADS.sha256)　·　[版本记录](https://github.com/hsjv-Chai/hez-simulator/releases/tag/v1.2.0)
+
+![杭州二中滨江校区十景试渲染](Campus-Interior/public/renders/ten-views.jpg)
+
 ## 滨江校区模型 v1.1.0
 
 **[下载 Blender 模型 · 263 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.1.0/Campus-Clock.zip)**　·　[场景与操作说明](Campus-Clock/public/README.md)　·　[八方向环绕预览](Campus-Clock/public/renders/orbit.png)

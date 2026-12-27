@@ -1,0 +1,36 @@
+{
+  "model": "Interior-Rooms.blend",
+  "sha256": "71a5b54a61e6f411fb618be6cbf199f644b9c6f77719a0e911f29a30a4a7a677",
+  "bytes": 30726852,
+  "content": {
+    "meshes": 366,
+    "materials": 302,
+    "clouds": 0,
+    "vertices": 1473386,
+    "mesh_polygons": 1156154,
+    "objects": 3945,
+    "camera_data": 62,
+    "lights": 252,
+    "mesh_sha256": "e1c36e992645cce206ea564c683fb63c7b0b3e6aed925c02a35471b4b838ca14",
+    "cloud_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "camera_sha256": "94f1d5f515fd50e89f90541b9285c6373a14001cc2ab70d8af18097e6152f053",
+    "image_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "display_images": 0,
+    "scene_content_sha256": "0e0db8565b9b370055575e56163777ecebf2ebc0921eb921b477dee1beb9688e"
+  },
+  "scenes": [
+    "24  仲云楼 · 标准教室",
+    "25  仲云楼 · 两层南廊",
+    "26  鹤琴书院 · 门厅及两处室内试配",
+    "27  学生食堂 · 窗边与取餐台",
+    "28  君复体育馆 · 室内球场",
+    "29  箴华音乐厅 · 扇形观众厅",
+    "30  君复体育馆 · 健美操比赛",
+    "32  室内分区剖视 · 六处",
+    "33  箴华音乐厅 · 活动布置",
+    "34  历史场景 · 原游泳馆"
+  ],
+  "background_slots": 0,
+  "packed_images": 0,
+  "linked_libraries": 0
+}
