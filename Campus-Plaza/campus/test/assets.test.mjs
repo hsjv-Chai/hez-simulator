@@ -58,7 +58,6 @@ test('the initial transfer stays below 2.4 MB, with an isolated, immutable resou
   const bytes = (file) => statSync(file).size
   const files = [
     'cover.webp',
-    'leaves.webp',
     'sky.webp',
     'grain.webp',
     'light.webp',
@@ -74,6 +73,8 @@ test('the initial transfer stays below 2.4 MB, with an isolated, immutable resou
     bytes(dist + app + '.br') + bytes(dist + 'index.html.br'),
   )
   assert.ok(total < 2400000, total)
+  assert.ok(!readdirSync(root).includes('leaves.webp'))
+  assert.doesNotMatch(content, /leaves\.webp/)
   assert.equal(brotliDecompressSync(readFileSync(dist + 'index.html.br')).toString(), content)
   assert.doesNotMatch(content, /__(?:STYLE|ASSETS|BUNDLE)__|src="https?:|href="https?:/)
   assert.match(content, /全校漫游/)

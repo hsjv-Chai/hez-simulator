@@ -1,7 +1,7 @@
 杭州第二中学 · 滨江校区 / 全校漫游
 建筑、室内、地形和全景来自本项目 Campus-Interior 第 31 场景，周边街区来自第 02 场景。
 模型根据航拍和整理资料拟合。报告厅、音乐实践室等空间包含推定布局。画面、地点和步行线仅用于虚拟游览。
-叶簇来自 Campus-LeafCards。全景与地面光照通过 Blender Cycles 渲染。
+树冠分布来自 Campus-LeafCards。实时漫游按树种生成枝条和独立叶片。全景与地面光照通过 Blender Cycles 渲染。
 地理数据 © OpenStreetMap contributors · ODbL 1.0 https://www.openstreetmap.org/copyright
 表面纹理 Poly Haven · CC0 https://polyhaven.com/license
 相关记录 https://github.com/hsjv-Chai/hez-simulator

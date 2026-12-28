@@ -19,6 +19,13 @@ uniform mat4 sunSpace;
 varying vec3 world, N, base, shadowCoord;
 varying float kind;
 varying vec2 leafUV;
+#if defined(CROWN) || defined(SHOOT)
+  attribute vec4 petiole;
+  uniform vec3 sunDir;
+  uniform float reflection;
+  uniform vec3 leafEye;
+  uniform vec2 leafRange;
+#endif
 #ifdef TRUNK
   varying vec4 bark;
   varying vec3 barkWeight;
@@ -50,6 +57,27 @@ void main() {
     #endif
   #endif
   #ifdef USE_INSTANCING
+    #if defined(CROWN) || defined(SHOOT)
+      // Stretch the branches to their source bounds, but keep the blades
+      // in proportion even on long willow whips and shallow shrubs.
+      vec3 spans=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      #ifdef CROWN
+        float distanceToPlant=distance(leafEye,(modelMatrix*vec4(0.,5.5,0.,1.)).xyz);
+        float size=clamp(dot(spans.xy,vec2(.5)),.75,1.8);
+        size*=clamp(inversesqrt(length(modelMatrix[1].xyz)),.77,1.19);
+      #else
+        float distanceToPlant=2.*distance(leafEye,instanceMatrix[3].xyz);
+        float size=clamp(dot(spans,vec3(.35,.3,.35)),.29,2.48);
+      #endif
+      // Transfer area to every third blade at each step. Removed blades
+      // shrink to their petioles before switching the shared index buffer.
+      vec2 blend=smoothstep(.72*leafRange,leafRange,vec2(distanceToPlant));
+      if(reflection>0.)blend.x=1.;
+      float area=mix(1.,2.65*step(.5,petiole.w),blend.x);
+      area=mix(area,6.7*step(1.5,petiole.w),blend.y);
+      p.xyz=petiole.xyz+(p.xyz-petiole.xyz)*(size*sqrt(area))/spans;
+      n/=spans;
+    #endif
     p = instanceMatrix * p;
     #ifdef HERB
       // The plants vary independently in height. Correct their normals
@@ -58,6 +86,19 @@ void main() {
       n.y*=dot(sx,sx)/dot(sy,sy);
     #endif
     n = mat3(instanceMatrix) * n;
+    #ifdef CROWN
+      // garden() encodes the original per-tree colour variation in its X scale.
+      float seed=(length(modelMatrix[0].xyz)/length(modelMatrix[1].xyz)-1.)/.11;
+      base*=(.95+.114*seed)*vec3(1.,1.-.059*seed,1.-.117*seed);
+      vec3 radial=p.xyz-vec3(0.,6.1,0.);
+      n=normalize(radial)+.69*normalize(n);
+      base*=mix(.65,1.08,smoothstep(1.3,4.4,length(radial)));
+    #endif
+    #ifdef SHOOT
+      vec3 radial=p.xyz-instanceMatrix[3].xyz;
+      n=normalize(radial)+.51*normalize(n);
+      base*=1.14+.52*radial.y/spans.y;
+    #endif
     #ifdef USE_INSTANCING_COLOR
       base *= instanceColor;
     #endif
@@ -70,6 +111,15 @@ void main() {
   vec4 pos = modelMatrix*p;
   world = pos.xyz;
   N = normalize(mat3(modelMatrix)*n);
+  #if defined(CROWN) || defined(SHOOT)
+    // Evaluate canopy light at the fold and tips. Interpolation keeps the
+    // leaf faces distinct without relighting every overlapping fragment.
+    float glow=smoothstep(-.48,1.,dot(N,sunDir));
+    float rim=max(0.,dot(normalize(world-cameraPosition),sunDir));
+    float height=smoothstep(-.3,8.,world.y);
+    base*=(vec3(.16,.215,.235)+vec3(.72,.62,.474)*glow+.25*rim*rim*rim)
+             *mix(.68,1.05,height)*vec3(.82,.86,.84);
+  #endif
   shadowCoord = (sunSpace * pos).xyz*.5+.5;
   gl_Position = projectionMatrix * viewMatrix * pos;
 }`
@@ -82,7 +132,7 @@ uniform sampler2D shadowTex, lightTex, brickTex, grainTex, probe, leaves;
 uniform float texel, reflection, time, detailBias;
 uniform vec3 sunDir;
 #ifdef CAMPUS
-uniform sampler2D campusLight, contact, silver;
+uniform sampler2D campusLight, contact, silver, leafRelief;
 uniform vec4 contactRect;
 uniform float hasCampusLight, interior;
   #ifdef TRUNK
@@ -145,6 +195,14 @@ void main() {
       if(tile.a < .45) discard;
       albedo *= tile.rgb;
     #endif
+    #if defined(CROWN) || defined(SHOOT)
+      if(leafUV.y>-.5){
+        float x=abs(leafUV.x), y=leafUV.y;
+        float w=4.*y*(1.-y);
+        if (x>w*(1.13-.32*y)) discard;
+        albedo*=texture2D(leafRelief,vec2(.5+.5*leafUV.x,y),detailBias).r*(255./156.);
+      }
+    #endif
     #ifdef HERB
       // Fade out the midrib and the curled edges before they become subpixel.
       float across=2.*abs(leafUV.x-.5);
@@ -168,12 +226,16 @@ void main() {
         albedo*=mix(max(.25,tone),1.,smoothstep(8.,26.,dist));
       }
     #endif
-    float light = dot(n,sunDir);
-    float glow = smoothstep(-.48,1.,light);
-    float scatter = pow(max(dot(-v,sunDir),0.),3.);
-    float height = smoothstep(-.3,8.,world.y);
-    rgb = albedo * (vec3(.16,.215,.235) + vec3(.72,.62,.474)*glow + .25*scatter)
-            * mix(.68,1.05,height)*vec3(.82,.86,.84);
+    #if defined(CROWN) || defined(SHOOT)
+      rgb = albedo;
+    #else
+      float light = dot(n,sunDir);
+      float glow = smoothstep(-.48,1.,light);
+      float scatter = pow(max(dot(-v,sunDir),0.),3.);
+      float height = smoothstep(-.3,8.,world.y);
+      rgb = albedo * (vec3(.16,.215,.235) + vec3(.72,.62,.474)*glow + .25*scatter)
+              * mix(.68,1.05,height)*vec3(.82,.86,.84);
+    #endif
   #else
     n = faceforward(n, -v, n);
     int k = int(kind+.5);
@@ -337,6 +399,9 @@ export function makeSurfaces(textures, campus = false) {
     wallMatrix: { value: new T.Matrix4() },
     ...(campus && {
       silver: { value: textures.probe },
+      leafRelief: { value: null },
+      leafEye: { value: new T.Vector3(0, -999, 0) },
+      leafRange: { value: new T.Vector2() },
       barkTex: { value: null },
       grassTex: { value: null },
       bedShade: { value: null },
@@ -443,6 +508,8 @@ export function makeSurfaces(textures, campus = false) {
     branch: solid({ GREENERY: 1 }),
     ...(campus && {
       trunk: solid({ GREENERY: 1, TRUNK: 1 }),
+      crown: solid({ GREENERY: 1, CROWN: 1 }),
+      shoot: solid({ GREENERY: 1, SHOOT: 1 }),
       herb: solid({ GREENERY: 1, HERB: 1 }),
     }),
     leaf: solid({ GREENERY: 1, SPRIG: 1 }),

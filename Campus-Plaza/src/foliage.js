@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 const attr = (values, n) => new T.Float32BufferAttribute(values, n)
-function decode([v, f]) {
+export function decodeTree([v, f]) {
   const bytes = Uint8Array.from(atob(v), (c) => c.charCodeAt(0))
   const faces = Uint8Array.from(atob(f), (c) => c.charCodeAt(0))
   const d = new DataView(bytes.buffer),
@@ -25,19 +25,7 @@ function decode([v, f]) {
     .setAttribute('uv', attr(uv, 2))
 }
 
-// A clipped hedge has a solid core under the leaf cards. A potted flower has
-// small petal clusters above it. The source bounds drive the instance size.
-function shrub(kind) {
-  const core =
-    kind === 'hedge' ? new T.BoxGeometry(0.76, 0.83, 0.78, 3, 2, 3) : new T.IcosahedronGeometry(0.38, 1)
-  const pos = core.attributes.position,
-    rgb = []
-  for (let i = 0; i < pos.count; i++) {
-    const h = pos.getY(i) + 0.5
-    const scale = 0.59 + 0.35 * h + 0.095 * Math.sin(987 * i)
-    rgb.push(0.043 * scale, 0.093 * scale, 0.024 * scale)
-  }
-  core.setAttribute('color', attr(rgb, 3))
+function leafCards(kind) {
   const vertices = [],
     normals = [],
     colors = [],
@@ -78,12 +66,27 @@ function shrub(kind) {
     const i = k * 4
     indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
-  const shell = new T.BufferGeometry()
+  return new T.BufferGeometry()
     .setIndex(indices)
     .setAttribute('position', attr(vertices, 3))
     .setAttribute('normal', attr(normals, 3))
     .setAttribute('color', attr(colors, 3))
     .setAttribute('uv', attr(uvs, 2))
+}
+
+// A clipped hedge has a solid core under the leaf cards. A potted flower has
+// small petal clusters above it. The source bounds drive the instance size.
+function shrub(kind, shell = leafCards(kind)) {
+  const core =
+    kind === 'hedge' ? new T.BoxGeometry(0.76, 0.83, 0.78, 3, 2, 3) : new T.IcosahedronGeometry(0.38, 1)
+  const pos = core.attributes.position,
+    rgb = []
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i) + 0.5
+    const scale = 0.59 + 0.35 * h + 0.095 * Math.sin(987 * i)
+    rgb.push(0.043 * scale, 0.093 * scale, 0.024 * scale)
+  }
+  core.setAttribute('color', attr(rgb, 3))
   if (kind === 'flower') {
     const petals = new T.IcosahedronGeometry(0.083, 0).attributes
     const ps = [],
@@ -112,18 +115,20 @@ function shrub(kind) {
   return [core, shell]
 }
 
-export function garden(trees, placements, materials) {
+export function garden(trees, placements, materials, shrubs) {
   const garden = new T.Group()
   const styles = {
-    ...Object.fromEntries(Object.entries(trees).map(([k, v]) => [k, v.map(decode)])),
-    bush: shrub('bush'),
-    hedge: shrub('hedge'),
-    flower: shrub('flower'),
+    ...Object.fromEntries(Object.entries(trees).map(([k, v]) => [k, v.map(decodeTree)])),
+    bush: shrub('bush', shrubs?.bush[2]),
+    hedge: shrub('hedge', shrubs?.hedge[2]),
+    flower: shrub('flower', shrubs?.flower[2]),
   }
   const batches = new Map()
   for (const item of placements) {
     const [k, x, , z] = item
-    const id = k + ':' + Math.floor((x + 14) / 36) + ':' + Math.floor((z + 10) / 38)
+    // Individual blades need tighter batches for distance and frustum culling.
+    const cell = shrubs && (trees[k] || k === 'avenue' ? 16 : 9)
+    const id = k + ':' + Math.floor((x + 14) / (cell || 36)) + ':' + Math.floor((z + 10) / (cell || 38))
     if (!batches.has(id)) batches.set(id, [])
     batches.get(id).push(item)
   }
@@ -131,7 +136,8 @@ export function garden(trees, placements, materials) {
     tint = new T.Color()
   const heights = { wide: 10.677, street: 11.06, garden: 10.789, spire: 10.866, willow: 10.475 }
   for (const list of batches.values()) {
-    const kind = list[0][0],
+    const avenue = list[0][0] === 'avenue'
+    const kind = avenue ? 'street' : list[0][0],
       ht = heights[kind]
     styles[kind].forEach((g, i) => {
       const mesh = new T.InstancedMesh(g, i === 1 ? materials.leaf : materials.branch, list.length)
@@ -140,7 +146,11 @@ export function garden(trees, placements, materials) {
         const gain = 0.95 + 0.114 * seed
         dummy.position.set(x, y, z)
         dummy.rotation.y = kind === 'hedge' ? 0 : seed * 4.6
-        if (ht) {
+        if (avenue) {
+          // Match the original perimeter trees in both the close and far views.
+          dummy.rotation.y = Math.sin(x * 34 + z) * 3
+          dummy.scale.setScalar(w / ht)
+        } else if (ht) {
           const s = w / ht
           dummy.scale.set(s * (1 + 0.11 * seed), s, s * (1 + 0.08 * seed))
         } else dummy.scale.set(w, h, d)

@@ -97,7 +97,8 @@ async function compare(name, width, height, scale, touch) {
     if (campus) await campusTest.checkpoint(page)
     await page.waitForTimeout(220)
     assert.equal(await button.getAttribute('aria-pressed'), 'true')
-    for (const name of [model, 'cover.webp', 'leaves.webp', 'sky.webp', 'grain.webp'])
+    assert.equal(traffic.filter((t) => t === 'leaves.webp').length, campus ? 0 : 1)
+    for (const name of [model, 'cover.webp', 'sky.webp', 'grain.webp'])
       assert.equal(traffic.filter((t) => t === name).length, 1, 'downloaded more than once: ' + name)
     assert.equal(
       traffic.some((t) => /^\d-\d.webp$/.test(t)),

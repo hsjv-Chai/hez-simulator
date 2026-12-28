@@ -9,10 +9,12 @@ const texLoader = new T.TextureLoader()
 const worldLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const tick = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
-export async function textures(base, anisotropy) {
+export async function textures(base, anisotropy, { leafAtlas = true } = {}) {
   const out = {}
+  const maps = ['sky', 'grain', 'brick', 'probe', 'light']
+  if (leafAtlas) maps.push('leaves')
   await Promise.all(
-    ['sky', 'grain', 'brick', 'probe', 'leaves', 'light'].map(async (key) => {
+    maps.map(async (key) => {
       const t = await texLoader.loadAsync(base + key + '.webp')
       if (['sky', 'probe', 'leaves'].includes(key)) t.colorSpace = T.SRGBColorSpace
       if (key === 'leaves') t.flipY = false

@@ -1,10 +1,11 @@
 import * as T from 'three'
-import { garden } from '../../src/foliage.js'
+import { garden, decodeTree } from '../../src/foliage.js'
 import { reflectionLayer } from '../../src/reflections.js'
 import { groundcover } from './groundcover.js'
+import { crownTemplate, sprays, setDetail, leafRelief } from './canopy.js'
 
 // Draw three orthographic silhouettes of each *actual* instanced tree at
-// startup. Far stands and the peripheral avenue share this one GPU atlas.
+// startup. All distant trees share this one GPU atlas.
 // No panorama or additional tree download is needed for an aerial view.
 function silhouettes(renderer, templates, materials) {
   const n = templates.size * 3
@@ -19,8 +20,8 @@ function silhouettes(renderer, templates, materials) {
   let col = 0
   for (const list of templates.values()) {
     for (let pose = 0; pose < 3; pose++) {
-      for (const item of list) {
-        const tree = new T.Mesh(item.geometry, item.material)
+      for (const build of list) {
+        const tree = build()
         if (pose === 1) tree.rotation.y = Math.PI / 2
         if (pose === 2) {
           tree.rotation.x = Math.PI / 2
@@ -101,31 +102,54 @@ function cross() {
     .setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
 }
 
+// The two rows on the entrance walls were measured including the portion
+// inside the masonry. Keep the tops and fit the shoots above the soil.
+function plantBounds(plant) {
+  if (plant[0] !== 'hedge') return plant
+  const [kind, x, y, z, w, h, depth, red] = plant
+  const soil = 2.139
+  const height = y + h / 2 - soil
+  return [kind, x, soil + height / 2, z, w, height, depth, red]
+}
+
 export function landscape(renderer, trees, plants, materials, compact) {
+  materials.uniforms.leafRelief.value = leafRelief()
+  const range = materials.uniforms.leafRange.value
+  range.set(compact ? 7.5 : 10, compact ? 14 : 18)
+  const shrubs = { bush: sprays('bush'), hedge: sprays('hedge'), flower: sprays('flower') }
+  // Batch trunks as before. The original octagons only describe where the
+  // new twigs grow. They never enter the scene, even in the reflection pass.
+  const trunks = Object.fromEntries(Object.entries(trees).map(([k, [wood]]) => [k, [wood]]))
   const group = garden(
-    trees,
-    plants.filter((p) => p[0] !== 'avenue' && p[0] !== 'bed'),
-    materials,
+    trunks,
+    plants.filter((p) => p[0] !== 'bed').map(plantBounds),
+    { leaf: materials.shoot, branch: materials.branch },
+    shrubs,
   )
-  const batches = new Map(),
+  const woods = [],
     templates = new Map(),
     understory = []
   for (const mesh of group.children) {
-    const { foliage, sprig, batch } = mesh.userData
+    const { foliage, sprig } = mesh.userData
     if (!trees[foliage]) {
+      if (sprig) {
+        mesh.userData.levels = shrubs[foliage]
+        // Allow for the wider blades in the distant level.
+        mesh.boundingSphere.radius += 0.62
+      } else if (foliage !== 'flower') mesh.layers.set(reflectionLayer)
       understory.push(mesh)
-      if (!sprig && foliage !== 'flower') mesh.layers.enable(reflectionLayer)
       continue
     }
-    if (!sprig) mesh.material = materials.trunk
-    if (!batches.has(batch)) batches.set(batch, [])
-    const list = batches.get(batch)
-    list.push(mesh)
-    mesh.layers.enable(reflectionLayer)
-    if (!templates.has(foliage)) templates.set(foliage, list)
+    mesh.material = materials.trunk
+    woods.push(mesh)
+    if (!templates.has(foliage)) {
+      templates.set(foliage, [
+        () => new T.Mesh(mesh.geometry, materials.trunk),
+        crownTemplate(foliage, decodeTree(trees[foliage][1]), materials.crown),
+      ])
+    }
   }
   const indices = new Map([...templates.keys()].map((s, i) => [s, i * 3]))
-  const avenue = plants.filter((p) => p[0] === 'avenue')
   const beds = groundcover(
     plants.filter((p) => p[0] === 'bed'),
     materials.herb,
@@ -134,7 +158,7 @@ export function landscape(renderer, trees, plants, materials, compact) {
   materials.uniforms.bedShade.value = beds.shade.texture
   materials.uniforms.bedRect.value = beds.shade.rect
   group.add(...beds.meshes)
-  const count = avenue.length + [...batches.keys()].reduce((n, p) => n + p.length, 0)
+  const count = woods.reduce((n, wood) => n + wood.count, 0)
   const shape = cross()
   const cols = new T.InstancedBufferAttribute(new Float32Array(count), 1)
   shape.setAttribute('column', cols)
@@ -142,47 +166,65 @@ export function landscape(renderer, trees, plants, materials, compact) {
   far.frustumCulled = false
   far.matrixAutoUpdate = false
   group.add(far)
-  const obj = new T.Object3D()
-  let fixed = 0
-  for (const [, x, y, z, height] of avenue) {
-    obj.position.set(x, y, z)
-    obj.rotation.y = Math.sin(x * 34 + z) * 3
-    obj.scale.setScalar(height / 11.06)
-    obj.updateMatrix()
-    cols.setX(fixed, indices.get('street'))
-    far.setMatrixAt(fixed++, obj.matrix)
-  }
-  const pieces = [...batches].map(([batch, nodes]) => ({
-    nodes,
-    count: batch.length,
-    column: indices.get(batch[0][0]),
-    sphere: nodes[1].boundingSphere,
-    detailed: null,
-    reflected: null,
-  }))
-  // Render a separate low-cost tree set into the water. Nearby canopies
-  // retain their real cards in both views. The two passes share an atlas.
+  const pieces = woods.map((wood) => {
+    const { foliage, batch } = wood.userData
+    const make = templates.get(foliage)[1]
+    const sphere = wood.boundingSphere.clone()
+    const crowns = batch.map((_, i) => {
+      const mesh = make()
+      wood.getMatrixAt(i, mesh.matrix)
+      mesh.matrixAutoUpdate = false
+      mesh.userData.center = new T.Vector3(0, 5.5, 0).applyMatrix4(mesh.matrix)
+      sphere.union(mesh.boundingSphere.clone().applyMatrix4(mesh.matrix))
+      group.add(mesh)
+      return mesh
+    })
+    return {
+      nodes: [wood, ...crowns],
+      crowns,
+      count: wood.count,
+      column: indices.get(foliage),
+      sphere,
+      detailed: null,
+      reflected: null,
+    }
+  })
+  // Distant trees use the same atlas for direct views and reflections.
   const reflected = new T.InstancedMesh(shape.clone(), far.material, count)
   const mirrorCols = reflected.geometry.getAttribute('column')
-  reflected.instanceMatrix.copy(far.instanceMatrix)
   reflected.frustumCulled = false
   reflected.layers.set(reflectionLayer)
   reflected.matrixAutoUpdate = false
   group.add(reflected)
   const matrix = new T.Matrix4()
-  let last = new T.Vector3(0, -999, 0)
+  const dense = []
+  // The moving lake reflection is only 576 x 320. Keep the same trees,
+  // stems and placement, drawing every third blade for this pass.
+  function mirrorDetail(reflecting) {
+    for (const mesh of dense) mesh.geometry = mesh.userData.levels[reflecting ? 1 : 0]
+  }
+  const last = new T.Vector3(0, -999, 0)
   function update(p) {
+    materials.uniforms.leafEye.value.copy(p)
     if (last.distanceToSquared(p) < 0.64) return false
     last.copy(p)
     beds.update(p)
+    dense.length = 0
     let changed = false
+    let mirrorChanged = false
     for (const b of pieces) {
-      const cutoff = (compact ? 26 : 38) + (b.detailed ? 6 : 0)
+      const cutoff = (compact ? 18 : 25) + (b.detailed ? 5 : 0)
       const d = b.sphere.distanceToPoint(p)
       const near = d < cutoff,
-        mirror = d < (b.reflected ? 15 : 11)
+        mirror = d < (b.reflected ? 10 : 7)
+      if (near)
+        for (const crown of b.crowns) {
+          if (setDetail(crown, crown.userData.center.distanceTo(p), range) && mirror) mirrorChanged = true
+          if (mirror && crown.geometry === crown.userData.levels[0]) dense.push(crown)
+        }
       if (near === b.detailed && mirror === b.reflected) continue
       changed = true
+      if (b.reflected !== mirror) mirrorChanged = true
       b.detailed = near
       b.reflected = mirror
       for (const node of b.nodes) {
@@ -192,8 +234,8 @@ export function landscape(renderer, trees, plants, materials, compact) {
       }
     }
     if (changed) {
-      let at = fixed,
-        other = fixed
+      let at = 0,
+        other = 0
       for (const b of pieces) {
         if (b.reflected) continue
         for (let i = 0; i < b.count; i++) {
@@ -213,10 +255,11 @@ export function landscape(renderer, trees, plants, materials, compact) {
     }
     for (const mesh of understory) {
       const d = mesh.boundingSphere.distanceToPoint(p)
-      const { foliage, sprig } = mesh.userData
-      mesh.visible = d < (foliage === 'flower' ? 26 : sprig ? 44 : 80)
+      const { foliage } = mesh.userData
+      mesh.visible = d < (foliage === 'flower' ? 26 : 80)
+      if (mesh.visible && mesh.userData.levels) setDetail(mesh, d, range, true)
     }
-    return changed
+    return mirrorChanged
   }
-  return { group, update }
+  return { group, update, mirrorDetail }
 }

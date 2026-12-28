@@ -190,16 +190,17 @@ export async function createWorld(renderer, requestDraw, compact) {
   // worker decode are still in flight.
   const [core, { images, plantsGroup }] = await Promise.all([
     models.load('core'),
-    Promise.all([textures(ASSETS, aniso), json('trees'), json('plants')]).then(([images, trees, plants]) => {
-      materials.sky.uniforms.canvasSky.value = images.sky
-      scalarMap(images.grain)
-      scalarMap(images.brick)
-      for (const key of ['grain', 'brick', 'light']) u[key + 'Tex'].value = images[key]
-      u.silver.value = u.probe.value = images.probe
-      u.leaves.value = images.leaves
-      u.waveTex.value = images.grain
-      return { images, plantsGroup: landscape(renderer, trees, plants, materials, compact) }
-    }),
+    Promise.all([textures(ASSETS, aniso, { leafAtlas: false }), json('trees'), json('plants')]).then(
+      ([images, trees, plants]) => {
+        materials.sky.uniforms.canvasSky.value = images.sky
+        scalarMap(images.grain)
+        scalarMap(images.brick)
+        for (const key of ['grain', 'brick', 'light']) u[key + 'Tex'].value = images[key]
+        u.silver.value = u.probe.value = images.probe
+        u.waveTex.value = images.grain
+        return { images, plantsGroup: landscape(renderer, trees, plants, materials, compact) }
+      },
+    ),
   ])
   bakeShadow(renderer, core.root, u, compact)
 
@@ -275,7 +276,12 @@ export async function createWorld(renderer, requestDraw, compact) {
     models.cull(mirrorView, eye.position, true, walking)
     setSky(eye)
     renderer.setRenderTarget(target)
-    renderer.render(scene, eye)
+    plantsGroup.mirrorDetail(true)
+    try {
+      renderer.render(scene, eye)
+    } finally {
+      plantsGroup.mirrorDetail(false)
+    }
   }
   function draw(camera, now, moving, hd, air) {
     walking = moving
