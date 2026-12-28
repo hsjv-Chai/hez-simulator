@@ -30,6 +30,61 @@ def visible_frame(page, canvas, case):
     raise AssertionError(f"{case}: missing scene ({main_color:.1%} single color)")
 
 
+def check_joystick(page, canvas):
+    pad = page.locator(".loc-joystick")
+    expect(pad).to_be_visible()
+    box = pad.bounding_box()
+    cx, cy = box["x"] + box["width"]/2, box["y"] + box["height"]/2
+    label = page.locator(".loc-label").inner_text()
+    pin = page.locator(".loc-stage .pin-target")
+    # A held direction moves the camera even without another pointermove.
+    page.mouse.move(cx, cy)
+    page.mouse.down()
+    page.mouse.move(cx+box["width"]*.4, cy)
+    page.wait_for_function("""() => parseFloat(document.querySelector('.loc-stage .pin-target').style.left)<48""",
+                           timeout=4000)
+    page.mouse.up()
+    assert pad.locator("b").evaluate("e=>!e.style.transform")
+    pos = pin.get_attribute("style")
+    page.wait_for_timeout(150)
+    assert pos == pin.get_attribute("style")
+    assert label == page.locator(".loc-label").inner_text()
+    if page.context.browser.browser_type.name != "chromium":
+        return
+    # Dispatch independent touch IDs, including non-primary touches. The
+    # canvas must turn without pinching against the pad or moving the marker.
+    cdp = page.context.new_cdp_session(page)
+    view = canvas.bounding_box()
+    x, y = view["x"] + view["width"]*.55, view["y"] + view["height"]*.45
+    def send(event, *points):
+        cdp.send("Input.dispatchTouchEvent", dict(type="touch"+event,
+                 touchPoints=[dict(id=i, x=a, y=b) for i,a,b in points]))
+    try:
+        left, right = (1,cx,cy-14), (2,x,y)
+        compass = page.locator(".north svg")
+        angle = compass.get_attribute("style")
+        send("Start", left)
+        send("Start", left, right)
+        send("Move", left, (2,x+38,y+17))
+        page.wait_for_timeout(145)
+        assert angle != compass.get_attribute("style")
+        assert pad.get_attribute("data-held") == "true"
+        send("End")
+        assert pad.get_attribute("data-held") is None
+        assert label == page.locator(".loc-label").inner_text()
+        # A stationary second touch is also part of navigation, never a tap.
+        send("Start", right)
+        send("Start", right, left)
+        send("End")
+        assert label == page.locator(".loc-label").inner_text()
+        send("Start", left)
+        send("Cancel")
+        assert pad.get_attribute("data-held") is None
+        assert pad.locator("b").evaluate("e=>!e.style.transform")
+    finally:
+        cdp.detach()
+
+
 def run(browser):
     errors, requests = [], []
     page = browser.new_page(
@@ -57,6 +112,12 @@ def run(browser):
         button("确认位置").tap()
         page.locator(".loc-dialog").wait_for(state="detached")
 
+    point(171, 110)
+    check_joystick(page, canvas)
+    button("俯视图").tap()
+    expect(page.locator(".loc-joystick")).to_have_count(0)
+    button("关闭选点").tap()
+    print("Movement pad, stop and return to plan OK")
     for room in COVERAGE["rooms"]:
         title = room["label"]
         if room["floor"] not in title:
@@ -64,6 +125,7 @@ def run(browser):
         point(*room["center"][:2])
         button(title).tap()
         canvas.wait_for()
+        expect(page.locator(".loc-joystick")).to_be_visible()
         expect(button("确认位置")).to_be_disabled()
         canvas.tap()
         expect(button("确认位置")).to_be_enabled()

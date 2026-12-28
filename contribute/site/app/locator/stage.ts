@@ -4,6 +4,7 @@ import {approach,camera,clamp,home,lookAt,lookDrag,near,pan,project,ray,turn,wal
 import {intersect,type Geometry} from './mesh';
 import {renderer} from './graphics';
 import {pointers} from './pointers';
+import {joystick} from './joystick';
 
 export type Command='in'|'out'|'home'|'north';
 export type Handle={mark:(p?:Marked)=>void;command:(c:Command)=>void;close:()=>void};
@@ -83,7 +84,7 @@ export function attachPlan(el:HTMLDivElement,img:HTMLImageElement,marker:HTMLEle
  };
 }
 
-export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGSVGElement,mesh:Geometry,
+export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGSVGElement,pad:HTMLDivElement,mesh:Geometry,
    room:Room|undefined,choice:Marked|undefined,choose:Choose,software:boolean,onMiss:()=>void):Handle{
  const painter=renderer(el,mesh,room,software);
  const keys=new Set<string>();
@@ -127,7 +128,7 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    const w=el.clientWidth,h=el.clientHeight;
    if(!w||!h)return;
    const dt=Math.min(.06,Math.max(0,(now-last)/1000));last=now;
-   const active=walk(state,keys,dt,room);
+   const active=walk(state,keys,dt,room,stick.axes);
    let pose=state;
    if(animating){
      if(!started)started=now;
@@ -160,9 +161,19 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    }
    onMiss();
  }
+ // If the two touches overlap in either order, the look finger must not
+ // replace the pin, even if the user releases the stick first.
+ let steering=false;
+ const stick=joystick(pad,()=>{
+   steering=true;takeControl();
+   el.focus({preventScroll:true});
+ },began=>{
+   if(began)last=performance.now(); // discard time spent idle before movement
+   request();
+ });
  const off=pointers(el,{
-   start:takeControl,
-   tap:pick,
+   start:()=>{steering=stick.held;takeControl()},
+   tap:(u,v)=>{if(!steering)pick(u,v)},
    drag:(dx,dy,panning)=>{
      if(panning)pan(state,dx,dy,el.clientHeight,room);
      else lookDrag(state,dx,dy,el.clientHeight);
@@ -195,7 +206,7 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    e.preventDefault();request();
  }
  const up=(e:KeyboardEvent)=>{if(keys.delete(e.code))request()};
- const stop=()=>{keys.clear();hold=false;request()};
+ const stop=()=>{keys.clear();stick.reset();steering=true;hold=false;request()};
  const onFocus=(e:FocusEvent)=>{if((e.target as HTMLElement)?.matches?.('input,select,textarea'))stop()};
  const observer=new ResizeObserver(request);observer.observe(el);
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);
@@ -206,13 +217,13 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    mark(p){current=p;point=position(current);request()},
    command(c){
      takeControl();
-     if(c==='home')focus(true);
+     if(c==='home'){stop();focus(true)}
      else if(c==='north')state.yaw=0;
      else zoom(state,c==='in'?.7:1.43,room);
      request();el.focus({preventScroll:true});
    },
    close(){
-     off();observer.disconnect();cancelAnimationFrame(frame);
+     off();stick.close();observer.disconnect();cancelAnimationFrame(frame);
      window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);
      window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop);
      document.removeEventListener('focusin',onFocus);painter.drop();

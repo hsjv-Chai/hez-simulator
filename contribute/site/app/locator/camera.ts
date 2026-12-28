@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {bounds,type Vec,type Room} from '@/lib/location';
+import type {Axes} from './joystick';
 
 export const clamp=(a:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,a));
 export const near=.14;
@@ -89,9 +90,10 @@ export function pan(s:Pose,dx:number,dy:number,h:number,room?:Room){
  const {right:r,up:v}=axes(s.yaw,s.pitch);
  move(s,(dy*v[0]-dx*r[0])*u,(dy*v[1]-dx*r[1])*u,dy*v[2]*u,room);
 }
-export function walk(s:Pose,keys:Set<string>,dt:number,room?:Room){
+export function walk(s:Pose,keys:Set<string>,dt:number,room?:Room,stick?:Axes){
  const down=(k:string)=>Number(keys.has('Key'+k));
- const along=down('W')-down('S'),side=down('D')-down('A'),rise=down('E')-down('Q');
+ const along=down('W')-down('S')+(stick?.along??0);
+ const side=down('D')-down('A')+(stick?.side??0),rise=down('E')-down('Q');
  if(!(along||side||rise))return false;
  const {right:r,forward:f}=axes(s.yaw,s.pitch);
  const speed=clamp(s.distance*.32,room?1.6:3,room?9:48);

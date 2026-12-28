@@ -1,6 +1,7 @@
 import {strict as ok} from 'node:assert'
 import {planMark,worldXY,planXY,surfaceMark,validLocation,writtenMark,describe,coverage} from '../lib/location';
 import {approach,camera,home,lookAt,lookDrag,pan,project,ray,turn,walk,zoom} from '../app/locator/camera';
+import {stickAxes} from '../app/locator/joystick';
 import {submission} from '../lib/form';
 import {POLICY} from '../lib/intake';
 import {readFileSync} from 'node:fs';
@@ -90,6 +91,39 @@ for(const heading of [-2.8,-1.3,0,.75,2.1,9.1]){
    zoom(p,.8);zoom(p,1/.8);ok(distance(p.eye,start)<1e-9);
  }
 }
+// Steering has a 4 CSS-pixel dead zone and a circular travel limit.
+ok.deepEqual(stickAxes(2,-2,30),{side:0,along:0});
+ok.deepEqual(stickAxes(0,0,0),{side:0,along:0});
+ok.deepEqual(stickAxes(0,-15,30),{side:0,along:.5});
+ok.deepEqual(stickAxes(90,-120,30),{side:.6,along:.8});
+let moves=0;
+for(const room of [undefined,...coverage.rooms]){
+ for(const yaw of [-1.4,0,1.6,Math.PI]){
+  for(const pitch of [-.96,0,1.17]){
+   const start:Vec=room?[room.center[0],room.center[1],room.center[2]+8]:[105,85,33];
+   const pose=()=>({eye:[...start] as Vec,yaw,pitch,distance:24});
+   const full=pose(),half=pose(),diag=pose();
+   walk(full,new Set(['KeyW']),.05,room);
+   walk(half,new Set(),.05,room,stickAxes(0,-15,30));
+   walk(diag,new Set(),.05,room,stickAxes(45,-45,30));
+   ok(Math.abs(distance(half.eye,start)*2-distance(full.eye,start))<1e-10);
+   ok(Math.abs(distance(diag.eye,start)-distance(full.eye,start))<1e-10);
+   for(const [key,dx,dy] of [['W',0,-1],['S',0,1],['A',-1,0],['D',1,0]] as const){
+    const thumb=pose(),keyed=pose(),axis=stickAxes(65*dx,65*dy,30);
+    for(let f=0;f<7;f++){
+      turn(thumb,.1,.035);turn(keyed,.1,.035);
+      walk(thumb,new Set(),1/60,room,axis);
+      walk(keyed,new Set(['Key'+key]),1/60,room);
+      ok.deepEqual(thumb.eye,keyed.eye);
+      moves++;
+    }
+    ok.equal(walk(thumb,new Set(),.05,room,stickAxes(0,0,30)),false);
+    ok.deepEqual(thumb.eye,keyed.eye);
+   }
+  }
+ }
+}
+console.log('Analog stick',moves,'keyboard-equivalent steps, diagonal, half-speed and release OK');
 console.log('Fixed-eye turns',turns,'plus forward, strafe, pan and dolly checks OK');
 console.log('21901 plan roundtrips, two distinct points, legacy/manual form, ray & heading checks OK',coverage.zones.length)
 const globalAssets:Record<string,string>={};

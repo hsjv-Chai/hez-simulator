@@ -57,6 +57,13 @@
 .roof-control{position:absolute;z-index:2;right:15px;top:15px;font-size:.9rem;font-weight:590;padding:8px 14px;min-height:41px}
 .tool:hover,.loc-zoom .tool:hover,.roof-control:hover{color:var(--blue);background:var(--soft)}
 .tool:focus-visible{outline-offset:-3px}
+/* Touch controls follow the campus walker's thumb radius and layout. */
+.loc-joystick{display:none;position:absolute;z-index:2;left:max(16px,env(safe-area-inset-left));bottom:clamp(14px,2.5dvh,22px);width:clamp(80px,24vmin,104px);aspect-ratio:1;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;background:#1b355879;box-shadow:inset 0 0 0 1.5px #fffd,0 1px 5px #14274129,0 4px 14px #14274113}
+.loc-joystick>*{pointer-events:none}
+.loc-joystick svg{position:absolute;inset:0;width:100%;height:100%;stroke:white;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6;fill:none}
+.loc-joystick b{position:absolute;inset:31%;border-radius:50%;background:#fffffff2;border:1px solid white;box-shadow:0 2px 7px #0b254640}
+.loc-joystick[data-held]{cursor:grabbing;background:#193864a8}
+.loc-joystick[data-held] b{background:white;box-shadow:0 0 0 3px #245bd380,0 2px 7px #0b254640}
 .loc-loading,.loc-message{display:flex;gap:9px;align-items:center;justify-content:center;position:absolute;font-size:.94rem;color:var(--text);pointer-events:none}
 .loc-loading{inset:0;background:#edf3f7;z-index:3}
 .loc-loading i{width:17px;height:17px;border-radius:50%;border:2px solid #a5bbd9;border-top-color:var(--blue);animation:spin-loc .9s linear infinite}
@@ -79,9 +86,11 @@
 .loc-writing input{width:100%;border:1px solid #bfcee5;border-radius:10px;padding:10px 12px;font-size:1rem}
 .loc-panel .button.wide{margin-top:9px;min-height:47px}
 .done .thanks{color:var(--muted);margin-top:6px}
-@media(pointer:coarse){
+@media(pointer:coarse),(any-pointer:coarse){
+ .loc-joystick{display:block}
  .loc-keys{display:none}
- .loc-touch{display:inline}
+ .loc-touch{display:inline;word-break:keep-all}
+ .loc-message{bottom:auto;top:25%}
 }
 @media(max-width:680px){
  .loc-dialog{width:100%;max-width:100vw;height:100dvh;border-radius:0}
@@ -111,5 +120,6 @@
  .loc-header{grid-column:1/-1;padding:4px 14px}
  .loc-stage{min-height:0}
  .loc-panel{align-self:stretch;overflow:auto;padding:9px 14px}
+ .loc-joystick{bottom:max(14px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.loc-loading i{animation:none}}

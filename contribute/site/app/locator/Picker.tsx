@@ -19,6 +19,7 @@ function World(props:WorldProps){
  const {flat,room,cut,chosen,inspect}=props;
  const canvas=useRef<HTMLCanvasElement>(null),plan=useRef<HTMLDivElement>(null),img=useRef<HTMLImageElement>(null);
  const pin=useRef<HTMLSpanElement>(null),arrow=useRef<SVGSVGElement>(null);
+ const pad=useRef<HTMLDivElement>(null);
  const handle=useRef<Handle|undefined>(undefined);
  const [software,setSoftware]=useState(false);
  const [busy,loading]=useState(!flat);
@@ -51,7 +52,7 @@ function World(props:WorldProps){
        if(gone)return;
        try{
          const model=cut&&!room?openStands(data):data;
-         handle.current=attachModel(el,pin.current!,arrow.current!,model,room,latest.current.chosen,choose,software,missed);
+         handle.current=attachModel(el,pin.current!,arrow.current!,pad.current!,model,room,latest.current.chosen,choose,software,missed);
          loading(false);el.focus({preventScroll:true});
        }catch{
          if(!software)setSoftware(true);
@@ -77,7 +78,11 @@ function World(props:WorldProps){
      </div>
      <span className="plan-north" aria-hidden="true">北</span>
    </div>:<canvas key={String(software)} ref={canvas} className="campus-model" role="application" tabIndex={0}
-      aria-label="校园三维模型。拖动转头，WASD 移动，方向键转向，回车选择中心"/>}
+      aria-label="校园三维模型。拖动转头，摇杆或 WASD 移动，方向键转向，回车选择中心"/>}
+   {!flat&&<div className="loc-joystick" ref={pad} role="group" aria-label="拖动摇杆移动，松手停下" hidden={busy}>
+     <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 12 5-5 5 5M45 88l5 5 5-5M12 45l-5 5 5 5M88 45l5 5-5 5"/></svg>
+     <b aria-hidden="true"/>
+   </div>}
    <span ref={pin} className="pin-target" aria-label={chosen?describe(chosen):undefined} hidden><i/></span>
    {!inspect&&<span className="key-aim" aria-hidden="true"/>}
    {busy&&<div className="loc-loading" role="status"><i/>正在载入{room?'室内':'校园'}</div>}
@@ -170,9 +175,8 @@ export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:E
     <div className="loc-panel">
       {fallback?<div className="loc-warning" role="status">模型暂时无法载入，可直接在俯视图选点。</div>:
        <div className="loc-help">
-         {!flat&&!inspect&&!pending&&!manual&&<span>点选细节 · </span>}
-         <span className="loc-keys">{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
-         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'拖动转头 · 双指移动或缩放'}</span>
+         <span className="loc-keys">{!flat&&!inspect&&!pending&&!manual&&'点选细节 · '}{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
+         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'摇杆移动 · 拖动转头 · 双指缩放'}</span>
        </div>}
       {!flat&&!!spaces.length&&!inspect&&!writing&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
         <button type="button" aria-pressed={!room} onClick={()=>space()}>室外</button>

@@ -21,7 +21,9 @@ npm test
 ## 地点与投稿
 
 - [选点](app/locator/)与[校区数据](geometry/)使用同一套世界坐标。选照片后点地图，精确位置可在三维表面再次点选。切换到室内后需要点具体物件或地面。未收录的地方点「手填位置」，空白区域必须补充文字。手填项的平面点是参考位置。
-- 电脑拖动鼠标、按方向键或手机单指拖动时，摄像机原地转头。向右拖向右看，向上拖向上看。「朝北」只改朝向。「回到标记」可重新对准已选位置。W 沿当前视线向前，S 后退，A、D 左右平移，Q、E 调整高度。右键拖动或 Shift 加拖动平移，滚轮缩放，回车在中心落针。手机用双指平移或缩放。选择看台后通道时自动剖开上方楼板，右上角按钮可以恢复全貌。
+- 手机进入三维后，左下角摇杆移动，轻推慢走，松手停下。另一只手可同时拖动转头。两根手指都放在画面上可平移或缩放。停下后轻点画面选位置。俯视图保留单指平移和自由落针。
+- 电脑拖动鼠标、按方向键或手机单指拖动时，摄像机原地转头。向右拖向右看，向上拖向上看。「朝北」只改朝向。「回到标记」可重新对准已选位置。W 沿当前视线向前，S 后退，A、D 左右平移，Q、E 调整高度。右键拖动或 Shift 加拖动平移，滚轮缩放，回车在中心落针。选择看台后通道时自动剖开上方楼板，右上角按钮可以恢复全貌。
+- [摇杆输入](app/locator/joystick.ts)沿用 [HZ2-Binjiang 的步行摇杆](https://github.com/Loughshinny102/HZ2-Binjiang/blob/98828f1d25f9cb51816330c9222a699a583a938a/src/stroll.js#L175-L191)（HZ2-Binjiang contributors，2026，GPL-3.0-or-later）。保留 4 像素中心死区、圆形限幅与指针捕获，接到选点页的 [WASD 相机](app/locator/camera.ts)。推杆向前可沿视线靠近楼层和立面。摇杆与画布各自跟踪手指，联动期间的触摸不会改动图钉。
 - [表单](app/Intake.tsx)和[校验](lib/form.ts)由在线和离线入口共用。`details.target` 在 v2 包中记录照片中的位置，含 `frame=bj31`、类型、模型 XYZ（米）、部件及可选室内标识。平面点与手填位置的 Z 为 null。`virtualEye` 是点选时的虚拟观察点，便于审核时从同侧复看。原 v1 的 `details.pin` 是旧底图上归一化的拍摄机位，沿用[原图说明](public/map-meta.json)，与新落点独立保存。
 - [公开选点页](offline/start.tsx)不读取投稿文件。用户可复制地点或主动带入公开表单，使用[GitHub 表单字段 id](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema) `place` 预填文字。表单仍支持直接输入，照片在 GitHub 内另行选择。
 - `details.taken` 默认值为 `近期照片`，旧照可用 `旧照片` 表示年份不详，或只填四位年份。导入旧包时保留空值、年份、年月或完整日期。新选图不从 EXIF 填入具体日期。
@@ -62,7 +64,7 @@ python scripts/check-picker-browser.py --browser webkit
 python scripts/check-picker-browser.py --browser chromium
 ```
 
-也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核原地转向、返回标记、边缘图钉和本机预选。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
+也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核摇杆松手停止、原地转向、返回标记、边缘图钉和本机预选。Chromium 和 Edge 还会模拟两只手同时移动与转向，检查误落针和触摸取消。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
 
 ### 投稿和审核
 
