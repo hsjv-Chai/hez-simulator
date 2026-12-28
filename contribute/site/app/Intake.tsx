@@ -2,7 +2,7 @@
 
 import { useEffect,useRef,useState,type ChangeEvent } from 'react';
 import { Camera, ImagePlus, ShieldCheck, Video } from 'lucide-react';
-import { LIMIT, POLICY, RECENT, digest, formatted, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
+import { LIMIT, POLICY, INBOX_POLICY, RECENT, digest, formatted, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
 import { api, Alert, Clipboard, Dialog, Receipt, report, send, Header, Footer } from './Common';
 import { ExtraFields, type SceneFields } from './Geo';
 import { validLocation, type Marked } from '@/lib/location';
@@ -10,7 +10,7 @@ import { preparePhoto,type PreparedPhoto } from './media';
 import MaskEditor from './MaskEditor';
 import VideoFrames from './VideoFrames';
 import PhotoLocations,{type Subject} from './PhotoLocations';
-import {privacyURL} from '@/lib/asset';
+import {onPages, privacyURL} from '@/lib/asset';
 
 const accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 type Pic=PreparedPhoto & Subject & {sha:string};
@@ -105,7 +105,7 @@ export default function Intake() {
    const manifest:PhotoMeta[]=pics.map(x=>({w:x.width,h:x.height,bytes:x.blob.size,sha:x.sha,videoSec:x.videoSec,location:x.location}));
    const first=pics[0]?.location;
    if(!first||missing)throw new Error('请为每张照片标记位置。');
-   const details:Details={...scene,...first,pin:null,credit,permit,attest:true,policy:POLICY};
+   const details:Details={...scene,...first,pin:null,credit,permit,attest:true,policy:onPages?INBOX_POLICY:POLICY};
    return {manifest,details};
  }
  async function sendBatch(){

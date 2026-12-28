@@ -1,5 +1,5 @@
 import {Header} from '../Common';
-import {progressURL,uploadHome} from '@/lib/asset';
+import {onPages,progressURL,uploadHome} from '@/lib/asset';
 import {MODEL,GITHUB_UPLOAD} from '@/lib/intake';
 export const metadata={title:'隐私与授权 · 杭二拾光'};
 
@@ -16,7 +16,7 @@ export default function Privacy(){
   <p>私密投稿凭回执码<a href={progressURL}>查询或撤回</a>。撤回会删除在线副本，无法自动收回已下载的文件和已公开的引用。</p>
   <details><summary>上传与保存细节</summary>
    <p>仅提交你有权分享的照片。选图后可遮挡人脸、姓名和车牌。提交前浏览器会去除 EXIF 和 GPS，将图片转为长边至多 4096 像素的 JPEG。视频只提交选中的静帧和时间点。</p>
-   <p>新投稿默认记为近期照片，旧照可选填年份。选点标记的是照片里的位置，包含校园模型坐标、所选楼层或物件，以及复看用的虚拟视角。照片、逐张标记的地点、拍摄时间、方向、备注和授权仅供项目所有者及其批准的审核员查看。服务使用 ChatGPT Sites 和 Cloudflare 存储，数据可能在境外处理。服务用轮换的网络标识摘要限流，不读取手机定位。</p>
+   <p>新投稿默认记为近期照片，旧照可选填年份。选点标记的是照片里的位置，包含校园模型坐标、所选楼层或物件，以及复看用的虚拟视角。照片、逐张标记的地点、拍摄时间、方向、备注和授权仅供项目所有者及其批准的审核员查看。{onPages?'新投稿保存在 Netlify，旧回执仍由原站 ChatGPT Sites 处理。':'本站使用 ChatGPT Sites 和 Cloudflare 存储。'}数据可能在境外处理。服务用轮换的网络标识摘要限流，不读取手机定位。</p>
    <p>选图、遮挡和标注在当前设备上完成。点击提交后，每张照片和对应位置一起交给私密收件站。已提交的照片保存至撤回或项目清理，未上传完的记录满 24 小时后在下轮收件或审核时清理。</p>
    <p>回执仅存摘要，无法找回原码。持码者可撤回，无法查看照片。移除公开引用可通过<a href={MODEL+'/issues'}>项目问题区</a>提供公开链接。</p>
   </details>

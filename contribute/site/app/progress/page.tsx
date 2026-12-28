@@ -2,7 +2,7 @@
 import {useState,useEffect} from 'react';
 import { Search, Trash2 } from 'lucide-react';
 import {Header, Alert, api, Dialog, localCodes, report, Steps} from '../Common';
-import {type Progress, formatted, tidy} from '@/lib/intake';
+import {type Progress, formatted, tidy, isReceipt} from '@/lib/intake';
 
 export default function Page(){
  const [value,write]=useState('');
@@ -21,7 +21,7 @@ export default function Page(){
    if(busy)return;
    const code=tidy(receipt);
    set(null);deleted(false);show('');write(formatted(code));
-   if(!/^[A-HJ-NP-Z2-9]{24}$/.test(code)){show('请填写完整的 24 位回执码，连字符可以省略。');return}
+   if(!isReceipt(code)){show('请填写完整的 24 位回执码，连字符可以省略。');return}
    lock(true);
    try{set(await api<Progress>('status',{receipt:code}))}
    catch(e){show(report(e))}finally{lock(false)}

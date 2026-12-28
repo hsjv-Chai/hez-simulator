@@ -21,6 +21,8 @@
 - 「查看 / 遮挡」可盖住个人信息。旧照可以在「补充信息」中选择年份或「旧照片，年份不详」。
 - 「更多」里有拍照、视频选帧和 GitHub 公开投稿。仅 GitHub 公开投稿需要登录 GitHub，附件上传后即公开。
 
+新投稿由 Netlify 私密保存。新旧回执都能在「查进度」里使用，旧回执由原站处理。
+
 感谢你的照片！让我们一起构建记忆中的二中吧！
 
-[隐私与授权](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?privacy=1) · [审核入口](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/review) · [下载二维码](qr.png) · [矢量二维码](qr.svg) · [站点源码与测试](site/)
+[隐私与授权](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?privacy=1) · [审核入口](https://hz2-binjiang-inbox.netlify.app/review/) · [下载二维码](qr.png) · [矢量二维码](qr.svg) · [站点源码与测试](site/)

@@ -27,15 +27,16 @@ const photo=z.object({
   sha:z.string().regex(/^[a-f0-9]{64}$/),videoSec:z.number().finite().min(0).max(86400).optional(),
   location:location.optional()
 }).strict();
-const form=z.object({
+const form=(policy:string)=>z.object({
   place,
   other:clean(50),target:target.optional(),pin:z.object({x:coord,y:coord}).strict().nullable(),
   direction:z.enum(DIRECTIONS),taken:z.string().max(10).refine(validTaken),note:clean(480),
-  credit:clean(22),permit:z.enum(['model','publish']),attest:z.literal(true),policy:z.literal(POLICY)
+  credit:clean(22),permit:z.enum(['model','publish']),attest:z.literal(true),policy:z.literal(policy)
 }).strict().refine(validLocation);
-export const submission=z.object({details:form,manifest:z.array(photo).min(1).max(LIMIT)}).strict()
+export const submissionFor=(policy:string)=>z.object({details:form(policy),manifest:z.array(photo).min(1).max(LIMIT)}).strict()
  .refine(({manifest})=>manifest.every(p=>!!p.location)||manifest.every(p=>!p.location))
  .transform(({details,manifest})=>{
    const first=manifest[0].location;
    return {details:first?{...details,...first,pin:null}:details,manifest};
  });
+export const submission=submissionFor(POLICY);

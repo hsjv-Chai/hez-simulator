@@ -3,24 +3,42 @@
 import { useEffect,useRef,useState,type ReactNode } from 'react';
 import { ClipboardCheck, ClipboardCopy, Ellipsis, Info, QrCode, X, ShieldCheck } from 'lucide-react';
 import { asset,onPages,privacyURL,progressURL,uploadHome } from '../lib/asset';
-import { GITHUB_UPLOAD, SITE, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
+import { GITHUB_UPLOAD, SITE, INBOX, PART_BYTES, isReceipt, isNewReceipt, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
 
 export const report=(e:unknown)=>e instanceof Error?e.message:'暂时无法继续，请稍后重试。';
-const service=onPages?SITE:'';
+const service=onPages?INBOX:'';
 const retry='暂时连不上收件站，请保留本页，稍后重试。';
 export async function api<T>(action:string,data?:unknown,signal?:AbortSignal):Promise<T> {
-  const r=await fetch(service+'/api/'+action,{
+  let host=service;
+  if(onPages&&(action==='status'||action==='withdraw'||action==='finish')){
+    const code=(data as {receipt?:string})?.receipt;
+    if(!code||!isReceipt(code))throw new Error('请检查回执码。');
+    if(!isNewReceipt(code)){
+      if(action==='finish')throw new Error('收件站返回的回执码有误。');
+      host=SITE;
+    }
+  }
+  const r=await fetch(host+'/api/'+action,{
     method:data===undefined?'GET':'POST',cache:'no-store',
     credentials:onPages?'omit':'same-origin',redirect:'error',referrerPolicy:'no-referrer',
     headers:{'Content-Type':'application/json','X-Campus-Client':'web'},
     body:data===undefined?undefined:JSON.stringify(data),signal
-  }).catch(()=>{throw new Error(retry)});
+  }).catch(()=>{throw new Error(onPages&&host===SITE?'暂时连不上旧收件站，请保留原回执码，稍后重试。':retry)});
   let answer;
   try{answer=await r.json()}catch{throw new Error('没有收到服务器回执。请检查网络后重试。')}
   if(!r.ok)throw new Error((answer as {error?:string})?.error||'服务暂时不可用。');
+  if(onPages&&action==='start'&&!isNewReceipt(answer?.receipt))throw new Error('收件站返回的回执码有误。');
   return answer as T;
 }
-export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,progress:(f:number)=>void) {
+export async function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,progress:(f:number)=>void) {
+  if(onPages&&!isNewReceipt(receipt))throw new Error('请检查回执码。');
+  const size=onPages?PART_BYTES:photo.size;
+  for(let offset=0,part=0;offset<photo.size;offset+=size,part++){
+    const bit=photo.size>size?photo.slice(offset,offset+size,'image/jpeg'):photo;
+    await sendPart(bit,index,receipt,signal,f=>progress((offset+bit.size*f)/photo.size),photo.size>size?part:undefined);
+  }
+}
+function sendPart(photo:Blob,index:number,receipt:string,signal:AbortSignal,progress:(f:number)=>void,part?:number) {
   return new Promise<void>((resolve,reject)=>{
     const x=new XMLHttpRequest();
     const err=(s:string)=>reject(new Error(s));
@@ -29,6 +47,7 @@ export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,p
     x.setRequestHeader('X-Campus-Client','web');
     x.setRequestHeader('X-Campus-Receipt',receipt);
     x.setRequestHeader('X-Campus-Index',String(index));
+    if(part!==undefined)x.setRequestHeader('X-Campus-Part',String(part));
     x.timeout=150000;
     x.upload.onprogress=e=>{if(e.lengthComputable)progress(e.loaded/e.total)};
     x.onerror=()=>err('网络中断，请恢复连接后继续。');
@@ -37,7 +56,7 @@ export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,p
     x.onload=()=>{
       let r;
       try{r=JSON.parse(x.responseText)}catch{ /* network error page */ }
-      if(x.status>=200&&x.status<300&&r?.received===index)resolve();
+      if(x.status>=200&&x.status<300&&r?.received===index&&(part===undefined||r.part===part))resolve();
       else err(r?.error||'照片没有传完，请重试。');
     };
     const stop=()=>x.abort();
@@ -141,7 +160,7 @@ export function Receipt({receipt,entry}:{receipt:string;entry:Progress}) {
 export function localCodes():string[] {
  try{
   const list=JSON.parse(localStorage.getItem('hz.receipts')||'[]');
-  if(Array.isArray(list))return list.filter(s=>typeof s==='string'&&/^[A-HJ-NP-Z2-9]{24}$/.test(s)).slice(0,40);
+  if(Array.isArray(list))return list.filter(s=>typeof s==='string'&&isReceipt(s)).slice(0,40);
  }catch{ /* no storage */ }
  return [];
 }

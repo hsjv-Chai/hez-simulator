@@ -24,6 +24,7 @@
     ]
   },
   "include": [
+    "inbox",
     "pages",
     "scripts/location.test.ts",
     "lib",

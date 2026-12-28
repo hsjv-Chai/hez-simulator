@@ -3,7 +3,7 @@
 import {useEffect,useState} from 'react';
 import {Camera,Check,Download,FileDown,Inbox,LockKeyhole,MapPin,RefreshCw,Users} from 'lucide-react';
 import {api,Alert,Clipboard,Dialog,report} from '../Common';
-import {bytes,formatted,readable,seconds,stages,STEPS,digest,type Stage,type Batch,type Team,type Reviewer} from '@/lib/intake';
+import {GATE,SITE,bytes,formatted,readable,seconds,stages,STEPS,digest,type Stage,type Batch,type Team,type Reviewer} from '@/lib/intake';
 import {CampusMap} from '../Geo';
 import {describe,positionRecord} from '@/lib/location';
 import {LocationEditor} from '../locator/Picker';
@@ -48,16 +48,34 @@ async function downloadBatch(entry:Batch){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 }
 
+function Exit({url,reload}:{url:string;reload:()=>void}){
+ const [error,set]=useState('');
+ if(url)return <a href={url} target="_top" className="text">退出</a>;
+ return <><button type="button" className="text" onClick={()=>api('logout',{}).then(reload).catch(e=>set(report(e)))}>退出</button><Alert text={error}/></>;
+}
 function Gate({info,login,logout,reload}:{info:Reviewer;login:string;logout:string;reload:()=>void}){
  const [problem,show]=useState('');
  const [wait,pending]=useState(false);
+ const [code,type]=useState('');
  async function apply(){
    pending(true);
    try{await api('join',{});reload()}catch(e){show(report(e))}finally{pending(false)}
  }
  return <main className="sheet narrow">
   <LockKeyhole className="feature"/><h1>投稿收件箱</h1>
-  {info.role==='signedout'?<>
+  {!login&&info.role==='signedout'?<>
+   <form onSubmit={async e=>{
+     e.preventDefault();if(wait)return;
+     pending(true);show('');
+     try{await api('login',{code});type('');reload()}catch(err){show(report(err))}finally{pending(false)}
+   }}>
+    <label>管理员登录码<input type="password" value={code} onChange={e=>type(e.target.value)}
+      placeholder="输入一次性登录码" required maxLength={50} autoComplete="one-time-code" spellCheck={false}/></label>
+    <button type="submit" className="button primary wide" disabled={wait||!code.trim()}>进入收件箱</button>
+   </form>
+   <button className="text" type="button" disabled={wait} onClick={apply}>协作者申请审核权限</button>
+   <Alert text={problem}/>
+  </>:info.role==='signedout'?<>
    <p>审核员请用 ChatGPT 登录。</p>
    <a href={login} target="_top" className="button primary wide">使用 ChatGPT 登录</a>
   </>:<>
@@ -66,10 +84,11 @@ function Gate({info,login,logout,reload}:{info:Reviewer;login:string;logout:stri
    <div className="flex">
     <button type="button" className="button primary" onClick={apply} disabled={wait}>{info.code?'检查或更新协作码':'生成协作码'}</button>
     <button type="button" className="button outline" onClick={reload}>刷新权限</button>
-    <a className="text" href={logout} target="_top">退出</a>
+    <Exit url={logout} reload={reload}/>
    </div><Alert text={problem}/>
   </>}
-  <p className="small"><a href="/">去投稿</a>　<a href="/progress">查进度</a></p>
+  <p className="small"><a href={login?'/':GATE}>去投稿</a>　<a href={login?'/progress':GATE+'?progress=1'}>查进度</a>
+   {!login&&<>　<a href={SITE+'/review'} rel="noreferrer">旧收件箱</a></>}</p>
  </main>
 }
 
@@ -91,7 +110,7 @@ function Members({close}:{close:()=>void}){
   finally{wait(false)}
  }
  return <Dialog title="管理审核员" onClose={close}><div className="guide roster">
-  <p>请让协作者在本页用自己的账号登录并生成协作码，私下交给你。请先核实对方身份。授权后，对方能查看、下载所有投稿并更新进度，不能增删审核员或删除投稿。</p>
+  <p>请让协作者在自己的浏览器生成协作码，私下交给你。先核实对方身份。授权后，对方能查看、下载所有投稿并更新进度，不能增删审核员或删除投稿。</p>
   <label>审核员代称<input value={name} maxLength={22} placeholder="只供管理时辨认" onChange={e=>rename(e.target.value)}/></label>
   <label>对方的协作码<input value={code} maxLength={26} placeholder="12 位协作码" onChange={e=>input(e.target.value)}/></label>
   <label className="consent"><input type="checkbox" checked={confirm} onChange={e=>grant(e.target.checked)}/>已核实身份，同意此人查看当前及后续投稿</label>
@@ -106,6 +125,8 @@ function Members({close}:{close:()=>void}){
 function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;change:(r:Batch)=>void;onDelete:()=>void}){
  const [active,preview]=useState(-1);
  const [progress,step]=useState<Stage>(r.stage);
+ // Refresh the select without remounting the private, no-store photo grid.
+ useEffect(()=>step(r.stage),[r.stage,r.updated]);
  const [working,wait]=useState(false);
  const [problem,show]=useState(''),[confirm,confirmDrop]=useState(false);
  const [map,reveal]=useState(false);
@@ -162,7 +183,7 @@ function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;chang
   </div></Dialog>}
  </article>
 }
-type PageData={items:Batch[];next:number|null};
+type PageData={items:Batch[];next:number|string|null};
 export default function Review({login,logout}:{login:string;logout:string}){
  const [info,who]=useState<Reviewer|null>(null);
  const [team,manage]=useState(false);
@@ -170,7 +191,7 @@ export default function Review({login,logout}:{login:string;logout:string}){
  const [problem,show]=useState(''),[waiting,wait]=useState(false);
  const [filter,choose]=useState<Stage|''>('');
  const canReview=info?.role==='owner'||info?.role==='reviewer';
- async function load(stage:Stage|''='',before?:number){
+ async function load(stage:Stage|''='',before?:number|string){
    wait(true);show('');
    try{
     const next=await api<PageData>('list',{stage:stage||undefined,before});
@@ -198,8 +219,9 @@ export default function Review({login,logout}:{login:string;logout:string}){
    <div className="sectionTitle">
      <h1>收件审核</h1>
      <div className="flex">
+       {!login&&<a className="text" href={SITE+'/review'} rel="noreferrer">旧收件箱</a>}
        {info.role==='owner'&&<button type="button" className="text" onClick={()=>manage(true)}><Users/>管理审核员</button>}
-       <a href={logout} target="_top" className="text">退出</a>
+       <Exit url={logout} reload={reload}/>
      </div>
    </div>
    <p className="muted">这里的图片默认不公开。更新进度只改变回执，不会发布图片。可公开引用的照片仍须先人工检查。</p>
@@ -210,7 +232,7 @@ export default function Review({login,logout}:{login:string;logout:string}){
     <button type="button" className="button outline" onClick={()=>load(filter)} disabled={waiting}><RefreshCw/>刷新</button>
    </div>
    <Alert text={problem}/>
-   {data.items.map(r=><Record key={r.id+'-'+r.updated} entry={r} owner={info.role==='owner'}
+   {data.items.map(r=><Record key={r.id} entry={r} owner={info.role==='owner'}
     change={n=>set(o=>({...o,items:o.items.flatMap(p=>p.id!==r.id?[p]:!filter||n.stage===filter?[n]:[])}))}
     onDelete={()=>set(o=>({...o,items:o.items.filter(p=>p.id!==r.id)}))}/>)}
    {waiting?<p role="status">正在读取…</p>:data.next!==null?<button type="button" className="button outline" onClick={()=>load(filter,data.next!)}>加载更早投稿</button>:

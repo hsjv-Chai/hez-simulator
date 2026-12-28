@@ -12,9 +12,10 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 FORM = (ROOT / "dist/index.html").read_bytes()
 CONFIG = (ROOT / "lib/intake.ts").read_text(encoding="utf-8")
-API = re.search(r"export const SITE = '(https://[^']+)'", CONFIG)[1] + "/api/"
+API = re.search(r"export const INBOX = '(https://[^']+)'", CONFIG)[1] + "/api/"
+OLD = re.search(r"export const SITE = '(https://[^']+)'", CONFIG)[1] + "/api/"
 ORIGIN = "https://campus-qa.test"
-CODE = "TEST" * 6
+CODE = "1EST" + "TEST" * 5
 PROGRESS = dict(id="TEST" * 3, count=9, stage="pending", created=1770000000000,
                 updated=1770000000000, timeline=[])
 
@@ -33,13 +34,22 @@ def run(browser):
                               service_workers="block")
     errors, requests, starts, slots, documents = [], [], [], [], []
     cors = {"Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Methods": "POST",
-            "Access-Control-Allow-Headers": "Content-Type, X-Campus-Client, X-Campus-Receipt, X-Campus-Index"}
+            "Access-Control-Allow-Headers": "Content-Type, X-Campus-Client, X-Campus-Receipt, X-Campus-Index, X-Campus-Part"}
 
     def respond(route):
         req = route.request
         if req.url in (ORIGIN + "/", ORIGIN + "/?progress=1"):
             documents.append(req.url)
             return route.fulfill(body=FORM, content_type="text/html; charset=utf-8")
+        if req.url.startswith(OLD):
+            if req.method == "OPTIONS":
+                return route.fulfill(status=204, headers=cors)
+            where = req.url[len(OLD):]
+            if where not in ("status", "withdraw") or req.post_data_json != {"receipt": "TEST" * 6}:
+                errors.append(("new data sent to former host", where))
+                return route.abort()
+            requests.append("old/" + where)
+            return route.fulfill(json=dict(removed=True) if where == "withdraw" else PROGRESS, headers=cors)
         if not req.url.startswith(API):
             errors.append(("unexpected request", urlsplit(req.url).path))
             return route.abort()
@@ -157,9 +167,15 @@ def run(browser):
     tap("确认撤回")
     expect(page.locator("body")).to_contain_text("已撤回")
     assert requests[-2:] == ["status", "withdraw"]
+    page.locator("#receipt").fill("test-test-test-test-test-test")
+    tap("查询")
+    tap("撤回这组投稿")
+    tap("确认撤回")
+    expect(page.locator("body")).to_contain_text("已撤回")
+    assert requests[-2:] == ["old/status", "old/withdraw"]
     assert not errors, errors
     ctx.close()
-    print("PASS: photo-first, nine locations, failed start, resume, single receipt, status and withdrawal")
+    print("PASS: photo-first, nine locations, failed start, resume, new/legacy receipt isolation, status and withdrawal")
 
 
 if __name__ == "__main__":

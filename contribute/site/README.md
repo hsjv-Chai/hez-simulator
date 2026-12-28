@@ -1,6 +1,6 @@
 # 杭二拾光 · 投稿站源码
 
-[扫码入口](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)　·　[投稿说明](../)　·　[原站收件](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/)
+[扫码入口](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)　·　[投稿说明](../)　·　[收件审核](https://hz2-binjiang-inbox.netlify.app/review/)
 
 `hez-simulator` 和 `HZ2-Binjiang` 共用一个收件站、一份客户端和同一张二维码。这里只维护源码。日常调整不用另开收件站，**请勿提交照片、压缩包、回执码、账号信息、绑定配置或运行目录**。
 
@@ -13,7 +13,7 @@ npm ci --include=dev --include=optional
 npm test
 ```
 
-1. 检查客户端类型、36 个历史地点标识、56 个选区、7 个室内切片、16 个内嵌文件和内嵌脚本的完整性。本地打开 `dist/index.html` 可测试选图和选点，收件只向正式站点与指定的 Pages 来源开放。
+1. 检查客户端及收件端类型、36 个历史地点标识、56 个选区、7 个室内切片、16 个内嵌文件和内嵌脚本的完整性。本地打开 `dist/index.html` 可测试选图和选点，收件只向正式站点与指定的 Pages 来源开放。
 2. 将这一个文件原样同步到 [HZ2-Binjiang/docs/contribute/index.html](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，核对 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
 3. [Pages 客户端](pages/start.tsx)和原站都直接显示「选择照片」。旧二维码、旧的选点和打包链接仍能打开这个界面。页面不会探测服务或自动跳转。查询和隐私说明分别用 `?progress=1` 和 `?privacy=1`。
 4. 先部署支持逐张位置的收件站，确认 Pages 来源的预检与匿名提交正常，再更新 Pages。Pages 只向指定收件站发送请求。点击提交后建立一个批次，逐张传送处理过的 JPEG，核验完成只签发一份回执。中断后可在当前页续传。
@@ -25,12 +25,20 @@ npm test
 - 电脑拖动鼠标、按方向键或手机单指拖动时，摄像机原地转头。向右拖向右看，向上拖向上看。「朝北」只改朝向。「回到标记」可重新对准已选位置。W 沿当前视线向前，S 后退，A、D 左右平移，Q、E 调整高度。右键拖动或 Shift 加拖动平移，滚轮缩放，回车在中心落针。选择看台后通道时自动剖开上方楼板，右上角按钮可以恢复全貌。
 - [摇杆输入](app/locator/joystick.ts)沿用 [HZ2-Binjiang 的步行摇杆](https://github.com/Loughshinny102/HZ2-Binjiang/blob/98828f1d25f9cb51816330c9222a699a583a938a/src/stroll.js#L175-L191)（HZ2-Binjiang contributors，2026，GPL-3.0-or-later）。保留 4 像素中心死区、圆形限幅与指针捕获，接到选点页的 [WASD 相机](app/locator/camera.ts)。推杆向前可沿视线靠近楼层和立面。摇杆与画布各自跟踪手指，联动期间的触摸不会改动图钉。
 - [照片选择](app/PhotoLocations.tsx)按照片的稳定编号记录选择。可逐张标点、多选共用、全选、沿用上一张，也可单独更改。批量标记后自动切到待标照片。查看与遮挡保留原位置。
-- [表单](app/Intake.tsx)在提交前要求每张照片均有位置。[校验](lib/form.ts)逐项校验 `manifest[i].location`，与该文件的摘要、尺寸保存在一起。仅保留整组位置的旧客户端仍可提交，部分缺失位置会被拒绝。旧记录回退到 `details`。审核页按照片查看和导出，`intake.json` 的 `locations` 逐项列出文件名和位置。
+- [表单](app/Intake.tsx)在提交前要求每张照片均有位置。[校验](lib/form.ts)逐项校验 `manifest[i].location`，与该文件的摘要、尺寸保存在一起。新收件站要求每张都有位置。旧站保留整组位置的兼容逻辑，旧记录回退到 `details`。审核页按照片查看和导出，`intake.json` 的 `locations` 逐项列出文件名和位置。
 - 位置的 `target` 保存 `frame=bj31`、类型、XYZ（米）、部件与可选室内标识。地图和手填点 Z 为空，`virtualEye` 仅表示三维复看的虚拟观察点。旧 `details.pin` 仍按[底图说明](public/map-meta.json)解释。
 - 新照片默认为近期，旧照可只填年份或留为年份不详。自愿公开的另一路径位于「更多」，打开 GitHub 表单时不携带私密照片或位置。
-- [接口](app/api/%5Baction%5D/route.ts)只对指定 Pages 来源放行 `start`、`photo`、`finish`、`status` 和 `withdraw` 的 POST 与对应预检。匿名请求不带账户凭据，审核和取图仍限原站并校验身份。参见[表结构](db/schema.ts)与[迁移](drizzle/)。
+- [收件接口](inbox/handler.ts)只对指定 Pages 来源放行 `start`、`photo`、`finish`、`status` 和 `withdraw` 的 POST 与对应预检。匿名请求不带账户凭据，审核和取图仅限收件站同源，并在服务端校验权限。
 
-## 在独立的测试环境复核收件站
+## Netlify 收件站
+
+[部署与维护说明](inbox/README.md)涵盖预览、发布、登录和协作。新照片保存在私有 Blobs。公开站点仅分发界面和校园模型，不把照片打包进静态网站或 Git。3 MiB 以上的文件会分段传输并在服务端核对整张摘要、尺寸和格式。审核前必须收齐整组照片。用回执可以查进度和删除，不能取图。
+
+新旧回执同为 24 位，首位为数字 1 的新回执只发往 Netlify。旧站的码表没有数字 1，旧回执仅通过原站的查询和撤回接口处理。不要把失败的照片或回执自动重发给另一端。
+
+## 旧站与历史回执
+
+原有 [Sites 接口](app/api/%5Baction%5D/route.ts)、[表结构](db/schema.ts)及[迁移](drizzle/)保留，用来维护已有投稿。以下步骤仅用于本地复核旧站。
 
 仅在需要验证服务端时执行。使用官方 Sites Vinext 空白工程，保留平台的身份网关、`app/chatgpt-auth.ts`、请求适配器和本项目独立配置。此仓库不包含第三方托管模板、生产项目标识、生产存储或密钥。
 
@@ -75,7 +83,7 @@ python scripts/check-delivery-browser.py --browser chromium
 
 - 用测试图验证一组多个位置、遮挡和视频选帧。测试提交前没有发出请求，中断后续传仍只有一份回执，照片摘要与位置逐项对应。
 - 在线提交后，用私密回执查询进度并撤回测试数据。匿名访问不能读照片。仅在隔离的测试库检查审核、下载、核对摘要与删除。
-- 所有者在 [审核页](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/review) 管理审核员。协作者登录后申请 48 小时有效的协作码，私下核实身份再授权。GitHub 协作权限不含照片访问权。
+- 所有者在 [审核页](https://hz2-binjiang-inbox.netlify.app/review/) 管理审核员。协作者生成 48 小时内有效的协作码，私下核实身份再授权。[旧审核页](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/review) 仍单独管理旧投稿。GitHub 协作权限不含照片访问权。
 
 ## 许可与来源
 

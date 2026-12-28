@@ -1,4 +1,9 @@
 export const SITE = 'https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site';
+export const INBOX = 'https://hz2-binjiang-inbox.netlify.app';
+export const PART_BYTES = 3 * 1024 * 1024;
+// Legacy receipts never contained a digit 1. Preserve the 6 × 4 display.
+export const isNewReceipt=(s:string)=>/^1[A-HJ-NP-Z2-9]{23}$/.test(s);
+export const isReceipt=(s:string)=>isNewReceipt(s)||/^[A-HJ-NP-Z2-9]{24}$/.test(s);
 export const GATE = 'https://loughshinny102.github.io/HZ2-Binjiang/contribute/';
 export const SIM = 'https://github.com/hsjv-Chai/hez-simulator';
 export const MODEL = 'https://github.com/Loughshinny102/HZ2-Binjiang';
@@ -6,6 +11,7 @@ export const GITHUB_UPLOAD = MODEL + '/issues/new?template=campus-photo.yml';
 export const LIMIT = 9;
 export const MAX_BYTES = 8 * 1024 * 1024;
 export const POLICY = '2026-12-a';
+export const INBOX_POLICY = '2026-12-b';
 export const STEPS = {
   pending: '已投稿', checking: '待复核', accepted: '已采纳', modeled: '已完成', declined: '未采用'
 } as const;

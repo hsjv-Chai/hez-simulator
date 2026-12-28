@@ -9,10 +9,12 @@
   },
   "scripts": {
     "build": "node scripts/build-pages.mjs",
+    "build:inbox": "node scripts/build-inbox.mjs",
     "check": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run check && npm run build && node scripts/check.mjs"
+    "test": "npm run check && npm run build && node scripts/check.mjs && npm run build:inbox && node scripts/check-inbox.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "11.1.15",
     "fflate": "0.7.4",
     "lucide-react": "1.31.0",
     "react": "19.2.6",

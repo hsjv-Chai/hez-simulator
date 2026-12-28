@@ -6,7 +6,8 @@ import path from 'node:path';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const read=f=>readFile(f,'utf8');
 const source=await read('lib/intake.ts');
-const origin=source.match(/export const SITE = '(https:\/\/[^']+)'/)[1];
+const legacy=source.match(/export const SITE = '(https:\/\/[^']+)'/)[1];
+const origin=source.match(/export const INBOX = '(https:\/\/[^']+)'/)[1];
 const target=['chrome94','firefox100','safari15.4'];
 const bundle=await build({
  entryPoints:['pages/start.tsx'],platform:'browser',bundle:true,minify:true,write:false,format:'iife',
@@ -36,7 +37,7 @@ const app=`<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${cspHash}'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; media-src blob:; connect-src ${origin}/api/start ${origin}/api/photo ${origin}/api/finish ${origin}/api/withdraw ${origin}/api/status; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${cspHash}'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; media-src blob:; connect-src ${origin}/api/start ${origin}/api/photo ${origin}/api/finish ${origin}/api/withdraw ${origin}/api/status ${legacy}/api/withdraw ${legacy}/api/status; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>杭二拾光 · 校园照片投稿</title><link rel="icon" href="${await uri('favicon.svg')}">
 <style>${css}</style></head>
 <body><div id="root"><noscript>请用开启了 JavaScript 的浏览器打开。</noscript></div><script>${js}</script>
