@@ -129,8 +129,8 @@ function gpu(canvas:HTMLCanvasElement,g:WebGLRenderingContext,mesh:Geometry,room
    drop(){
      g.deleteTexture(shadow);g.deleteBuffer(position);g.deleteBuffer(tint);g.deleteProgram(program);
      g.disableVertexAttribArray(0);g.disableVertexAttribArray(1);
-     // A different canvas is used for each layer. Release mobile GPU slots.
-     if(!g.isContextLost())g.getExtension('WEBGL_lose_context')?.loseContext();
+     g.useProgram(null);g.bindBuffer(g.ARRAY_BUFFER,null);
+     g.bindTexture(g.TEXTURE_2D,null);
    }
  };
 }
@@ -202,7 +202,44 @@ function cpu(canvas:HTMLCanvasElement,mesh:Geometry):Painter{
    drop(){canvas.width=1;canvas.height=1}
  };
 }
+// Reuse a single drawing surface across floor switches. WebKit can discard
+// a composited WebGL layer after a dialog relayout even though readPixels
+// still returns the right scene. Copy each completed frame synchronously
+// into the visible bitmap. Its dimensions and its lifetime are independent.
+type Surface={target:HTMLCanvasElement;gl:WebGLRenderingContext};
+let spare:Surface|undefined;
+function acquire():Surface|undefined{
+ const previous=spare;spare=undefined;
+ if(previous&&!previous.gl.isContextLost())return previous;
+ const target=document.createElement('canvas');
+ const gl=target.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'});
+ return gl?{target,gl}:undefined;
+}
 export function renderer(canvas:HTMLCanvasElement,mesh:Geometry,room?:Room,software=false):Painter{
- const gl=software?null:canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'});
- return gl?gpu(canvas,gl,mesh,room):cpu(canvas,mesh);
+ const surface=software?undefined:acquire();
+ if(!surface)return cpu(canvas,mesh);
+ const {target,gl}=surface;
+ const display=canvas.getContext('2d',{alpha:false});
+ if(!display)throw Error('frame buffer');
+ const scene=gpu(target,gl,mesh,room);
+ const lost=(e:Event)=>{
+   e.preventDefault();
+   canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+ };
+ target.addEventListener('webglcontextlost',lost);
+ canvas.dataset.renderer='webgl';
+ return {
+   draw(c,w,h,moving){
+     scene.draw(c,w,h,moving);
+     size(canvas,target.width,target.height,1);
+     display.drawImage(target,0,0);
+   },
+   drop(){
+     target.removeEventListener('webglcontextlost',lost);
+     scene.drop();
+     canvas.width=canvas.height=1;
+     target.width=target.height=1;
+     if(!gl.isContextLost())spare=surface;
+   }
+ };
 }

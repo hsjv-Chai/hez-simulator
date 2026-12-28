@@ -1,0 +1,107 @@
+"""Check visible frames after touch/resize in the stand-alone picker. No use of a live inbox."""
+import argparse
+import io
+import json
+import re
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+COVERAGE = json.loads((ROOT / "lib/coverage.json").read_text(encoding="utf-8"))
+PORTRAIT = dict(width=390, height=844)
+
+
+def visible_frame(page, canvas, case):
+    """Count non-sky pixels in the actual composite, away from the pin and controls."""
+    for _ in range(6):
+        page.evaluate("new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))")
+        box = canvas.bounding_box()
+        cx = int(box["x"] + box["width"] / 2)
+        cy = int(box["y"] + box["height"] / 2)
+        image = Image.open(io.BytesIO(page.screenshot(animations="disabled"))).convert("RGB")
+        colors = image.crop((cx - 114, cy - 44, cx + 114, cy + 44)).getcolors(228 * 88)
+        main_color = max(count for count, _ in colors) / (228 * 88)
+        # An empty canvas can still have an antialiased pin and a valid hit test.
+        if main_color < 0.86:
+            return
+        page.wait_for_timeout(120)
+    raise AssertionError(f"{case}: missing scene ({main_color:.1%} single color)")
+
+
+def run(browser):
+    errors, requests = [], []
+    page = browser.new_page(
+        viewport=PORTRAIT, has_touch=True, is_mobile=True, locale="zh-CN",
+        reduced_motion="reduce", device_scale_factor=1,
+    )
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.route(re.compile("^https?://"), lambda route: (requests.append(route.request.method), route.abort()))
+    page.goto((ROOT / "dist/index.html").as_uri() + "?locate=1")
+    overview = page.locator(".subject-map")
+    overview.locator("img").evaluate("el => el.decode()")
+    canvas = page.locator("canvas.campus-model[data-renderer]")
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def point(x, y):
+        west, south, east, north = COVERAGE["extent"]
+        box = overview.bounding_box()
+        overview.tap(position=dict(x=(x-west) * box["width"] / (east-west),
+                                   y=(north-y) * box["height"] / (north-south)))
+        canvas.wait_for()
+
+    def confirm():
+        button("确认位置").tap()
+        page.locator(".loc-dialog").wait_for(state="detached")
+
+    for room in COVERAGE["rooms"]:
+        title = room["label"]
+        if room["floor"] not in title:
+            title = room["floor"] + " " + title
+        point(*room["center"][:2])
+        button(title).tap()
+        canvas.wait_for()
+        expect(button("确认位置")).to_be_disabled()
+        canvas.tap()
+        expect(button("确认位置")).to_be_enabled()
+        visible_frame(page, canvas, room["id"] + " after tap")
+        if room["id"] == "zhongyun-class2":
+            for size in [dict(width=720, height=360), PORTRAIT]:
+                page.set_viewport_size(size)
+                visible_frame(page, canvas, room["id"] + " resize")
+                expect(button("确认位置")).to_be_enabled()
+        confirm()
+        expect(page.locator(".picked-info")).to_contain_text(title)
+        print(room["id"], "OK")
+
+    point(102.74, 110.36)
+    expect(button("恢复全貌")).to_be_visible()
+    canvas.tap()
+    expect(page.locator(".loc-label")).to_contain_text("看台后南北通道")
+    visible_frame(page, canvas, "passage")
+    confirm()
+    point(-232, 275)
+    page.locator("#other-place").fill("   ")
+    expect(button("确认位置")).to_be_disabled()
+    page.locator("#other-place").fill("西侧新走廊")
+    confirm()
+    expect(page.locator(".picked-info")).to_contain_text("西侧新走廊")
+    if requests or errors:
+        raise AssertionError((requests, errors))
+    print("Passage and manual location OK. No network access.")
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--browser", choices=("chromium", "webkit", "edge"), default="webkit")
+    engine = args.parse_args().browser
+    with sync_playwright() as pw:
+        instance = (pw.chromium.launch(channel="msedge") if engine == "edge"
+                    else getattr(pw, engine).launch())
+        try:
+            run(instance)
+        finally:
+            instance.close()

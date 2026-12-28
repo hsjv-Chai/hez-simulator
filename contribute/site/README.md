@@ -53,6 +53,19 @@ npm run dev -- --hostname 127.0.0.1 --port 5417
 
 ## 复验清单
 
+`npm test` 完成后，可选用 Playwright 和 Pillow 检查手机上的实际画面。测试只打开本地 `dist/index.html?locate=1`，会拦截网络请求，无需照片和账号。先在独立 Python 环境中运行以下命令。
+
+```sh
+python -m pip install playwright Pillow
+python -m playwright install webkit chromium
+python scripts/check-picker-browser.py --browser webkit
+python scripts/check-picker-browser.py --browser chromium
+```
+
+也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
+
+### 投稿和审核
+
 - 用合成图检查多图、遮挡、地图与地点预选、视频选帧、打包后重新导入。逐张核对时间、朝向和授权。导入后须再次确认。
 - 在线提交后，用私密回执查询进度并撤回测试数据。匿名访问不能读照片。仅在隔离的测试库检查审核、下载、核对摘要与删除。
 - 所有者在 [审核页](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/review) 管理审核员。协作者登录后申请 48 小时有效的协作码，私下核实身份再授权。GitHub 协作权限不含照片访问权。
