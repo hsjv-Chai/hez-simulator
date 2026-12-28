@@ -75,6 +75,32 @@ test('the initial transfer stays below 2.4 MB, with an isolated, immutable resou
   console.log('core visitor transfer', total, 'bytes')
 })
 
+test('packed trunk rims coincide through every bend and keep the original lime paint', () => {
+  const trees = JSON.parse(readFileSync(root + 'trees.json'))
+  const plaza = JSON.parse(readFileSync(new URL('../../assets/trees.json', import.meta.url)))
+  const painted = ['wide', 'street', 'garden']
+  for (const kind of [...painted, 'spire', 'willow']) {
+    if (painted.includes(kind)) assert.deepEqual(trees[kind], plaza[kind], kind)
+    const vertices = Buffer.from(trees[kind][0][0], 'base64')
+    const sides = kind === 'street' ? 7 : 10
+    // Each 16-byte vertex starts with XYZ and its normal. Separate color
+    // records are needed at the paint line but the rim must be identical.
+    const vertex = (ring, j) => (ring * sides + j) * 16
+    for (let j = 0; j < sides; j++) {
+      for (let ring = 0; ring < 8; ring += 2) {
+        const a = vertex(ring, j)
+        const b = vertex(ring + 1, j)
+        const delta = (i) => vertices.readInt16LE(b + i) - vertices.readInt16LE(a + i)
+        assert.ok(delta(2) > Math.hypot(delta(0), delta(4)), kind + ' folds back at ' + ring)
+        assert.equal(vertices[a + 9] >= 128, ring < 4 && painted.includes(kind), kind)
+        if (ring === 6) continue
+        const c = vertex(ring + 2, j)
+        assert.deepEqual(vertices.subarray(b, b + 9), vertices.subarray(c, c + 9), kind + ' rim ' + ring)
+      }
+    }
+  }
+})
+
 test('Meshopt streams decode, indices stay in bounds and water heights match the cameras', async () => {
   await MeshoptDecoder.ready
   const water = new Map([

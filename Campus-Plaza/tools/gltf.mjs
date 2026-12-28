@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { MeshoptEncoder as encoder } from 'meshoptimizer'
+import { CubicBezierCurve3, Vector3 } from 'three'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 await encoder.ready
@@ -137,6 +138,64 @@ export function packageGLB(name, parts, raw, dest, metadata = {}, { splitAttribu
   return file.length
 }
 
+// grove.py emits the trunk as four open tubes, each perpendicular to
+// its own axis. At a bend their ends share a centre but not a rim. Loft
+// through five horizontal rings instead, keeping both copies of each rim
+// so the lime paint can end exactly where the bark starts.
+function joinTrunk(p, normals, colors, indices) {
+  const sides = indices[2] - indices[1]
+  if (sides !== 7 && sides !== 10) throw Error('Unexpected trunk cross section')
+  const sections = []
+  for (let i = 0; i < 4; i++) {
+    const base = 2 * sides * i
+    if (indices[base * 3] !== base || indices[base * 3 + 5] !== base + sides)
+      throw Error('Unexpected trunk tube layout')
+    for (const offset of [base, base + sides]) {
+      const center = new Vector3()
+      for (let j = 0; j < sides; j++) center.add(new Vector3().fromArray(p, (offset + j) * 3))
+      center.divideScalar(sides)
+      const radius = new Vector3().fromArray(p, offset * 3).distanceTo(center)
+      if (i && offset === base) {
+        if (center.distanceTo(sections.at(-1).center) > 0.001) throw Error('Disconnected trunk axes')
+      } else sections.push({ center, radius })
+    }
+  }
+
+  // On the wide tree the elbow rises only 15 mm while moving 118 mm
+  // sideways. Distribute the taper along the trunk and use the two
+  // interior offsets as curve controls. Keep the root flare, paint
+  // height and fork in place without adding vertices.
+  const [, foot, lower, elbow, top] = sections
+  const taper = (lower.radius - elbow.radius) / (lower.radius - top.radius)
+  if (!(taper > 0 && taper < 1)) throw Error('Unexpected trunk taper')
+  elbow.center.y = Math.max(elbow.center.y, lower.center.y + taper * (top.center.y - lower.center.y))
+  const axis = new CubicBezierCurve3(foot.center, lower.center, elbow.center, top.center)
+  for (const ring of [lower, elbow]) {
+    const height = ring.center.y
+    ring.center = axis.getPoint((height - foot.center.y) / (top.center.y - foot.center.y)).setY(height)
+  }
+
+  for (let j = 0; j < sides; j++) {
+    const angle = (2 * Math.PI * j) / sides
+    const radial = new Vector3(Math.cos(angle), 0, -Math.sin(angle))
+    const row = sections.map(({ center, radius }) => center.clone().addScaledVector(radial, radius))
+    for (let i = 0; i < row.length; i++) {
+      const tangent = row[Math.min(i + 1, 4)].clone().sub(row[Math.max(i - 1, 0)])
+      const normal = radial.clone().setY(-radial.dot(tangent) / tangent.y).normalize()
+      const a = (2 * i - 1) * sides + j
+      const b = a + sides
+      for (const vertex of [a, b]) {
+        if (vertex < 0 || vertex >= 8 * sides) continue
+        row[i].toArray(p, vertex * 3)
+        normal.toArray(normals, vertex * 3)
+      }
+      // In grove.py both bark tints are dark and the lime paint is light.
+      if (i > 0 && i < 4 && (colors[a * 4] >= 128) === (colors[b * 4] >= 128))
+        colors.copyWithin(b * 4, a * 4, a * 4 + 4)
+    }
+  }
+}
+
 export function treeTemplates(instances, dest) {
   const source = readFileSync(root + '../Campus-LeafCards/demo/trees.glb')
   const offset = source.readUInt32LE(12)
@@ -162,6 +221,7 @@ export function treeTemplates(instances, dest) {
       const c = read(part.attributes.COLOR_0)
       const t = part.attributes.TEXCOORD_0 !== undefined && read(part.attributes.TEXCOORD_0)
       const index = read(part.indices)
+      if (!t) joinTrunk(p, n, c, index)
       const vertices = Buffer.alloc((16 * p.length) / 3)
       for (let i = 0; i < p.length / 3; i++) {
         for (let j = 0; j < 3; j++) {
