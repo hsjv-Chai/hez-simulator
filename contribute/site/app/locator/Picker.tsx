@@ -4,7 +4,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronRight,Expand,LocateFixed,MapPin,Minus,Plus,RotateCcw,X} from 'lucide-react';
 import {asset} from '@/lib/asset';
 import {Dialog} from '../Common';
-import {coverage,describe,displayRoom,inRoom,label,planMark,planXY,positionRecord,roomById,validLocation,worldXY,writtenMark,
+import {coverage,describe,detailLimit,displayRoom,editMark,inRoom,label,planMark,planXY,positionRecord,roomById,validLocation,worldXY,writtenMark,
   type Marked,type Placement,type Room} from '@/lib/location';
 import {loadGeometry,openStands} from './mesh';
 import {attachModel,attachPlan,pinTurn,type Handle} from './stage';
@@ -106,15 +106,14 @@ type EditorProps={seed?:Marked;startFlat?:boolean;inspect?:boolean;photos?:Refer
 export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,close}:EditorProps){
  const [reference,viewPhoto]=useState<number|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
- const input=useRef<HTMLInputElement>(null);
- const [mark,set]=useState<Marked|undefined>(seed);
+ const [initial]=useState(()=>seed&&!inspect?editMark(seed):{point:seed,detail:''});
+ const [mark,set]=useState<Marked|undefined>(initial.point);
  const [flat,setFlat]=useState(startFlat||!seed||(inspect&&seed.target.kind==='manual'));
  const firstTap=useRef(!inspect&&(startFlat||!seed));
  const [roomId,level]=useState(seed?.target.area);
  const [cut,slice]=useState(cutPlace(seed));
  const [fallback,error]=useState(false);
- const [writing,write]=useState(false);
- const [text,note]=useState(seed?.other||'');
+ const [text,note]=useState(initial.detail);
  const room=roomById(roomId);
  const file=room?.file||coverage.exterior;
  const [readyFile,ready]=useState('');
@@ -128,9 +127,8 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
  },[waiting,file]);
  const place=mark?.place;
  const spaces=coverage.rooms.filter(r=>r.place===place);
- const manual=writing||(!room&&mark?.target.kind==='manual');
- const pending=!!room&&room.id!==mark?.target.area&&!flat&&!manual;
- const candidate=mark&&manual?writtenMark(mark,text.trim()):mark;
+ const pending=!!room&&room.id!==mark?.target.area&&!flat;
+ const candidate=mark&&!inspect?writtenMark(mark,text):mark;
  const canSave=!!candidate&&validLocation(candidate)&&!pending;
  const stand=!room&&(cut||place==='stand'||place==='canopy');
  const active=flat?mark:room&&room.id!==mark?.target.area?undefined:mark;
@@ -140,10 +138,8 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
  },[]);
  function select(p:Marked){
    if(inspect)return;
-   // A fresh surface tap always takes precedence over a provisional note.
-   // Retain the text in this dialog in case the contributor switches back.
-   if(p.place!==place)note('');
-   write(false);
+   // Keep the note when refining a point in the same place or room.
+   if(p.place!==place||p.target.area!==mark?.target.area)note('');
    if(flat||waiting){
      if(waiting)setFlat(true);
      level(undefined);slice(cutPlace(p));
@@ -154,25 +150,24 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
    set(p);
  }
  function space(r?:Room){
-   write(false);level(r?.id);setFlat(false);error(false);
+   if(r?.id!==roomId)note('');
+   level(r?.id);setFlat(false);error(false);
    if(!r&&mark?.target.area&&!inspect){
      const {x,y}=mark.target;
      const base=planMark(x,y);
      set({...base,place:mark.place,target:{...base.target,kind:'map'}});
    }
  }
- function toManual(){
-   if(!mark)return;
-   if(waiting)setFlat(true);
-   if(room&&pending)note(displayRoom(room));
-   write(true);
-   requestAnimationFrame(()=>input.current?.focus());
+ function roomOnPlan(){
+   if(!mark||!room||inspect)return;
+   const {x,y}=mark.target;
+   set({...planMark(x,y),place:room.place});
+   note(displayRoom(room));
+   setFlat(true);
  }
  function failed(){
-   // Keep a deliberately chosen floor as an editable description if its mesh fails.
-   if(room&&pending&&!inspect){
-     write(true);note(displayRoom(room));
-   }
+   // Keep the selected room name editable if its mesh fails.
+   if(pending)roomOnPlan();
    error(true);setFlat(true);
  }
  const kind=room?displayRoom(room):'室外';
@@ -196,27 +191,26 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
       {stand&&!flat&&!waiting&&<button type="button" className="roof-control" aria-pressed={cut} onClick={()=>slice(!cut)}>{cut?'恢复全貌':'剖开看台'}</button>}
     </div>
     <div className="loc-panel">
-      {fallback?<div className="loc-warning" role="status">{room&&manual?'室内模型暂时无法载入，可补充位置后确认。':'模型暂时无法载入，可直接在俯视图选点。'}</div>:
+      {fallback?<div className="loc-warning" role="status">{room?'室内模型暂时无法载入，可直接确认地图位置。':'模型暂时无法载入，可直接在俯视图选点。'}</div>:
        <div className="loc-help">
-         <span className="loc-keys">{!flat&&!waiting&&!inspect&&!pending&&!manual&&'点选细节 · '}{flat||waiting?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
+         <span className="loc-keys">{!flat&&!waiting&&!inspect&&!pending&&'点选细节 · '}{flat||waiting?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
          <span className="loc-touch">{flat||waiting?'双指缩放 · 拖动平移':'摇杆移动 · 拖动转头 · 双指缩放'}</span>
        </div>}
-      {!flat&&!!spaces.length&&!inspect&&!writing&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
+      {!flat&&!!spaces.length&&!inspect&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
         <button type="button" aria-pressed={!room} onClick={()=>space()}>室外</button>
         {spaces.map(r=><button key={r.id} type="button" aria-pressed={room?.id===r.id} onClick={()=>space(r)}>{displayRoom(r)}</button>)}
       </div>}
       <div className="loc-label">
-        <span><MapPin/>{pending?label(place!)+' · '+kind:!candidate?'点一下照片里的位置':manual&&!inspect?
-         (candidate.place==='other'?'补充位置':label(candidate.place)+' · 补充位置'):describe(candidate)}</span>
-        {!inspect&&mark&&(!manual?<button type="button" className="text" onClick={toManual}>手填位置</button>:
-         mark.target.kind!=='manual'&&<button type="button" className="text" onClick={()=>write(false)}>取消手填</button>)}
+        <span><MapPin/>{pending?label(place!)+' · '+kind:mark?describe(mark):'点一下照片里的位置'}</span>
+        {!inspect&&pending&&<button type="button" className="text" onClick={roomOnPlan}>改用地图点</button>}
       </div>
-      {pending&&!waiting&&<p className="loc-instruction">{across?'已切到这个空间，请点选照片里的位置。':'点一下室内的具体位置。'}</p>}
+      {pending&&!waiting&&<p className="loc-instruction">{across?'已切到这个空间，请点选照片里的位置。':'点选室内的物件或地面。'}</p>}
       {inspect&&candidate?<p className="loc-readout">{positionRecord(candidate).split('　').slice(1).join('　')}</p>:null}
-      {!inspect&&manual&&<div className="loc-writing">
-        <label htmlFor="other-place">请补充具体位置，谢谢你帮我们补全地图。</label>
-        <input id="other-place" type="text" maxLength={50} ref={input} autoComplete="off" value={text}
-          placeholder="如 仲云楼三楼东侧走廊" onChange={e=>note(e.target.value)}
+      {!inspect&&mark&&!pending&&<div className="loc-writing">
+        <label htmlFor="other-place" id="place-hint">室内或未建模处，建议补充门牌号等，便于准确建模。</label>
+        <input id="other-place" type="text" maxLength={detailLimit(mark)} autoComplete="off" value={text}
+          aria-label="具体位置（选填）" aria-describedby="place-hint" placeholder="具体位置（选填）"
+          onFocus={()=>{if(waiting)setFlat(true)}} onChange={e=>note(e.target.value)}
           onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&canSave&&candidate){e.preventDefault();save?.(candidate)}}}/>
       </div>}
       {inspect?<button type="button" className="button outline wide" onClick={close}>关闭</button>:

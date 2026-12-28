@@ -75,8 +75,9 @@ export const inRoom=(r:Room,x:number,y:number)=>r.footprints.some(p=>inside(x,y,
 export function planMark(x:number,y:number):Marked{
   x=round(x);y=round(y);
   const zone=zoneAt(x,y);
-  return {place:zone?.place||'other',other:'',
-    target:{frame:'bj31',kind:zone?'map':'manual',x,y,z:null,part:zone?.label||''}};
+  // Every point on the plan is a location, even outside named polygons.
+  return {place:zone?.place||'grounds',other:'',
+    target:{frame:'bj31',kind:'map',x,y,z:null,part:zone?.label||''}};
 }
 export type Hit={x:number;y:number;z:number;part:string;place:string};
 export function surfaceMark(hit:Hit,room?:Room,eye?:Vec):Marked {
@@ -89,9 +90,36 @@ export function surfaceMark(hit:Hit,room?:Room,eye?:Vec):Marked {
     part:hit.part||zone?.label||'',...(room?{area:room.id}:{}),
     ...(eye?{virtualEye:eye.map(round) as Vec}:{})}};
 }
+// The published inbox accepts a separate "other" only on flat manual points.
+// A surface description can include the contributor's detail alongside the part
+// name. Keep the original 3D hit, room, and view intact for review and export.
+const detailSeparator=' · ';
+export function editMark(saved:Marked):{point:Marked;detail:string}{
+  const t=saved.target;
+  if(t.kind==='manual'){
+    const point=planMark(t.x,t.y);
+    if(saved.place!=='other')point.place=saved.place;
+    return {point,detail:saved.other};
+  }
+  const split=t.part.indexOf(detailSeparator);
+  if(split<0)return {point:saved,detail:''};
+  return {point:{...saved,target:{...t,part:t.part.slice(0,split)}},
+    detail:t.part.slice(split+detailSeparator.length)};
+}
 export function writtenMark(mark:Marked,text:string):Marked{
-  const {x,y}=mark.target;
-  return {place:mark.place,other:text,target:{frame:'bj31',kind:'manual',x,y,z:null,part:''}};
+  const {point}=editMark(mark);
+  const detail=text.trim();
+  if(!detail)return point;
+  const {x,y,part,kind}=point.target;
+  if(kind==='room'||kind==='model'||part){
+    return {...point,target:{...point.target,part:part+detailSeparator+detail}};
+  }
+  return {place:point.place==='grounds'?'other':point.place,other:detail,
+    target:{frame:'bj31',kind:'manual',x,y,z:null,part:''}};
+}
+export function detailLimit(mark:Marked){
+  const {part,kind}=mark.target;
+  return kind==='map'&&!part?50:Math.min(50,60-part.length-detailSeparator.length);
 }
 export function validLocation(p:Placement){
   if(!p.place)return false;

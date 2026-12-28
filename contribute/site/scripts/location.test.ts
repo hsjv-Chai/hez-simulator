@@ -1,5 +1,5 @@
 import {strict as ok} from 'node:assert'
-import {planMark,worldXY,planXY,surfaceMark,validLocation,writtenMark,describe,coverage} from '../lib/location';
+import {planMark,worldXY,planXY,surfaceMark,validLocation,editMark,writtenMark,detailLimit,describe,coverage} from '../lib/location';
 import {approach,camera,home,lookAt,lookDrag,pan,project,ray,turn,walk,zoom} from '../app/locator/camera';
 import {stickAxes} from '../app/locator/joystick';
 import {submission} from '../lib/form';
@@ -23,11 +23,22 @@ for(const x of [101.1,101.3,102.74,103.22,104.4]){
 ok.notEqual(entries[2].target.x,entries[3].target.x)
 ok.equal(test(entries[2]),true)
 const blank=planMark(-235,268)
-ok.equal(test(blank),false);ok.equal(test(writtenMark(blank,'   ')),false)
+ok.equal(test(blank),true)
+ok.equal(blank.place,'grounds');ok.equal(blank.target.kind,'map')
+ok.deepEqual(writtenMark(blank,'   '),blank)
+ok.deepEqual(writtenMark(writtenMark(blank,'二楼连廊'),''),blank)
+for(let i=0;i<=54;i++)for(let j=0;j<=30;j++){
+ const q=planMark(-249+i*10,-19+j*10)
+ ok(test(q));ok.deepEqual(writtenMark(q,' '),q)
+ const named=writtenMark(q,'东侧 · 203')
+ ok(test(named));ok.equal(editMark(named).detail,'东侧 · 203')
+ ok.deepEqual(editMark(named).point,q)
+}
+ok(!test({place:'other',other:''}))
 ok.equal(test(writtenMark(blank,'校门附近新建连廊')),true)
 // Legacy submissions used a single mark. New clients bind each mark to its own file.
 const details={...entries[2],pin:null,credit:'',permit:'model',attest:true,policy:POLICY,direction:'不确定',taken:'近期照片',note:''};
-const assignments=[entries[1],entries[2],entries[1],writtenMark(blank,'校门附近新建连廊')];
+const assignments=[blank,entries[2],entries[1],writtenMark(blank,'校门附近新建连廊')];
 const manifest=Array.from({length:9},(_,i)=>({sha:String(i).repeat(64),w:640,h:480,bytes:2048,location:assignments[i%4]}));
 const checkBatch=(m:unknown)=>submission.safeParse({details,manifest:m});
 const result=checkBatch(manifest);
@@ -36,7 +47,7 @@ ok.deepEqual(result.data.manifest,manifest);
 ok.deepEqual(result.data.details.target,manifest[0].location.target);
 ok(checkBatch(manifest.map(({location,...old})=>old)).success);
 ok(!checkBatch([...manifest,manifest[0]]).success);
-for(const location of [undefined,blank,{...entries[1],target:{...entries[1].target,x:1200}}]){
+for(const location of [undefined,{...blank,target:undefined},{...blank,place:'other'},{...entries[1],target:{...entries[1].target,x:1200}}]){
  ok(!checkBatch([manifest[0],{...manifest[1],location}]).success);
 }
 console.log('Independent, shared and legacy locations, limits and incomplete batches OK');
@@ -205,6 +216,14 @@ for(const r of coverage.rooms){
  if(center){
    const result=surfaceMark(center,r,cam.eye)
    ok(test(result))
+   ok.deepEqual(writtenMark(result,'   '),result)
+   for(const detail of ['203 室 · 靠门','南'.repeat(detailLimit(result))]){
+     const named=writtenMark(result,detail)
+     ok(test(named));ok.equal(named.target.area,r.id)
+     ok.deepEqual(editMark(named),{point:result,detail})
+     ok.deepEqual(writtenMark(named,''),result)
+     ok(describe(named).includes(detail))
+   }
    ok(!test({...result,target:{...result.target,virtualEye:[-1,0,1e6]}}))
    ok(!test({...result,target:{...result.target,virtualEye:[result.target.x,result.target.y,result.target.z]}}))
    ok(!test({...result,place:'stand'}))

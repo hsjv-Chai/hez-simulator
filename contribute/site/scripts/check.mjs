@@ -31,8 +31,9 @@ assert(!/(?:[A-Z]:\\\\Users\\\\|appgprj_|HZ_OWNER|NETLIFY_AUTH|gh[pousr]_[0-9A-Z
 const assets=JSON.parse(body.slice('globalThis.__hzAssets='.length,body.indexOf(';\n')));
 assert(!/\/structure\/|切换风格|south-gate\.webp|title\.woff2|hz\.look|梦幻|结构解析/.test(html));
 assert(html.includes('campus-photo.yml'));
-for(const item of ['近期照片','旧照片，年份不详','补充信息','提交照片','照片里的位置','手填位置','WASD','二层样板间','同上一张','多选','全选','剖开看台','感谢你的照片！让我们一起构建记忆中的二中吧！'])assert(html.includes(item),item);
+for(const item of ['近期照片','旧照片，年份不详','补充信息','提交照片','照片里的位置','具体位置（选填）','室内或未建模处，建议补充门牌号等，便于准确建模。','WASD','二层样板间','同上一张','多选','全选','剖开看台','感谢你的照片！让我们一起构建记忆中的二中吧！'])assert(html.includes(item),item);
 assert(!/下一步，标地点|下一步，确认|拍摄年份|日期不同的照片/.test(html));
+assert(!/请补充具体位置|必须补充文字|可补充位置后确认/.test(html));
 const model=JSON.parse(await text('lib/coverage.json'));
 const packed=[model.exterior,...model.rooms.map(r=>r.file)];
 const files=['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg',
@@ -62,7 +63,7 @@ for(const f of packed){
  assert.equal(meta.g.reduce((n,v)=>n+v[3],0),f.count*9);
  for(const [place,part,color,n] of meta.g){
   assert(!place||records.some(p=>p.id===place));
-  assert(part.length<=60&&/^#[0-9a-f]{6}$/i.test(color)&&n>0&&n%9===0);
+  assert(!part.includes(" · ")&&part.length<=60&&/^#[0-9a-f]{6}$/i.test(color)&&n>0&&n%9===0);
  }
 }
 assert.deepEqual(Object.keys(assets).sort(),files.map(p=>'/'+p).sort());

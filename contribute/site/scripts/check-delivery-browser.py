@@ -159,10 +159,23 @@ def run(browser):
     tap("二层样板间")
     expect(page.locator(".loc-warning")).to_contain_text("室内模型")
     expect(page.locator("#other-place")).to_have_value("二层样板间")
+    page.locator("#other-place").fill("")
+    expect(page.locator(".choose-target")).to_be_enabled()
     page.locator("#other-place").fill("二层样板间后墙")
     page.locator(".choose-target").tap()
     page.locator(".loc-dialog").wait_for(state="detached")
     assert len(models) == 4
+    tap("多选")
+    tap("全选")
+    tap("清空选择")
+    row.nth(0).tap()
+    row.nth(8).tap()
+    box = plan.bounding_box()
+    plan.tap(position=dict(x=17*box["width"]/540, y=6*box["height"]/300))
+    expect(page.locator("#other-place")).to_have_value("")
+    expect(page.locator(".choose-target")).to_be_enabled()
+    page.locator(".choose-target").tap()
+    page.locator(".loc-dialog").wait_for(state="detached")
     page.locator("#attest").check()
     assert not requests and not errors, (requests, errors)
     tap("提交照片")
@@ -184,7 +197,11 @@ def run(browser):
     assert data["details"]["permit"] == "model"
     assert len(data["manifest"]) == 9 and len({f["sha"] for f in data["manifest"]}) == 9
     first = data["manifest"][0]["location"]
-    assert first["place"] == "stand"
+    assert first["place"] == "grounds" and first["target"]["kind"] == "map"
+    assert not first["other"] and not first["target"]["part"]
+    assert abs(first["target"]["x"] + 232) < 2 and abs(first["target"]["y"] - 275) < 2
+    stand = data["manifest"][1]["location"]
+    assert stand["place"] == "stand"
     for i, item in enumerate(data["manifest"]):
         assert (item["w"], item["h"]) == (360 + 2 * i, 256)
         loc = item["location"]
@@ -192,8 +209,10 @@ def run(browser):
             assert loc["target"]["kind"] == "manual" and loc["other"] == "西侧走廊"
         elif i == 4:
             assert loc["target"]["kind"] == "manual" and loc["other"] == "二层样板间后墙"
-        else:
+        elif i in (0, 8):
             assert loc == first
+        else:
+            assert loc == stand
     assert slots == [0, 1] + list(range(1, 9)), slots
     assert requests == ["start", "start"] + ["photo"]*10 + ["finish"]
     code = page.locator(".done code").inner_text()
