@@ -45,7 +45,7 @@ def combine(full):
     output['south_steps']=south_steps.apply(full)
     if full:
         for name in ('covered_court','gate_survey','hall_current','lake_details','location_studies',
-                     'statue_survey','courtyard_studies','garden_studies'):
+                     'statue_survey','courtyard_studies','garden_studies','bell_survey'):
             activate('01')
             print('SURVEY',name,flush=True)
             output[name]=__import__(name).apply()

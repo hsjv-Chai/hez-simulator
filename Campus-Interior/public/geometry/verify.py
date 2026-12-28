@@ -549,7 +549,7 @@ def main(src,target):
     result['classroom']=classroom(report,full)
     if full:
         for name in ('covered_court','gate_survey','hall_current','lake_details','location_studies',
-                     'statue_survey','courtyard_studies','garden_studies'):
+                     'statue_survey','courtyard_studies','garden_studies','bell_survey'):
             activate('01')
             print('READBACK',name,flush=True)
             result[name]=__import__(name).verify()
