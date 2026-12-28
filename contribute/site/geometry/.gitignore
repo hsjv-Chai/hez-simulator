@@ -1,0 +1,13 @@
+__pycache__/
+*.blend*
+*.npz
+*.f32
+*.png
+outdoor/objects.json
+outdoor/outdoor.json
+outdoor/zones.json
+indoor/geometry.json
+indoor/indoor.json
+indoor/limits.json
+plan/*.json
+plan/*.svg

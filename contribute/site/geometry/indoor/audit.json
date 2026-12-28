@@ -1,0 +1,288 @@
+{
+  "sha256": "e53cb471e592aac6ecb675e39cee62cf7301117d888be89ca3b0d498b5d7088a",
+  "bytes": 3998712,
+  "gzip_bytes": 479383,
+  "triangles": 62954,
+  "groups": 314,
+  "probes": 24,
+  "unique_sources": 1400,
+  "areas": [
+    {
+      "id": "zhongyun-class2",
+      "place": "zhongyun",
+      "label": "二层样板间",
+      "floor": "二层",
+      "groups": 77,
+      "triangles": 7636,
+      "span": 10.174,
+      "center": [
+        1.387,
+        87.327,
+        4.552
+      ],
+      "area_m2": 88.902,
+      "uncovered_m2": 0.0,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "学生课桌",
+          1.548,
+          87.534,
+          5.317
+        ],
+        [
+          "学生座椅",
+          2.216,
+          87.716,
+          5.013
+        ],
+        [
+          "储物柜",
+          -3.095,
+          86.543,
+          5.683
+        ],
+        [
+          "讲台地台",
+          5.721,
+          86.32,
+          4.702
+        ],
+        [
+          "教室地面",
+          -0.287,
+          88.722,
+          4.552
+        ]
+      ]
+    },
+    {
+      "id": "zhongyun-south2",
+      "place": "zhongyun",
+      "label": "二层南廊",
+      "floor": "二层",
+      "groups": 32,
+      "triangles": 4174,
+      "span": 52.643,
+      "center": [
+        1.386,
+        82.238,
+        4.552
+      ],
+      "area_m2": 113.756,
+      "uncovered_m2": 0.0,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "二层南廊地面",
+          0.967,
+          82.147,
+          4.552
+        ],
+        [
+          "红砖柱",
+          6.033,
+          81.168,
+          6.402
+        ],
+        [
+          "走廊栏杆",
+          2.869,
+          81.078,
+          5.692
+        ]
+      ]
+    },
+    {
+      "id": "zhongyun-south1",
+      "place": "zhongyun",
+      "label": "一层南廊",
+      "floor": "一层",
+      "groups": 18,
+      "triangles": 2230,
+      "span": 52.58,
+      "center": [
+        1.387,
+        81.971,
+        1.104
+      ],
+      "area_m2": 122.503,
+      "uncovered_m2": 0.0,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "一层南廊地面",
+          1.806,
+          81.509,
+          1.104
+        ],
+        [
+          "红砖柱",
+          -3.255,
+          80.914,
+          2.919
+        ],
+        [
+          "栏杆",
+          0.097,
+          81.107,
+          2.24
+        ]
+      ]
+    },
+    {
+      "id": "heqin-lobby",
+      "place": "heqin",
+      "label": "一层门厅",
+      "floor": "一层",
+      "groups": 30,
+      "triangles": 2778,
+      "span": 35.711,
+      "center": [
+        146.983,
+        213.355,
+        0.846
+      ],
+      "area_m2": 218.36,
+      "uncovered_m2": 0.0,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "门厅地面",
+          147.379,
+          213.281,
+          0.846
+        ],
+        [
+          "木条座椅",
+          143.442,
+          215.587,
+          1.324
+        ]
+      ]
+    },
+    {
+      "id": "canteen-dining",
+      "place": "canteen",
+      "label": "一层餐厅",
+      "floor": "一层",
+      "groups": 52,
+      "triangles": 11580,
+      "span": 53.125,
+      "center": [
+        -103.702,
+        199.218,
+        0.57
+      ],
+      "area_m2": 1759.845,
+      "uncovered_m2": 0.01538,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "餐桌",
+          -105.439,
+          202.618,
+          1.352
+        ],
+        [
+          "西侧取餐台",
+          -120.505,
+          198.886,
+          2.292
+        ],
+        [
+          "餐厅地面",
+          -109.906,
+          202.211,
+          0.57
+        ]
+      ]
+    },
+    {
+      "id": "gym-court",
+      "place": "gym",
+      "label": "室内球场与看台",
+      "floor": "场地层",
+      "groups": 64,
+      "triangles": 14748,
+      "span": 51.574,
+      "center": [
+        74.626,
+        47.536,
+        1.963
+      ],
+      "area_m2": 1752.311,
+      "uncovered_m2": 0.00388,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "木地板",
+          81.585,
+          45.401,
+          1.963
+        ],
+        [
+          "看台座椅",
+          73.899,
+          34.532,
+          7.126
+        ],
+        [
+          "篮圈",
+          87.373,
+          47.789,
+          5.079
+        ]
+      ]
+    },
+    {
+      "id": "music-auditorium",
+      "place": "music-hall",
+      "label": "观众席与舞台",
+      "floor": "观众层",
+      "groups": 41,
+      "triangles": 19808,
+      "span": 36.393,
+      "center": [
+        -108.77,
+        128.523,
+        0.884
+      ],
+      "area_m2": 698.452,
+      "uncovered_m2": 0.00946,
+      "collapsed_after_packing": 0,
+      "vertical_probes": [
+        [
+          "舞台",
+          -118.11,
+          138.088,
+          1.698
+        ],
+        [
+          "观众座椅",
+          -110.388,
+          129.648,
+          2.19
+        ],
+        [
+          "观众席台阶",
+          -100.944,
+          120.573,
+          3.416
+        ],
+        [
+          "上台踏步",
+          -123.828,
+          129.306,
+          1.698
+        ],
+        [
+          "前排窄桌",
+          -117.302,
+          132.551,
+          1.642
+        ]
+      ]
+    }
+  ]
+}

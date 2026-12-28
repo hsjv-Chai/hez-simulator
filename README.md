@@ -1,5 +1,13 @@
 # 杭州二中滨江校区 · 三维模型与离线查看器
 
+<a href="https://loughshinny102.github.io/HZ2-Binjiang/contribute/"><img src="contribute/qr.png" align="right" width="112" alt="扫码投稿校园照片"></a>
+
+## [校园照片投稿](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)
+
+扫码免登录，一次可选 9 张。逐张或多选标记照片里的位置，最后统一提交。凭回执码可[查询或撤回](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?progress=1)。[投稿说明](contribute/README.md)
+
+<br clear="right">
+
 ## 室内外合模与校园十景 v1.2.0
 
 **[下载整校与室内组件 · 348 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip)**　·　**[下载十景机位工程 · 237 MiB](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Ten-Views.zip)**

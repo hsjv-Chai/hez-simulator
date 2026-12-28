@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私密投稿 · 免登录
+    url: https://loughshinny102.github.io/HZ2-Binjiang/contribute/
+    about: 手机扫码投稿，默认仅供团队参考。
+  - name: GitHub 公开投稿
+    url: https://github.com/Loughshinny102/HZ2-Binjiang/issues/new?template=campus-photo.yml
+    about: 共用 HZ2-Binjiang 的表单，需登录，附件公开。
