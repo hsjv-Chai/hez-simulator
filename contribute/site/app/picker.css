@@ -85,7 +85,7 @@
 .loc-writing label{display:block;margin-bottom:5px}
 .loc-writing input{width:100%;border:1px solid #bfcee5;border-radius:10px;padding:10px 12px;font-size:1rem}
 .loc-panel .button.wide{margin-top:9px;min-height:47px}
-.done .thanks{color:var(--muted);margin-top:6px}
+.sheet .thanks{color:var(--muted);margin-top:6px;word-break:keep-all;overflow-wrap:anywhere}
 @media(pointer:coarse),(any-pointer:coarse){
  .loc-joystick{display:block}
  .loc-keys{display:none}

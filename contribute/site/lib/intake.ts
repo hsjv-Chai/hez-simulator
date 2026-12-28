@@ -1,6 +1,5 @@
 export const SITE = 'https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site';
 export const GATE = 'https://loughshinny102.github.io/HZ2-Binjiang/contribute/';
-export const OFFLINE = GATE+'?offline=1';
 export const SIM = 'https://github.com/hsjv-Chai/hez-simulator';
 export const MODEL = 'https://github.com/Loughshinny102/HZ2-Binjiang';
 export const GITHUB_UPLOAD = MODEL + '/issues/new?template=campus-photo.yml';
@@ -16,7 +15,10 @@ export const DIRECTIONS = ['北','东北','东','东南','南','西南','西','�
 export type Direction = typeof DIRECTIONS[number];
 export type Point = {x:number;y:number};
 export type Place = Point & {id:string;name:string;group:string;aliases?:string[]};
-export type PhotoMeta = {w:number;h:number;bytes:number;sha:string;videoSec?:number};
+// The picture digest and its location travel in the same manifest entry.
+// Submissions from the original client only have a batch-level location.
+export type PhotoLocation={place:string;other:string;target:Target};
+export type PhotoMeta = {w:number;h:number;bytes:number;sha:string;videoSec?:number;location?:PhotoLocation};
 // pin is a photographer's position on the legacy drawing. target is the
 // photographed subject, in the joint Blender model's east/north/up metres.
 export type Target = {

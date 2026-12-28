@@ -3,9 +3,8 @@
 import type {ReactNode} from 'react';
 import {asset} from '../lib/asset';
 import {Camera} from 'lucide-react';
-import {DIRECTIONS,MODEL,SIM,RECENT,UNDATED_OLD,dayInChina,type Point,type Direction,type Target} from '@/lib/intake';
+import {DIRECTIONS,MODEL,SIM,RECENT,UNDATED_OLD,dayInChina,type Point,type Direction} from '@/lib/intake';
 import {label,places} from '@/lib/location';
-import {TargetMap} from './locator/Picker';
 export {label,places};
 
 // Archives from the previous drawing keep their own coordinate system.
@@ -41,19 +40,10 @@ function PhotoTime({value,set}:{value:string;set:(v:string)=>void}){
 export function MapCredit(){
  return <details className="attribution"><summary>地图来源 · © OpenStreetMap 等</summary>校区地图按 <a href={SIM+'/tree/feature/campus-photo/contribute/site'} target="_blank" rel="noreferrer">hez-simulator</a> 与 <a href={MODEL} target="_blank" rel="noreferrer">HZ2-Binjiang</a> 联合模型重绘。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 贡献者</a>（ODbL 1.0） · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank" rel="noreferrer">OpenMapTiles</a> · 室外原作 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · <a href={asset('/picker/plan.json')} download="plan.json">底图说明</a></details>
 }
-export type SceneFields={place:string;other:string;pin:Point|null;target?:Target;direction:Direction;taken:string;note:string};
-export function Location({value:v,change,children}:{value:SceneFields;change:(patch:Partial<SceneFields>)=>void;children:ReactNode}){
+export type SceneFields={direction:Direction;taken:string;note:string};
+export function ExtraFields({value:v,change,children}:{value:SceneFields;change:(patch:Partial<SceneFields>)=>void;children:ReactNode}){
  const time=/^\d{4}$/.test(v.taken)?v.taken+' 年':v.taken||'时间不详';
  return <div className="fields">
-   <div>
-     <TargetMap value={v} choose={p=>change(p)}/>
-     <MapCredit/>
-     {v.pin&&<details className="previous-pin">
-       <summary>旧投稿包中的拍摄机位</summary>
-       <CampusMap place={v.target?'':v.place} pin={v.pin}/>
-       <button type="button" className="text" onClick={()=>change({pin:null})}>移除旧机位</button>
-     </details>}
-   </div>
    <details className="extras">
      <summary>补充信息<span>{time}</span></summary>
      <div className="optional-fields">

@@ -11,11 +11,6 @@ export const types={
 };
 const coord=z.number().min(0).max(1);
 export const clean=(n:number)=>z.string().trim().max(n).refine(s=>!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(s));
-const photo=z.object({
-  bytes:z.number().int().min(200).max(MAX_BYTES),
-  w:z.number().int().min(1).max(4096),h:z.number().int().min(1).max(4096),
-  sha:z.string().regex(/^[a-f0-9]{64}$/),videoSec:z.number().finite().min(0).max(86400).optional()
-}).strict();
 const virtualAxis=z.number().finite().min(-1800).max(1800);
 const target=z.object({
   frame:z.literal('bj31'),kind:z.enum(['map','model','room','manual']),
@@ -24,10 +19,23 @@ const target=z.object({
   area:z.string().regex(/^[a-z][a-z0-9-]{1,46}$/).optional(),
   virtualEye:z.tuple([virtualAxis,virtualAxis,virtualAxis]).optional()
 }).strict();
+const place=z.string().max(48).refine(s=>s==='other'||s==='grounds'||(places as Place[]).some(v=>v.id===s));
+const location=z.object({place,other:clean(50),target}).strict().refine(validLocation);
+const photo=z.object({
+  bytes:z.number().int().min(200).max(MAX_BYTES),
+  w:z.number().int().min(1).max(4096),h:z.number().int().min(1).max(4096),
+  sha:z.string().regex(/^[a-f0-9]{64}$/),videoSec:z.number().finite().min(0).max(86400).optional(),
+  location:location.optional()
+}).strict();
 const form=z.object({
-  place:z.string().max(48).refine(s=>s==='other'||s==='grounds'||(places as Place[]).some(v=>v.id===s)),
+  place,
   other:clean(50),target:target.optional(),pin:z.object({x:coord,y:coord}).strict().nullable(),
   direction:z.enum(DIRECTIONS),taken:z.string().max(10).refine(validTaken),note:clean(480),
   credit:clean(22),permit:z.enum(['model','publish']),attest:z.literal(true),policy:z.literal(POLICY)
 }).strict().refine(validLocation);
-export const submission=z.object({details:form,manifest:z.array(photo).min(1).max(LIMIT)}).strict();
+export const submission=z.object({details:form,manifest:z.array(photo).min(1).max(LIMIT)}).strict()
+ .refine(({manifest})=>manifest.every(p=>!!p.location)||manifest.every(p=>!p.location))
+ .transform(({details,manifest})=>{
+   const first=manifest[0].location;
+   return {details:first?{...details,...first,pin:null}:details,manifest};
+ });

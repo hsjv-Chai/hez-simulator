@@ -6,7 +6,7 @@ import {Footer} from './Common';
 
 export const metadata: Metadata = {
   title: '杭二拾光 · 校园照片投稿',
-  description: '杭州二中滨江校区照片投稿。可免登录私密提交，也可通过 GitHub 公开投稿。',
+  description: '杭州二中滨江校区照片投稿。先选照片，再标位置，免登录提交。',
   icons: {icon:'/favicon.svg'},
   referrer: 'no-referrer',
   robots:{index:false,follow:false}

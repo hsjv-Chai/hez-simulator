@@ -9,11 +9,21 @@ import {describe,positionRecord} from '@/lib/location';
 import {LocationEditor} from '../locator/Picker';
 
 function url(id:string,i:number){return '/api/view?id='+id+'&slot='+i}
+function positionOf(entry:Batch,i:number){
+ return entry.manifest[i]?.location??entry.details;
+}
+function summary(entry:Batch){
+ const sites=new Set(entry.manifest.map((_,i)=>{
+  const a=positionOf(entry,i),t=a.target;
+  return JSON.stringify([a.place,a.other,t?.area,t?.part,t?.x,t?.y,t?.z]);
+ }));
+ return sites.size>1?sites.size+' 处位置':describe(positionOf(entry,0));
+}
 async function downloadBatch(entry:Batch){
  const {zipSync,strToU8}=await import('fflate');
  const content:Record<string,Uint8Array>={};
  const data=entry.details;
- const placeLabel=describe(data);
+ const placeLabel=summary(entry);
  const files=[];
  for(const [i,meta] of entry.manifest.entries()){
    const name=entry.id+'-'+(i+1)+'.jpg';
@@ -24,8 +34,12 @@ async function downloadBatch(entry:Batch){
    content[name]=new Uint8Array(buf);files.push(name);
  }
  const rule=data.permit==='publish'?'可在两个项目中公开引用、裁切、遮挡或标注，版权归原权利人。':'仅供团队内部参考，请勿公开。';
- content['intake.json']=strToU8(JSON.stringify({...entry,files,placeLabel,rule,coordinates:{target:'bj31, joint scene 31 in metres. X east, Y north, Z up. Null Z is a planar point. virtualEye is a model viewer origin only.',pin:'Legacy photographer only, campus.svg [0,1], origin top left, x east and y south.'}},null,2));
- content['README.txt']=strToU8([positionRecord(data)||placeLabel,rule,'署名：'+(data.credit||'匿名'),'拍摄时间：'+(data.taken||'未知'),'镜头朝向：'+data.direction,'说明：'+data.note,
+ const locations=files.map((file,i)=>{
+   const {place,other,target}=positionOf(entry,i);
+   return {file,place,other,target,label:describe({place,other,target})};
+ });
+ content['intake.json']=strToU8(JSON.stringify({...entry,files,locations,placeLabel,rule,coordinates:{target:'One location per file, bj31, joint scene 31 in metres. X east, Y north, Z up. Null Z is a planar point. virtualEye is a model viewer origin only.',pin:'Legacy photographer only, campus.svg [0,1], origin top left, x east and y south.'}},null,2));
+ content['README.txt']=strToU8([placeLabel,...locations.map(p=>p.file+'　'+(positionRecord(p)||p.label)),rule,'署名：'+(data.credit||'匿名'),'拍摄时间：'+(data.taken||'未知'),'镜头朝向：'+data.direction,'说明：'+data.note,
    '授权记录和文件摘要见 intake.json。未经另行核实，请勿转发、更改归属或公开。'].join('\r\n'));
  const zip=zipSync(content,{level:0});
  const blob=new Blob([zip as BlobPart],{type:'application/zip'});
@@ -95,7 +109,8 @@ function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;chang
  const [working,wait]=useState(false);
  const [problem,show]=useState(''),[confirm,confirmDrop]=useState(false);
  const [map,reveal]=useState(false);
- const [inspect,showLocation]=useState(false);
+ const [inspect,showLocation]=useState<number|null>(null);
+ const pin=inspect===null?undefined:positionOf(r,inspect);
  const d=r.details;
  async function run(fn:()=>Promise<void>){
    wait(true);show('');
@@ -103,20 +118,24 @@ function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;chang
    finally{wait(false)}
  }
  return <article className="record">
-  <div className="record-head"><div><span className="small">{r.id} · {readable(r.created)}</span><h2>{describe(d)}</h2></div><b className={'badge '+d.permit}>{d.permit==='model'?'仅供参考':'可审核引用'}</b></div>
+  <div className="record-head"><div><span className="small">{r.id} · {readable(r.created)}</span><h2>{summary(r)}</h2></div><b className={'badge '+d.permit}>{d.permit==='model'?'仅供参考':'可审核引用'}</b></div>
   <p>{d.taken||'时间未知'} · 镜头{d.direction==='不确定'?'方向未知':'朝'+d.direction} · {d.credit||'匿名'} · {r.count} 张</p>
   {d.note&&<p className="annot">{d.note}</p>}
-  <div className="record-grid">{r.manifest.map((f,i)=><button type="button" key={f.sha} onClick={()=>preview(i)}>
+  <div className="record-grid">{r.manifest.map((f,i)=><div key={f.sha}>
+   <button type="button" onClick={()=>preview(i)}>
    <img src={url(r.id,i)} loading="lazy" alt={'查看第 '+(i+1)+' 张'}/><span>{f.w} × {f.h}{f.videoSec!==undefined?' · '+seconds(f.videoSec):''}</span>
-  </button>)}</div>
+   </button>
+   {f.location&&<button type="button" className="text image-place" aria-label={'查看第 '+(i+1)+' 张位置'} onClick={()=>showLocation(i)}><MapPin/>{describe(f.location)}</button>}
+  </div>)}</div>
   <div className="flex record-nav">
-   {d.target&&<button type="button" className="text" onClick={()=>showLocation(true)}><MapPin/>查看照片位置</button>}
+   {d.target&&!r.manifest[0]?.location&&<button type="button" className="text" onClick={()=>showLocation(0)}><MapPin/>查看照片位置</button>}
    {(!d.target||d.pin)&&<button type="button" className="text" onClick={()=>reveal(!map)}>{d.pin?<Camera/>:<MapPin/>}{map?'收起定位':d.pin?'查看旧机位':'查看原地标'}</button>}
    <button type="button" disabled={working} className="text" onClick={()=>run(()=>downloadBatch(r))}><FileDown/>下载整组及授权记录</button>
    {owner&&<button type="button" className="text destructive" disabled={working} onClick={()=>confirmDrop(true)}>移除</button>}
   </div>
   {map&&<CampusMap place={d.target?'':d.place} pin={d.pin}/>}
-  {inspect&&d.target&&<LocationEditor seed={{place:d.place,other:d.other,target:d.target}} inspect close={()=>showLocation(false)}/>}
+  {inspect!==null&&pin?.target&&<LocationEditor seed={{place:pin.place,other:pin.other,target:pin.target}} inspect
+    photos={[{number:inspect+1,url:url(r.id,inspect)}]} close={()=>showLocation(null)}/>}
   <div className="record-status">
     <span>当前 · {STEPS[r.stage]}</span>
     <select aria-label="切换审核进度" value={progress} onChange={ev=>step(ev.target.value as Stage)}>{stages.map(s=><option value={s} key={s}>{STEPS[s]}</option>)}</select>
@@ -125,8 +144,9 @@ function Record({entry:r,owner,change,onDelete}:{entry:Batch;owner:boolean;chang
     })}><Check/>保存进度</button>
   </div>
   <Alert text={problem}/>
-  {active>=0&&<Dialog title={describe(d)+' · '+(active+1)+' / '+r.count} onClose={()=>preview(-1)}>
+  {active>=0&&<Dialog title={describe(positionOf(r,active))+' · '+(active+1)+' / '+r.count} onClose={()=>preview(-1)}>
     <div className="picture"><img src={url(r.id,active)} alt="投稿照片"/>
+    {positionOf(r,active).target&&<button type="button" className="text" onClick={()=>showLocation(active)}><MapPin/>查看照片位置</button>}
     <div className="flex">
       <button className="text" disabled={active===0} onClick={()=>preview(active-1)}>前一张</button>
       <a className="text" target="_blank" rel="noreferrer" href={url(r.id,active)}>查看大图</a>

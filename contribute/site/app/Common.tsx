@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect,useRef,useState,type ReactNode } from 'react';
-import { ArrowUpRight, ClipboardCheck, ClipboardCopy, Info, QrCode, X, ShieldCheck } from 'lucide-react';
-import { asset } from '../lib/asset';
-import { GITHUB_UPLOAD, GATE, SITE, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
+import { ClipboardCheck, ClipboardCopy, Ellipsis, Info, QrCode, X, ShieldCheck } from 'lucide-react';
+import { asset,onPages,privacyURL,progressURL,uploadHome } from '../lib/asset';
+import { GITHUB_UPLOAD, SITE, formatted, type Progress, STEPS, stages, readable } from '@/lib/intake';
 
 export const report=(e:unknown)=>e instanceof Error?e.message:'暂时无法继续，请稍后重试。';
+const service=onPages?SITE:'';
+const retry='暂时连不上收件站，请保留本页，稍后重试。';
 export async function api<T>(action:string,data?:unknown,signal?:AbortSignal):Promise<T> {
-  const r=await fetch('/api/'+action,{
+  const r=await fetch(service+'/api/'+action,{
     method:data===undefined?'GET':'POST',cache:'no-store',
+    credentials:onPages?'omit':'same-origin',redirect:'error',referrerPolicy:'no-referrer',
     headers:{'Content-Type':'application/json','X-Campus-Client':'web'},
     body:data===undefined?undefined:JSON.stringify(data),signal
-  });
+  }).catch(()=>{throw new Error(retry)});
   let answer;
   try{answer=await r.json()}catch{throw new Error('没有收到服务器回执。请检查网络后重试。')}
   if(!r.ok)throw new Error((answer as {error?:string})?.error||'服务暂时不可用。');
@@ -21,7 +24,7 @@ export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,p
   return new Promise<void>((resolve,reject)=>{
     const x=new XMLHttpRequest();
     const err=(s:string)=>reject(new Error(s));
-    x.open('POST','/api/photo');
+    x.open('POST',service+'/api/photo');
     x.setRequestHeader('Content-Type','image/jpeg');
     x.setRequestHeader('X-Campus-Client','web');
     x.setRequestHeader('X-Campus-Receipt',receipt);
@@ -45,25 +48,26 @@ export function send(photo:Blob,index:number,receipt:string,signal:AbortSignal,p
   });
 }
 
-export function PublicLink({primary=false}:{primary?:boolean}){
- return <a className={primary?'public-post button primary':'public-post'} href={GITHUB_UPLOAD}
-   aria-label="GitHub 公开投稿，需登录" target="_blank" rel="noopener noreferrer">
-   GitHub 公开投稿<ArrowUpRight aria-hidden="true"/>
- </a>
-}
-export function Header({back=false,offline=false}:{back?:boolean;offline?:boolean}) {
- const [qr,show]=useState(false);
+export function Header({back=false,media}:{back?:boolean;media?:ReactNode}) {
+ const [menu,show]=useState<'more'|'qr'|null>(null);
+ const identity=<><img src={asset('/favicon.svg')} width="32" height="32" alt=""/><span>杭二拾光</span></>;
  return <>
    <header className="mast"><div className="width mast-inner">
-    <a className="identity" href={offline?GATE:'/'} target={offline?'_blank':undefined} rel="noreferrer" aria-label="杭二拾光首页">
-     <img src={asset('/favicon.svg')} width="32" height="32" alt=""/><span>杭二拾光</span>
-    </a>
+    {back?<a className="identity" href={uploadHome} aria-label="杭二拾光首页">{identity}</a>:<span className="identity">{identity}</span>}
     <nav>
-     <button type="button" onClick={()=>show(true)} aria-label="扫码投稿"><QrCode aria-hidden="true"/><span>扫码</span></button>
-     <a className="statusLink" href={offline?SITE+'/':back?'/':'/progress'} target={offline?'_blank':undefined} rel="noreferrer">{offline||back?'去投稿':'查进度'}</a>
+     <a className="statusLink" href={back?uploadHome:progressURL} target={back?undefined:'_blank'} rel="noreferrer">{back?'去投稿':'查进度'}</a>
+     <button type="button" onClick={()=>show('more')} aria-label="更多" aria-haspopup="dialog"><Ellipsis aria-hidden="true"/></button>
     </nav>
    </div></header>
-   {qr&&<Dialog title="扫码投稿" onClose={()=>show(false)}>
+   {menu==='more'&&<Dialog title="更多" onClose={()=>show(null)}>
+     <div className="more-actions">
+       {media&&<div onClick={e=>{if((e.target as Element).closest('button'))show(null)}}>{media}</div>}
+       <button type="button" onClick={()=>show('qr')}><QrCode/>投稿二维码</button>
+       <a href={GITHUB_UPLOAD} target="_blank" rel="noopener noreferrer">GitHub 公开投稿<span>需登录</span></a>
+       <a href={service+'/review'} target="_blank" rel="noopener noreferrer">收件审核</a>
+     </div>
+   </Dialog>}
+   {menu==='qr'&&<Dialog title="扫码投稿" onClose={()=>show(null)}>
      <div className="qr"><img src={asset('/qr.svg')} width="222" height="222" alt="杭二拾光投稿二维码"/>
       <a href={asset('/qr.png')} className="button primary" download="杭二拾光-投稿码.png">保存二维码</a>
      </div>
@@ -83,13 +87,10 @@ export function Dialog({title,onClose,children}:{title:string;onClose:()=>void;c
     </div>
   </dialog>
 }
-export function Footer({offline=false,backup,inside=false}:{offline?:boolean;backup?:()=>void;inside?:boolean}={}) {
+export function Footer({inside=false}:{inside?:boolean}={}) {
  return <footer className={'width base'+(inside?' in-app':'')}>
    <span>杭二滨江 · 校园照片</span>
-   <div><a href={offline?SITE+'/privacy':'/privacy'} target="_blank" rel="noreferrer">隐私</a>
-    {backup&&<button type="button" onClick={backup}>备用</button>}
-    <a href={offline?SITE+'/review':'/review'}>审核</a>
-   </div>
+   <div><a href={privacyURL} target="_blank" rel="noreferrer">隐私与授权</a></div>
  </footer>;
 }
 
@@ -115,12 +116,15 @@ export function Steps({entry}:{entry:Progress}){
   <p className="small">最近更新于 {readable(entry.updated)}（北京时间）</p>
  </>
 }
-export function Receipt({receipt,entry,filledGap=false}:{receipt:string;entry:Progress;filledGap?:boolean}) {
+export function PhotoThanks(){
+  return <p className="thanks">感谢你的照片！让我们一起构建记忆中的二中吧！</p>
+}
+export function Receipt({receipt,entry}:{receipt:string;entry:Progress}) {
   const [local,save]=useState('');
   return <div className="done">
     <ShieldCheck className="success"/>
     <h2>已收到 {entry.count} 张照片</h2>
-    <p className="thanks">{filledGap?'谢谢你帮我们补上校园地图的这一处空白。':'谢谢你和我们一起记录杭二。'}</p>
+    <PhotoThanks/>
 
     <div className="slip"><b>私密回执码</b><code>{formatted(receipt)}</code>
       <p>可查进度或撤回。</p>
@@ -131,7 +135,7 @@ export function Receipt({receipt,entry,filledGap=false}:{receipt:string;entry:Pr
       }}>本机记住</button></div>{local&&<p role="status">{local}</p>}
     </div>
     <Steps entry={entry}/>
-    <a className="button primary wide" href="/">再投一组</a>
+    <a className="button primary wide" href={uploadHome}>再投一组</a>
   </div>
 }
 export function localCodes():string[] {

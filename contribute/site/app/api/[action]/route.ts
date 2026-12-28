@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getChatGPTUser } from '../../chatgpt-auth';
 import {types,clean,submission} from '@/lib/form';
 import {
-  digest,
+  digest,GATE,
   type Stage, type Details, type PhotoMeta, type Reviewer, type Track
 } from '@/lib/intake';
 import { validateJpeg } from '@/lib/jpeg';
@@ -53,12 +53,37 @@ function progress(row:Row) {
 function adminRow(row:Row) {
   return {...progress(row),details:JSON.parse(row.details) as Details,manifest:meta(row)};
 }
+// The Pages front end needs only anonymous submission and receipt actions.
+// It never sends cookies or receives access to review, membership or photos.
+const pagesOrigin=new URL(GATE).origin;
+const publicActions=new Set(['start','photo','finish','status','withdraw']);
+function fromPages(req:Request){
+  return req.headers.get('origin')===pagesOrigin && publicActions.has(which(req));
+}
+function pagesReply(response:Response){
+  response.headers.set('Access-Control-Allow-Origin',pagesOrigin);
+  response.headers.set('Vary','Origin');
+  response.headers.set('Cross-Origin-Resource-Policy','cross-origin');
+  return response;
+}
+export function OPTIONS(req:Request){
+  if(!fromPages(req)||req.headers.get('access-control-request-method')!=='POST'){
+    return new Response(null,{status:403,headers:ATT});
+  }
+  return pagesReply(new Response(null,{status:204,headers:{...ATT,
+    'Access-Control-Allow-Methods':'POST',
+    'Access-Control-Allow-Headers':'Content-Type, X-Campus-Client, X-Campus-Receipt, X-Campus-Index',
+    'Access-Control-Max-Age':'600'
+  }}));
+}
 function cleanOrigin(req:Request) {
+  check(req.headers.get('x-campus-client')==='web',403,'请在投稿页内完成操作。');
+  if(fromPages(req))return;
   const origin=req.headers.get('origin');
   const host=new URL(req.url);
   const local=import.meta.env.DEV && ['127.0.0.1','localhost','[::1]'].includes(host.hostname);
   const same=origin && (origin===host.origin || (local && new URL(origin).host===host.host));
-  check(req.headers.get('x-campus-client')==='web' && (!origin||same)
+  check((!origin||same)
     && !['cross-site','same-site'].includes(req.headers.get('sec-fetch-site')||''),403,'请在投稿页内完成操作。');
 }
 async function readBytes(req:Request,limit:number){
@@ -76,7 +101,7 @@ async function readBytes(req:Request,limit:number){
 }
 async function readJson(req:Request){
   check(req.headers.get('content-type')?.split(';')[0]==='application/json',415);
-  return JSON.parse(new TextDecoder().decode(await readBytes(req,14000))) as unknown;
+  return JSON.parse(new TextDecoder().decode(await readBytes(req,which(req)==='start'?24576:14000))) as unknown;
 }
 async function budget(scope:string, span:number, max:number, bytes=0, quota=0) {
   const bucket=Math.floor(Date.now()/span);
@@ -244,6 +269,10 @@ function which(req:Request){
   return new URL(req.url).pathname.replace(/\/+$/,'').split('/').pop()||'';
 }
 export async function POST(req:Request) {
+  const response=await handlePost(req);
+  return fromPages(req)?pagesReply(response):response;
+}
+async function handlePost(req:Request) {
   try {
     cleanOrigin(req);
     const action=which(req);
@@ -264,10 +293,10 @@ export async function GET(req:Request) {
   try{
     const action=which(req);
     if(action==='ready'){
-      // Public reachability only. Never receive a photo, a user identifier or a receipt via CORS.
+      // Compatibility for the older QR page. New pages need no readiness check.
       await Promise.all([sql('SELECT 1 FROM batches LIMIT 0').all(),env.BUCKET.head('service/check')]);
       return Response.json({service:'hz2-photo',version:1},{headers:{...ATT,
-        'Access-Control-Allow-Origin':'https://loughshinny102.github.io',
+        'Access-Control-Allow-Origin':pagesOrigin,
         'Cross-Origin-Resource-Policy':'cross-origin'}});
     }
     if(action==='me')return json((await account()).info);

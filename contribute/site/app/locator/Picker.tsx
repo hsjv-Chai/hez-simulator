@@ -3,6 +3,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronRight,Expand,LocateFixed,MapPin,Minus,Plus,RotateCcw,X} from 'lucide-react';
 import {asset} from '@/lib/asset';
+import {Dialog} from '../Common';
 import {coverage,describe,displayRoom,inRoom,label,planMark,planXY,positionRecord,roomById,validLocation,worldXY,writtenMark,
   type Marked,type Placement,type Room} from '@/lib/location';
 import {loadGeometry,openStands} from './mesh';
@@ -100,8 +101,10 @@ function World(props:WorldProps){
    </div>
  </div>
 }
-type EditorProps={seed?:Marked;startFlat?:boolean;inspect?:boolean;save?:(p:Marked)=>void;close:()=>void};
-export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:EditorProps){
+type Reference={number:number;url:string};
+type EditorProps={seed?:Marked;startFlat?:boolean;inspect?:boolean;photos?:Reference[];save?:(p:Marked)=>void;close:()=>void};
+export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,close}:EditorProps){
+ const [reference,viewPhoto]=useState<number|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const input=useRef<HTMLInputElement>(null);
  const [mark,set]=useState<Marked|undefined>(seed);
@@ -158,10 +161,12 @@ export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:E
  const kind=room?displayRoom(room):'室外';
  const across=mark&&room&&!inRoom(room,mark.target.x,mark.target.y);
  return <dialog className="loc-dialog" ref={dialog} aria-label={inspect?'查看照片位置':'选择照片里的位置'}
-   onCancel={e=>{e.preventDefault();close()}}>
+   onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();close()}}}>
    <div className="loc-shell">
     <header className="loc-header">
-     <h2>{inspect?'照片位置':'选择位置'}</h2>
+     {photos?.length?<button type="button" className="loc-reference" onClick={()=>viewPhoto(0)} aria-label="对照照片">
+       <img src={photos[0].url} alt=""/><span>{photos.length>1?photos.length+' 张':'第 '+photos[0].number+' 张'}</span>
+     </button>:<h2>{inspect?'照片位置':'选择位置'}</h2>}
      <div className="loc-switch">
        <button type="button" aria-pressed={flat} onClick={()=>setFlat(true)}>俯视图</button>
        <button type="button" aria-pressed={!flat} disabled={!mark} onClick={()=>{firstTap.current=false;error(false);setFlat(false)}}>三维</button>
@@ -198,19 +203,29 @@ export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:E
       </div>}
       {inspect?<button type="button" className="button outline wide" onClick={close}>关闭</button>:
        <button className="button primary wide choose-target" type="button" disabled={!canSave}
-         onClick={()=>{if(candidate&&canSave)save?.(candidate)}}>确认位置</button>}
+         onClick={()=>{if(candidate&&canSave)save?.(candidate)}}>{photos&&photos.length>1?'为 '+photos.length+' 张确认位置':'确认位置'}</button>}
     </div>
    </div>
+   {reference!==null&&photos?.[reference]&&<Dialog title={'第 '+photos[reference].number+' 张照片'} onClose={()=>viewPhoto(null)}>
+    <div className="loc-lightbox">
+     <img src={photos[reference].url} alt="对照照片"/>
+     <div>
+      {photos.length>1&&<button type="button" className="text" disabled={!reference} onClick={()=>viewPhoto(reference-1)}>上一张</button>}
+      <button type="button" className="button outline" onClick={()=>viewPhoto(null)}>返回选点</button>
+      {photos.length>1&&<button type="button" className="text" disabled={reference===photos.length-1} onClick={()=>viewPhoto(reference+1)}>下一张</button>}
+     </div>
+    </div>
+   </Dialog>}
  </dialog>
 }
 
-export function TargetMap({value,choose}:{value:Placement;choose:(p:Marked)=>void}){
+export function TargetMap({value,choose,photos}:{value:Placement;choose:(p:Marked)=>void;photos?:Reference[]}){
  const [dialog,open]=useState<{seed?:Marked;flat?:boolean}|null>(null);
  const selected=value.target?{...value,target:value.target}:undefined;
  const marker=selected&&planXY(selected.target.x,selected.target.y);
  return <section className="subject-pick">
    <div className="place-heading">
-     <h2 className="field-label" id="subject-title">照片里的位置</h2>
+     <h2 className="field-label" id="subject-title">{photos?.length?(photos.length===1?'第 '+photos[0].number+' 张的位置':'选中 '+photos.length+' 张的位置'):'照片里的位置'}</h2>
      <button type="button" className="text" onClick={()=>open({seed:selected,flat:true})}><Expand/>放大地图</button>
    </div>
    <button type="button" className="subject-map" aria-label="在校园俯视图上选择照片里的位置"
@@ -225,8 +240,8 @@ export function TargetMap({value,choose}:{value:Placement;choose:(p:Marked)=>voi
    </button>
    {value.place?<button type="button" className="picked-info" onClick={()=>open({seed:selected})}>
      <MapPin/><span>{describe(value)}</span><ChevronRight/>
-   </button>:<p className="pick-hint">点地图选位置，可进入室内。</p>}
-   {dialog&&<LocationEditor seed={dialog.seed} startFlat={dialog.flat} close={()=>open(null)}
+   </button>:<p className="pick-hint">点地图，标出照片里的位置。</p>}
+   {dialog&&<LocationEditor seed={dialog.seed} photos={photos} startFlat={dialog.flat} close={()=>open(null)}
        save={p=>{choose(p);open(null)}}/>}
  </section>
 }

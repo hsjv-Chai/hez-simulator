@@ -1,6 +1,6 @@
 # 滨江校区选点数据
 
-[先看选点页](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?locate=1) · [数据清单](../lib/coverage.json) · [交互实现](../app/locator/) · [射线测试](../scripts/location.test.ts)
+[选照片后标位置](https://loughshinny102.github.io/HZ2-Binjiang/contribute/) · [数据清单](../lib/coverage.json) · [交互实现](../app/locator/) · [射线测试](../scripts/location.test.ts)
 
 日常修改投稿界面无需安装 Blender。版本库已包含 `public/picker/` 内的地图、8 个压缩网格和 `lib/coverage.json`。前端直接使用这些文件。需要更新校园几何时才重新提取。
 

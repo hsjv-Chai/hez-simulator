@@ -24,12 +24,11 @@
     ]
   },
   "include": [
-    "offline",
+    "pages",
     "scripts/location.test.ts",
     "lib",
     "app/*.tsx",
     "app/media.ts",
-    "app/draft.ts",
     "app/progress",
     "app/privacy",
     "app/review/Review.tsx"

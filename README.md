@@ -4,11 +4,7 @@
 
 ## [校园照片投稿](https://loughshinny102.github.io/HZ2-Binjiang/contribute/)
 
-[私密投稿](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/)免登录，每组最多 9 张，提交后可凭回执码[查询或撤回](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/progress)。
-
-[GitHub 公开投稿](https://github.com/Loughshinny102/HZ2-Binjiang/issues/new?template=campus-photo.yml)需要登录，附件上传后即公开。
-
-[查看投稿说明](contribute/README.md)
+扫码免登录，一次可选 9 张。逐张或多选标记照片里的位置，最后统一提交。凭回执码可[查询或撤回](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?progress=1)。[投稿说明](contribute/README.md)
 
 <br clear="right">
 

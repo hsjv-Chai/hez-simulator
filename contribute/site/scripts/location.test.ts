@@ -25,6 +25,21 @@ ok.equal(test(entries[2]),true)
 const blank=planMark(-235,268)
 ok.equal(test(blank),false);ok.equal(test(writtenMark(blank,'   ')),false)
 ok.equal(test(writtenMark(blank,'校门附近新建连廊')),true)
+// Legacy submissions used a single mark. New clients bind each mark to its own file.
+const details={...entries[2],pin:null,credit:'',permit:'model',attest:true,policy:POLICY,direction:'不确定',taken:'近期照片',note:''};
+const assignments=[entries[1],entries[2],entries[1],writtenMark(blank,'校门附近新建连廊')];
+const manifest=Array.from({length:9},(_,i)=>({sha:String(i).repeat(64),w:640,h:480,bytes:2048,location:assignments[i%4]}));
+const checkBatch=(m:unknown)=>submission.safeParse({details,manifest:m});
+const result=checkBatch(manifest);
+ok(result.success);
+ok.deepEqual(result.data.manifest,manifest);
+ok.deepEqual(result.data.details.target,manifest[0].location.target);
+ok(checkBatch(manifest.map(({location,...old})=>old)).success);
+ok(!checkBatch([...manifest,manifest[0]]).success);
+for(const location of [undefined,blank,{...entries[1],target:{...entries[1].target,x:1200}}]){
+ ok(!checkBatch([manifest[0],{...manifest[1],location}]).success);
+}
+console.log('Independent, shared and legacy locations, limits and incomplete batches OK');
 ok.equal(test({place:'stand',other:''}),true)
 ok.equal(test({place:'other',other:'旧包'}),true)
 for(let i=1;i<20;i++){
