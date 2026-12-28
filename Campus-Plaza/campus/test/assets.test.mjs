@@ -139,7 +139,11 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
     const n = bytes.readUInt32LE(12)
     const doc = JSON.parse(bytes.toString('utf8', 20, 20 + n))
     assert.ok(!doc.buffers.some((b) => b.uri))
-    if (name === 'core') assert.equal(doc.nodes.filter((node) => node.name === 'outer-lawn').length, 1)
+    if (name === 'core') {
+      for (const part of ['outer-lawn', 'outer-planters']) {
+        assert.equal(doc.nodes.filter((node) => node.name === part).length, 1, part)
+      }
+    }
     const buffer = bytes.subarray(28 + n)
     const decode = (id) => {
       const attr = doc.accessors[id]
@@ -186,6 +190,38 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
         const bytes = new Uint8Array(surface.buffer)
         const offset = doc.accessors[p.attributes._SURFACE].byteOffset
         assert.equal(ids.filter((i) => bytes[i * surface.byteStride + offset] === 32 + 16).length, 42 * 3)
+      }
+      if (node.name === 'outer-planters') {
+        const beds = JSON.parse(readFileSync(root + 'plants.json')).filter(([kind]) => kind === 'bed')
+        const surface = decode(p.attributes._SURFACE)
+        const kind = new Uint8Array(surface.buffer, doc.accessors[p.attributes._SURFACE].byteOffset)
+        const data = new DataView(v.buffer)
+        const position = (i, axis) =>
+          node.translation[axis] +
+          (node.scale[axis] * data.getUint16(i * v.byteStride + 2 * axis, true)) / 65535
+        let rim = -Infinity
+        const soil = []
+        for (let i = 0; i < v.count; i++) {
+          const type = kind[i * surface.byteStride]
+          if (type === 22) rim = Math.max(rim, position(i, 1))
+          else {
+            assert.equal(type, 23)
+            soil.push([position(i, 0), position(i, 1), position(i, 2)])
+          }
+        }
+        assert.equal(beds.length, 3)
+        assert.equal(soil.length, beds.length * 4)
+        for (const [, x, y, z, w, d] of beds) {
+          // Each edge extends 1 cm into the stone to avoid a visible crack.
+          for (const dx of [-1, 1]) {
+            for (const dz of [-1, 1]) {
+              const u = x + dx * (w / 2 + 0.01)
+              const v = z + dz * (d / 2 + 0.01)
+              assert.ok(soil.some(([a, h, b]) => Math.hypot(a - u, h - y, b - v) < 0.001))
+            }
+          }
+          assert.ok(Math.abs(rim - y - 0.038) < 0.001)
+        }
       }
       if (node.extras?.matrices) {
         for (const mat of node.extras.matrices) assert.ok(mat.length === 12 && mat.every(Number.isFinite))

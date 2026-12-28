@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { garden } from '../../src/foliage.js'
 import { reflectionLayer } from '../../src/reflections.js'
+import { groundcover } from './groundcover.js'
 
 // Draw three orthographic silhouettes of each *actual* instanced tree at
 // startup. Far stands and the peripheral avenue share this one GPU atlas.
@@ -103,7 +104,7 @@ function cross() {
 export function landscape(renderer, trees, plants, materials, compact) {
   const group = garden(
     trees,
-    plants.filter((p) => p[0] !== 'avenue'),
+    plants.filter((p) => p[0] !== 'avenue' && p[0] !== 'bed'),
     materials,
   )
   const batches = new Map(),
@@ -125,6 +126,14 @@ export function landscape(renderer, trees, plants, materials, compact) {
   }
   const indices = new Map([...templates.keys()].map((s, i) => [s, i * 3]))
   const avenue = plants.filter((p) => p[0] === 'avenue')
+  const beds = groundcover(
+    plants.filter((p) => p[0] === 'bed'),
+    materials.herb,
+    compact,
+  )
+  materials.uniforms.bedShade.value = beds.shade.texture
+  materials.uniforms.bedRect.value = beds.shade.rect
+  group.add(...beds.meshes)
   const count = avenue.length + [...batches.keys()].reduce((n, p) => n + p.length, 0)
   const shape = cross()
   const cols = new T.InstancedBufferAttribute(new Float32Array(count), 1)
@@ -165,6 +174,7 @@ export function landscape(renderer, trees, plants, materials, compact) {
   function update(p) {
     if (last.distanceToSquared(p) < 0.64) return false
     last.copy(p)
+    beds.update(p)
     let changed = false
     for (const b of pieces) {
       const cutoff = (compact ? 26 : 38) + (b.detailed ? 6 : 0)

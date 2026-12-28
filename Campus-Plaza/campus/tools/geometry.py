@@ -12,6 +12,7 @@ from collections import defaultdict
 
 import numpy as np
 from panels import names as panels
+from planters import library_beds
 from render import stations
 from source import (
     WORK,
@@ -96,15 +97,20 @@ def write(group, name, parts):
     p = p.reshape(-1, 3)
     n = n.reshape(-1, 3)
     n /= np.maximum(1.0e-8, np.linalg.norm(n, axis=1, keepdims=True))
+    # Most meshes have flat face colours. The planter profiles carry
+    # per-vertex shading across the stones and their bevels.
+    stride = 3 if c.ndim == 2 else 1
+    c = c.reshape(-1, 4)
+    color = np.rint(c * [255, 255, 255, 1])
     key = np.column_stack(
-        [np.rint(p * 2500), np.rint(n * 127), np.repeat(np.rint(c * [255, 255, 255, 1]), 3, axis=0)]
+        [np.rint(p * 2500), np.rint(n * 127), np.repeat(color, stride, axis=0)]
     ).astype('<i4')
     _, index, ids = np.unique(key.view('V40').ravel(), return_index=True, return_inverse=True)
-    p, n, c = p[index], n[index], c[index // 3].copy()
+    p, n, c = p[index], n[index], c[index // stride].copy()
     if not fast and (group != 'city' and not name.startswith(('mirror', 'glass', 'green', 'inst'))):
         # Large pavement triangles use the independent irradiance map. Use the
         # same contact shading at the boundaries of neighbouring chunks.
-        mask = (c[:, 3] < 32) & ~np.isin(c[:, 3], [9, 11, 12])
+        mask = (c[:, 3] < 32) & ~np.isin(c[:, 3], [9, 11, 12, 22, 23])
         if mask.any():
             a = np.ascontiguousarray(p[mask])
             b = np.ascontiguousarray(n[mask])
@@ -272,7 +278,7 @@ def indoor(house):
     flush()
 
 
-def yard():
+def yard(plants):
     blockers = []
     for key, obs in placed.items():
         obs = [o for o in obs if is_shell(o)]
@@ -332,6 +338,12 @@ def yard():
                 water = 'lake' if (kind == 20).any() else 'wall' if '石壁' in name else 'pool'
                 split('core', 'mirror-' + water, q, b, c, liquid)
             keep = ~liquid & ~tiles & (mx[:, 2] > -0.4) & (size > 1.0e-8)
+            if name == '红色盆花与树池':
+                # Keep the source volume in the neighbourhood shadow bake.
+                # Give the inset soil and dressed stones a shared precision grid.
+                replaced, beds = library_beds(q, label, c, plants)
+                keep &= ~replaced
+                store('core', 'outer-planters', *beds)
             if fitted_curtains(o):
                 keep &= ~fabric[m]
             if not keep.any():
@@ -411,10 +423,11 @@ def yard():
 
 
 if __name__ == '__main__':
-    yard()
+    plants = manifest['plants'].copy()
+    yard(plants)
     for house in sorted({v['house'] for v in stations() if v.get('house')}):
         indoor(house)
     (directory / 'groups.json').write_text(
         json.dumps(dict(chunks=chunks, info=info, lod=lod), separators=(',', ':'))
     )
-    (out / 'plants.json').write_text(json.dumps(manifest['plants'], separators=(',', ':')))
+    (out / 'plants.json').write_text(json.dumps(plants, separators=(',', ':')))

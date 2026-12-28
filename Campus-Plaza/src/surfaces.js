@@ -51,6 +51,12 @@ void main() {
   #endif
   #ifdef USE_INSTANCING
     p = instanceMatrix * p;
+    #ifdef HERB
+      // The plants vary independently in height. Correct their normals
+      // for the vertical stretch before rotating into the bed.
+      vec3 sx=instanceMatrix[0].xyz, sy=instanceMatrix[1].xyz;
+      n.y*=dot(sx,sx)/dot(sy,sy);
+    #endif
     n = mat3(instanceMatrix) * n;
     #ifdef USE_INSTANCING_COLOR
       base *= instanceColor;
@@ -86,8 +92,16 @@ uniform float hasCampusLight, interior;
     uniform bool hasBark;
   #endif
   #ifndef GREENERY
-    uniform sampler2D grassTex;
+    uniform sampler2D grassTex, bedShade;
+    uniform vec4 bedRect;
     uniform bool hasGrass;
+    // Ignore the seams in the source's 5x5 granite grid. The coping
+    // and wall already have their own recessed joints in the mesh.
+    float granite(vec2 p, vec2 tile) {
+      vec2 mirrored=abs(2.*fract(p*.5)-1.);
+      vec2 uv=tile*.2+.012+mirrored*.176;
+      return texture2D(grainTex,uv,detailBias).r-.5;
+    }
   #endif
   // Recover the signed detail encoded by campus/tools/nature.py.
   float relief(float level) { return (level-.5)*(255./28.); }
@@ -130,6 +144,15 @@ void main() {
       vec4 tile = texture2D(leaves,leafUV,detailBias);
       if(tile.a < .45) discard;
       albedo *= tile.rgb;
+    #endif
+    #ifdef HERB
+      // Fade out the midrib and the curled edges before they become subpixel.
+      float across=2.*abs(leafUV.x-.5);
+      float rib=1.-smoothstep(.01,.115,across);
+      float rim=smoothstep(.65,1.,across);
+      float fine=1.-smoothstep(.05,.42,fwidth(across));
+      float stripes=texture2D(grainTex,leafUV*vec2(.043,.081)+.031,detailBias).r-.5;
+      albedo*=1.+(.53*rib+.23*rim-.17*across+stripes*.86)*fine;
     #endif
     #ifdef TRUNK
       if(hasBark && dist<26.) {
@@ -193,6 +216,21 @@ void main() {
         albedo*=.83+timber*.34;
       }
       if(k==15 || k==17) albedo*=.81+texture2D(grainTex,coord/3.3,detailBias).r*.38;
+      if(k==22) {
+        // Dressed stone in the library courtyard. Use the existing granite
+        // map in both modes, with a finer grain over the larger mineral veins.
+        float flecks = granite(mat2(5.8,1.79,-1.79,5.8)*coord,vec2(1.,1.));
+        float veins = granite(mat2(1.85,-.67,.67,1.85)*coord,vec2(2.,4.));
+        albedo*=max(.38,1.+1.08*flecks+.55*veins);
+      }
+      if(k==23) {
+        vec2 p=world.xz;
+        float grit = granite(mat2(7.7,2.67,-2.67,7.7)*p,vec2(3.,1.));
+        float earth = granite(mat2(2.41,3.43,-3.43,2.41)*p,vec2(4.,4.));
+        if (hasGrass) earth = texture2D(grassTex,p/1.18,detailBias).r-.5;
+        float shade = texture2D(bedShade,(p-bedRect.xy)*bedRect.zw).r;
+        albedo*=max(.23,1.+2.1*grit+2.32*earth)*shade;
+      }
       if(k==16) {
         albedo*=vec3(.84,1.08,.9);
         if(hasGrass) {
@@ -301,6 +339,8 @@ export function makeSurfaces(textures, campus = false) {
       silver: { value: textures.probe },
       barkTex: { value: null },
       grassTex: { value: null },
+      bedShade: { value: null },
+      bedRect: { value: new T.Vector4() },
       hasBark: { value: false },
       hasGrass: { value: false },
       campusLight: { value: null },
@@ -401,7 +441,10 @@ export function makeSurfaces(textures, campus = false) {
     static: solid({}),
     floor: solid({ GROUND: 1 }),
     branch: solid({ GREENERY: 1 }),
-    ...(campus && { trunk: solid({ GREENERY: 1, TRUNK: 1 }) }),
+    ...(campus && {
+      trunk: solid({ GREENERY: 1, TRUNK: 1 }),
+      herb: solid({ GREENERY: 1, HERB: 1 }),
+    }),
     leaf: solid({ GREENERY: 1, SPRIG: 1 }),
     sky,
     water,
