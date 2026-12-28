@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {bounds,worldXY,planXY,inMap,planMark,surfaceMark,type Room,type Vec,type Marked} from '@/lib/location';
-import {camera,clamp,home,near,pan,project,ray,turn,walk,zoom,type Pose,type View} from './camera';
+import {approach,camera,clamp,home,lookAt,lookDrag,near,pan,project,ray,turn,walk,zoom,type Pose,type View} from './camera';
 import {intersect,type Geometry} from './mesh';
 import {renderer} from './graphics';
 import {pointers} from './pointers';
@@ -101,9 +101,7 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    if(eye&&point){
      // A façade or the back of a cabinet can be invisible from the default
      // direction. Return to the chosen side, with the point at screen centre.
-     const x=point[0]-eye[0],y=point[1]-eye[1],z=eye[2]-point[2];
-     state={focus:goal,yaw:Math.atan2(x,y),pitch:Math.atan2(z,Math.hypot(x,y)),
-       distance:Math.hypot(x,y,z)};
+     state=lookAt(eye,point);
      return;
    }
    if(room&&!force){
@@ -112,12 +110,18 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
      goal[2]+=.65;
    }
    const pass=current?.target.part==='看台后南北通道';
-   state=home(goal,room,el.clientWidth/Math.max(1,el.clientHeight),pass);
-   if(force&&point)state.distance=Math.min(state.distance,room?9:32);
+   state=home(goal,room,el.clientWidth/Math.max(1,el.clientHeight),pass,force&&!!point);
  }
  function request(){if(!frame)frame=requestAnimationFrame(draw)}
- let started=0,animating=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const instant=()=>{animating=false;request()};
+ let shown:Pose|undefined,started=0;
+ let animating=!choice?.target.virtualEye&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function takeControl(){
+   if(!animating)return;
+   // Freeze the current displayed eye before the very first input delta.
+   animating=false;
+   if(shown)state=shown;
+   request();
+ }
  function draw(now:number){
    frame=0;
    const w=el.clientWidth,h=el.clientHeight;
@@ -127,10 +131,11 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    let pose=state;
    if(animating){
      if(!started)started=now;
-     const t=clamp((now-started)/(room?410:610),0,1),k=(1-t)**3;
-     pose={...state,pitch:state.pitch+(1.49-state.pitch)*k,yaw:state.yaw*(1-k),distance:state.distance*(1+(room?.9:2.65)*k)};
+     const t=(now-started)/(room?410:610);
+     pose=approach(state,t,room);
      animating=t<1;
    }
+   shown=pose;
    view=camera(pose,w/h);painter.draw(view,w,h,hold||active||animating);
    compass.style.transform='rotate('+(-state.yaw)+'rad)';
    if(point){
@@ -141,7 +146,7 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
  point=position(current);focus();
  function pick(u:number,v:number){
    if(!view)return;
-   animating=false;
+   takeControl();
    const d=ray(view,u,v),hit=intersect(mesh,view.eye,d,near);
    if(hit&&inMap(hit.x,hit.y)){
      choose(surfaceMark(hit,room,view.eye));return;
@@ -156,12 +161,14 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    onMiss();
  }
  const off=pointers(el,{
+   start:takeControl,
    tap:pick,
    drag:(dx,dy,panning)=>{
-     if(panning)pan(state,dx,dy,el.clientHeight,room);else turn(state,dx,dy);
-     hold=true;instant();
+     if(panning)pan(state,dx,dy,el.clientHeight,room);
+     else lookDrag(state,dx,dy,el.clientHeight);
+     hold=true;request();
    },
-   scale:(s)=>{zoom(state,s,room);hold=true;instant()},
+   scale:(s)=>{takeControl();zoom(state,s,room);hold=true;request()},
    rest:()=>{hold=false;request()}
  });
  const movement=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']);
@@ -171,16 +178,21 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
    if(field?.closest('input,textarea,select,[contenteditable=true]'))return;
    if(movement.has(e.code)){
      keys.add(e.code);
-     if(!e.code.startsWith('Shift')){e.preventDefault();instant()}
+     if(!e.code.startsWith('Shift')){e.preventDefault();takeControl();request()}
      return;
    }
    if(field!==el)return;
+   if(!['Enter',' ','=','+','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+   takeControl();
    if(e.key==='Enter'||e.key===' ')pick(.5,.5);
    else if(e.key==='='||e.key==='+')zoom(state,.78,room);
    else if(e.key==='-')zoom(state,1.28,room);
-   else if(e.key.startsWith('Arrow'))turn(state,e.key==='ArrowLeft'?17:e.key==='ArrowRight'?-17:0,e.key==='ArrowUp'?-17:e.key==='ArrowDown'?17:0);
-   else return;
-   e.preventDefault();instant();
+   else {
+     const step=(e.shiftKey?1:4)*Math.PI/180;
+     turn(state,e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0,
+       e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0);
+   }
+   e.preventDefault();request();
  }
  const up=(e:KeyboardEvent)=>{if(keys.delete(e.code))request()};
  const stop=()=>{keys.clear();hold=false;request()};
@@ -193,10 +205,11 @@ export function attachModel(el:HTMLCanvasElement,marker:HTMLElement,compass:SVGS
  return {
    mark(p){current=p;point=position(current);request()},
    command(c){
+     takeControl();
      if(c==='home')focus(true);
      else if(c==='north')state.yaw=0;
      else zoom(state,c==='in'?.7:1.43,room);
-     instant();el.focus({preventScroll:true});
+     request();el.focus({preventScroll:true});
    },
    close(){
      off();observer.disconnect();cancelAnimationFrame(frame);

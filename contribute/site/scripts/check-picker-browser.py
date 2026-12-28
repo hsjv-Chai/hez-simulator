@@ -69,6 +69,27 @@ def run(browser):
         expect(button("确认位置")).to_be_enabled()
         visible_frame(page, canvas, room["id"] + " after tap")
         if room["id"] == "zhongyun-class2":
+            # A turn in place leaves the same physical point selected. It
+            # moves on screen, unlike an orbit with the pin at its centre.
+            current = page.locator(".loc-label").inner_text()
+            box = canvas.bounding_box()
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            page.mouse.move(cx, cy)
+            page.mouse.down()
+            page.mouse.move(cx + 44, cy + 18, steps=6)
+            page.mouse.up()
+            page.wait_for_function("""() => {
+                const pin = document.querySelector('.loc-stage .pin-target')
+                return !pin.hidden && parseFloat(pin.style.left)<47 && parseFloat(pin.style.top)<49
+            }""")
+            visible_frame(page, canvas, "in-place look")
+            if page.locator(".loc-label").inner_text() != current:
+                raise AssertionError("a drag must not replace the selected point")
+            button("回到标记").tap()
+            page.wait_for_function("""() => {
+                const pin = document.querySelector('.loc-stage .pin-target')
+                return !pin.hidden && Math.abs(parseFloat(pin.style.left)-50)<.1
+            }""")
             for size in [dict(width=720, height=360), PORTRAIT]:
                 page.set_viewport_size(size)
                 visible_frame(page, canvas, room["id"] + " resize")

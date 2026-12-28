@@ -77,7 +77,7 @@ function World(props:WorldProps){
      </div>
      <span className="plan-north" aria-hidden="true">北</span>
    </div>:<canvas key={String(software)} ref={canvas} className="campus-model" role="application" tabIndex={0}
-      aria-label="校园三维模型。拖动旋转，WASD 移动，方向键转向，回车选择中心"/>}
+      aria-label="校园三维模型。拖动转头，WASD 移动，方向键转向，回车选择中心"/>}
    <span ref={pin} className="pin-target" aria-label={chosen?describe(chosen):undefined} hidden><i/></span>
    {!inspect&&<span className="key-aim" aria-hidden="true"/>}
    {busy&&<div className="loc-loading" role="status"><i/>正在载入{room?'室内':'校园'}</div>}
@@ -171,8 +171,8 @@ export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:E
       {fallback?<div className="loc-warning" role="status">模型暂时无法载入，可直接在俯视图选点。</div>:
        <div className="loc-help">
          {!flat&&!inspect&&!pending&&!manual&&<span>点选细节 · </span>}
-         <span className="loc-keys">{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动旋转 · 滚轮缩放'}</span>
-         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'拖动旋转 · 双指移动或缩放'}</span>
+         <span className="loc-keys">{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
+         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'拖动转头 · 双指移动或缩放'}</span>
        </div>}
       {!flat&&!!spaces.length&&!inspect&&!writing&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
         <button type="button" aria-pressed={!room} onClick={()=>space()}>室外</button>

@@ -2,6 +2,7 @@
 // A short tap and a drag have separate lifecycles. Releasing the last finger
 // after a pinch must never replace a previously confirmed point.
 type Actions={
+  start?:()=>void;
   tap:(u:number,v:number)=>void;
   drag:(x:number,y:number,panning:boolean)=>void;
   scale:(ratio:number,u:number,v:number)=>void;
@@ -18,7 +19,7 @@ export function pointers(el:HTMLElement,a:Actions){
  };
  function down(e:PointerEvent){
    if(e.button!==0&&e.button!==1&&e.button!==2)return;
-   if(!fingers.size){started=pos(e);moved=e.button!==0}
+   if(!fingers.size){a.start?.();started=pos(e);moved=e.button!==0}
    else moved=true;
    fingers.set(e.pointerId,pos(e));
    el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);

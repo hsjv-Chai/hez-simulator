@@ -1,11 +1,11 @@
 import {strict as ok} from 'node:assert'
 import {planMark,worldXY,planXY,surfaceMark,validLocation,writtenMark,describe,coverage} from '../lib/location';
-import {camera,ray,project,walk,home} from '../app/locator/camera';
+import {approach,camera,home,lookAt,lookDrag,pan,project,ray,turn,walk,zoom} from '../app/locator/camera';
 import {submission} from '../lib/form';
 import {POLICY} from '../lib/intake';
 import {readFileSync} from 'node:fs';
 import {loadGeometry,intersect,openStands} from '../app/locator/mesh';
-import type {MeshFile} from '../lib/location';
+import type {MeshFile,Vec} from '../lib/location';
 export async function check(){
 const entries=[]
 for(let i=0;i<181;i++)for(let j=0;j<121;j++){
@@ -27,15 +27,70 @@ ok.equal(test(writtenMark(blank,'校门附近新建连廊')),true)
 ok.equal(test({place:'stand',other:''}),true)
 ok.equal(test({place:'other',other:'旧包'}),true)
 for(let i=1;i<20;i++){
- const p={focus:[102,112,8] as [number,number,number],yaw:0.32*i,pitch:.073*i,distance:30}
+ const p={eye:[102,112,8] as [number,number,number],yaw:0.32*i,pitch:.073*i,distance:30}
  const c=camera(p,1.34)
  const [x,y]=[i/20,.3]
  const f=ray(c,x,y),q=project(c.clip,c.eye[0]+37*f[0],c.eye[1]+37*f[1],c.eye[2]+37*f[2])
  ok(Math.abs(q.u-x)<.000002&&Math.abs(q.v-y)<.000002)
- const origin=p.focus.slice()
+ const origin=p.eye.slice()
  walk(p,new Set(['KeyW']),.04)
- ok(c.forward.reduce((n,d,i)=>n+d*(p.focus[i]-origin[i]),0)>0)
+ ok(c.forward.reduce((n,d,i)=>n+d*(p.eye[i]-origin[i]),0)>0)
 }
+// Free-look is about the actual eye, including during an interrupted fly-in.
+let turns=0;
+const distance=(a:Vec,b:Vec)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+for(const room of [undefined,...coverage.rooms]){
+ for(const aspect of [.41,.67,1,1.6,2.21]){
+   const target:Vec=room?[...room.center]:[156,112,.05];
+   const finish=home(target,room,aspect);
+   for(const t of [0,.08,.3,.91,1]){
+     const s=approach(finish,t,room);
+     const saved:Vec=[...s.eye],before=camera(s,aspect),range=s.distance;
+     const aim=project(before.clip,...target);
+     ok(Math.abs(aim.u-.5)<1e-5&&Math.abs(aim.v-.5)<1e-5);
+     lookDrag(s,72,-58,620);
+     const after=camera(s,aspect);
+     ok(distance(before.forward,after.forward)>.1);
+     ok.deepEqual(after.eye,saved);
+     const shifted=project(after.clip,...target);
+     ok(shifted.u<.5&&shifted.v>.5,'drag right and up must move the old target left and down');
+     for(let j=0;j<120;j++){
+       turn(s, .19,Math.sin(j*.13)*.16);
+       const view=camera(s,aspect);
+       ok.deepEqual(view.eye,saved);
+       ok.equal(s.distance,range);
+       ok(distance(ray(view,.5,.5),view.forward)<1e-10);
+       turns++;
+     }
+     s.yaw=0;ok.deepEqual(camera(s,aspect).eye,saved);
+     const restore=lookAt(saved,target);
+     ok.deepEqual(restore.eye,saved);
+     ok(distance(camera(restore,aspect).forward,before.forward)<1e-8);
+   }
+ }
+}
+// W follows the new camera ray, S reverses it. Right and left strafe.
+// Use an elevated sample away from the motion limits.
+for(const heading of [-2.8,-1.3,0,.75,2.1,9.1]){
+ for(const pitch of [-1.4,-.4,0,.3,1.41]){
+   const p={eye:[8,80,40] as Vec,yaw:0,pitch:0,distance:37};
+   turn(p,heading,pitch);
+   const c=camera(p,.75);
+   for(const [key,axis,sign] of [['W',c.forward,1],['S',c.forward,-1],['D',c.right,1],['A',c.right,-1]] as const){
+     const origin:Vec=[...p.eye];
+     walk(p,new Set(['Key'+key]),.05);
+     const shift=p.eye.map((v,i)=>v-origin[i]) as Vec;
+     const step=Math.hypot(...shift);
+     ok(step>0&&Math.abs(shift.reduce((d,v,i)=>d+v*axis[i]*sign,0)/step-1)<1e-10);
+   }
+   ok(distance(c.eye,p.eye)<1e-10);
+   const start:Vec=[...p.eye];
+   pan(p,40,15,725);ok(distance(p.eye,start)>.2);
+   pan(p,-40,-15,725);ok(distance(p.eye,start)<1e-9);
+   zoom(p,.8);zoom(p,1/.8);ok(distance(p.eye,start)<1e-9);
+ }
+}
+console.log('Fixed-eye turns',turns,'plus forward, strafe, pan and dolly checks OK');
 console.log('21901 plan roundtrips, two distinct points, legacy/manual form, ray & heading checks OK',coverage.zones.length)
 const globalAssets:Record<string,string>={};
 Object.assign(globalThis,{__hzAssets:globalAssets})
