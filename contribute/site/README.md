@@ -14,9 +14,11 @@ npm test
 ```
 
 1. 检查客户端及收件端类型、36 个历史地点标识、56 个选区、7 个室内切片、16 个内嵌文件和内嵌脚本的完整性。本地打开 `dist/index.html` 可测试选图和选点，收件只向正式站点与指定的 Pages 来源开放。
-2. 将这一个文件原样同步到 [HZ2-Binjiang/docs/contribute/index.html](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，核对 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
+2. 从 `dist/pages/` 同步 `index.html` 和它引用的两个 `picker/*.dat` 文件到 [HZ2-Binjiang/docs/contribute/](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，保持相对路径，核对三份文件的 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
 3. [Pages 客户端](pages/start.tsx)和原站都直接显示「选择照片」。旧二维码、旧的选点和打包链接仍能打开这个界面。页面不会探测服务或自动跳转。查询和隐私说明分别用 `?progress=1` 和 `?privacy=1`。
-4. 先部署支持逐张位置的收件站，确认 Pages 来源的预检与匿名提交正常，再更新 Pages。Pages 只向指定收件站发送请求。点击提交后建立一个批次，逐张传送处理过的 JPEG，核验完成只签发一份回执。中断后可在当前页续传。
+4. 先部署支持逐张位置的收件站，确认 Pages 来源的预检与匿名提交正常，再更新 Pages。Pages 从同一目录按需读取三维资源，投稿请求只发往指定收件站。点击提交后建立一个批次，逐张传送处理过的 JPEG，核验完成只签发一份回执。中断后可在当前页续传。
+
+首屏内嵌两张俯视图。点选后才读取室外模型，进入室内时读取七处场景共用的文件。静态请求不含照片、坐标或房间名。模型尚未载入时，可以直接确认地图点位。室内载入失败时，已选择的房间会填入可编辑的位置说明。
 
 ## 地点与投稿
 
@@ -71,17 +73,19 @@ python -m pip install playwright Pillow
 python -m playwright install webkit chromium
 python scripts/check-picker-browser.py --browser webkit
 python scripts/check-picker-browser.py --browser chromium
+python scripts/check-picker-browser.py --browser webkit --pages
+python scripts/check-picker-browser.py --browser chromium --pages
 python scripts/check-delivery-browser.py --browser webkit
 python scripts/check-delivery-browser.py --browser chromium
 ```
 
-也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核摇杆松手停止、原地转向、返回标记、边缘图钉、选图前隐藏地图以及逐张与多选标记。Chromium 和 Edge 还会模拟两只手同时移动与转向，检查误落针和触摸取消。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
+也可以用 `--browser edge` 调用已安装的 Edge。加 `--pages` 会检查实际发布版本的按需加载，确认七个室内场景只请求一次共用文件。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核摇杆松手停止、原地转向、返回标记、边缘图钉、选图前隐藏地图以及逐张与多选标记。Chromium 和 Edge 还会模拟两只手同时移动与转向，检查误落针和触摸取消。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
 
-[提交测试](scripts/check-delivery-browser.py)用内存模拟收件站。选 9 张卡片并全选标记，再单独更改第 3 张。第一次建立投稿时断网，重试后第 2 张上传时再断网。检查重试前后的位置与顺序、续传起点、唯一回执、查询和撤回。Chromium 还会比对上传内容与文件摘要。WebKit 的拦截接口可能省去图片正文，按每张不同的尺寸核对顺序。此测试不代表正式收件服务在线。
+[提交测试](scripts/check-delivery-browser.py)用内存模拟收件站。选 9 张卡片并全选标记，再单独更改第 3 张和第 5 张。分别模拟室外模型迟迟未返回、室外模型下载失败和室内模型下载失败。第一次建立投稿时断网，重试后第 2 张上传时再断网。检查重试前后的位置与顺序、续传起点、唯一回执、查询和撤回。Chromium 还会比对上传内容与文件摘要。WebKit 的拦截接口可能省去图片正文，按每张不同的尺寸核对顺序。此测试不代表正式收件服务在线。
 
 ### 投稿和审核
 
-- 用测试图验证一组多个位置、遮挡和视频选帧。测试提交前没有发出请求，中断后续传仍只有一份回执，照片摘要与位置逐项对应。
+- 用测试图验证一组多个位置、遮挡和视频选帧。测试提交前没有上传照片或位置，中断后续传仍只有一份回执，照片摘要与位置逐项对应。
 - 在线提交后，用私密回执查询进度并撤回测试数据。匿名访问不能读照片。仅在隔离的测试库检查审核、下载、核对摘要与删除。
 - 所有者在 [审核页](https://hz2-binjiang-inbox.netlify.app/review/) 管理审核员。协作者生成 48 小时内有效的协作码，私下核实身份再授权。[旧审核页](https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/review) 仍单独管理旧投稿。GitHub 协作权限不含照片访问权。
 

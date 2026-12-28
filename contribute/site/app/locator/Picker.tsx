@@ -116,6 +116,16 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
  const [writing,write]=useState(false);
  const [text,note]=useState(seed?.other||'');
  const room=roomById(roomId);
+ const file=room?.file||coverage.exterior;
+ const [readyFile,ready]=useState('');
+ // A weak connection must not hold the selected point behind a 3D loading screen.
+ const waiting=!flat&&readyFile!==file.url&&asset(file.url).startsWith('./picker/');
+ useEffect(()=>{
+   if(!waiting)return;
+   let active=true;
+   loadGeometry(file).then(()=>{if(active)ready(file.url)},()=>{if(active)failed()});
+   return ()=>{active=false};
+ },[waiting,file]);
  const place=mark?.place;
  const spaces=coverage.rooms.filter(r=>r.place===place);
  const manual=writing||(!room&&mark?.target.kind==='manual');
@@ -134,9 +144,10 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
    // Retain the text in this dialog in case the contributor switches back.
    if(p.place!==place)note('');
    write(false);
-   if(flat){
+   if(flat||waiting){
+     if(waiting)setFlat(true);
      level(undefined);slice(cutPlace(p));
-     if(!fallback&&firstTap.current)setFlat(false);
+     if(!waiting&&!fallback&&firstTap.current)setFlat(false);
      firstTap.current=false;
    }
    if(!flat&&!room&&cutPlace(p))slice(true);
@@ -152,10 +163,16 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
  }
  function toManual(){
    if(!mark)return;
+   if(waiting)setFlat(true);
+   if(room&&pending)note(displayRoom(room));
    write(true);
    requestAnimationFrame(()=>input.current?.focus());
  }
  function failed(){
+   // Keep a deliberately chosen floor as an editable description if its mesh fails.
+   if(room&&pending&&!inspect){
+     write(true);note(displayRoom(room));
+   }
    error(true);setFlat(true);
  }
  const kind=room?displayRoom(room):'室外';
@@ -174,14 +191,15 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
      <button type="button" className="icon" aria-label="关闭选点" onClick={close}><X/></button>
     </header>
     <div className="loc-stage">
-      <World key={(flat?'plan':room?.id||'campus')+String(cut)} inspect={inspect} flat={flat} room={room} cut={cut} chosen={active} select={select} failed={failed}/>
-      {stand&&!flat&&<button type="button" className="roof-control" aria-pressed={cut} onClick={()=>slice(!cut)}>{cut?'恢复全貌':'剖开看台'}</button>}
+      <World key={(flat||waiting?'plan':room?.id||'campus')+String(cut)} inspect={inspect} flat={flat||waiting} room={room} cut={cut} chosen={waiting?mark:active} select={select} failed={failed}/>
+      {waiting&&<div className="loc-message" role="status">{room?'正在载入室内':'三维载入中，可直接确认位置'}</div>}
+      {stand&&!flat&&!waiting&&<button type="button" className="roof-control" aria-pressed={cut} onClick={()=>slice(!cut)}>{cut?'恢复全貌':'剖开看台'}</button>}
     </div>
     <div className="loc-panel">
-      {fallback?<div className="loc-warning" role="status">模型暂时无法载入，可直接在俯视图选点。</div>:
+      {fallback?<div className="loc-warning" role="status">{room&&manual?'室内模型暂时无法载入，可补充位置后确认。':'模型暂时无法载入，可直接在俯视图选点。'}</div>:
        <div className="loc-help">
-         <span className="loc-keys">{!flat&&!inspect&&!pending&&!manual&&'点选细节 · '}{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
-         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'摇杆移动 · 拖动转头 · 双指缩放'}</span>
+         <span className="loc-keys">{!flat&&!waiting&&!inspect&&!pending&&!manual&&'点选细节 · '}{flat||waiting?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动转头 · 滚轮缩放'}</span>
+         <span className="loc-touch">{flat||waiting?'双指缩放 · 拖动平移':'摇杆移动 · 拖动转头 · 双指缩放'}</span>
        </div>}
       {!flat&&!!spaces.length&&!inspect&&!writing&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
         <button type="button" aria-pressed={!room} onClick={()=>space()}>室外</button>
@@ -193,7 +211,7 @@ export function LocationEditor({seed,startFlat=false,inspect=false,photos,save,c
         {!inspect&&mark&&(!manual?<button type="button" className="text" onClick={toManual}>手填位置</button>:
          mark.target.kind!=='manual'&&<button type="button" className="text" onClick={()=>write(false)}>取消手填</button>)}
       </div>
-      {pending&&<p className="loc-instruction">{across?'已切到这个空间，请点选照片里的位置。':'点一下室内的具体位置。'}</p>}
+      {pending&&!waiting&&<p className="loc-instruction">{across?'已切到这个空间，请点选照片里的位置。':'点一下室内的具体位置。'}</p>}
       {inspect&&candidate?<p className="loc-readout">{positionRecord(candidate).split('　').slice(1).join('　')}</p>:null}
       {!inspect&&manual&&<div className="loc-writing">
         <label htmlFor="other-place">请补充具体位置，谢谢你帮我们补全地图。</label>

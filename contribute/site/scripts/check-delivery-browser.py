@@ -10,11 +10,12 @@ from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-FORM = (ROOT / "dist/index.html").read_bytes()
+FORM = (ROOT / "dist/pages/index.html").read_bytes()
 CONFIG = (ROOT / "lib/intake.ts").read_text(encoding="utf-8")
 API = re.search(r"export const INBOX = '(https://[^']+)'", CONFIG)[1] + "/api/"
 OLD = re.search(r"export const SITE = '(https://[^']+)'", CONFIG)[1] + "/api/"
-ORIGIN = "https://campus-qa.test"
+LANDING = re.search(r"export const GATE = '(https://[^']+)'", CONFIG)[1]
+ORIGIN = "https://" + urlsplit(LANDING).netloc
 CODE = "1EST" + "TEST" * 5
 PROGRESS = dict(id="TEST" * 3, count=9, stage="pending", created=1770000000000,
                 updated=1770000000000, timeline=[])
@@ -36,11 +37,25 @@ def run(browser):
     cors = {"Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Methods": "POST",
             "Access-Control-Allow-Headers": "Content-Type, X-Campus-Client, X-Campus-Receipt, X-Campus-Index, X-Campus-Part"}
 
+    models, held = [], []
     def respond(route):
         req = route.request
-        if req.url in (ORIGIN + "/", ORIGIN + "/?progress=1"):
+        if req.url in (LANDING, LANDING + "?progress=1"):
             documents.append(req.url)
             return route.fulfill(body=FORM, content_type="text/html; charset=utf-8")
+        if req.method == "GET" and re.fullmatch(re.escape(LANDING) + r"picker/outside-[a-f0-9]{12}\.dat", req.url):
+            models.append(req.url)
+            if len(models) == 1:
+                # Keep the first download pending through confirmation. Subsequent attempts fail.
+                held.append(route)
+                return
+            if len(models) == 2:
+                return route.abort()
+            return route.fulfill(body=(ROOT / "dist/pages" / req.url[len(LANDING):]).read_bytes(),
+                                 content_type="application/octet-stream")
+        if req.method == "GET" and re.fullmatch(re.escape(LANDING) + r"picker/inside-[a-f0-9]{12}\.dat", req.url):
+            models.append(req.url)
+            return route.abort()
         if req.url.startswith(OLD):
             if req.method == "OPTIONS":
                 return route.fulfill(status=204, headers=cors)
@@ -94,7 +109,7 @@ def run(browser):
     page = ctx.new_page()
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.set_default_timeout(17000)
-    page.goto(ORIGIN + "/")
+    page.goto(LANDING)
     expect(page.locator(".drop")).to_be_visible()
     expect(page.locator(".subject-map")).to_have_count(0)
     with page.expect_file_chooser() as picker:
@@ -118,15 +133,36 @@ def run(browser):
         box = plan.bounding_box()
         plan.tap(position=dict(x=(x+249)*box["width"]/540, y=(281-y)*box["height"]/300))
         if other:
+            expect(page.locator(".loc-warning")).to_contain_text("俯视图选点")
             page.locator("#other-place").fill(other)
+        else:
+            expect(page.locator(".loc-message")).to_contain_text("可直接确认")
+        expect(page.locator(".choose-target")).to_be_enabled()
         page.locator(".choose-target").tap()
         page.locator(".loc-dialog").wait_for(state="detached")
 
     tap("多选")
     tap("全选")
+    assert not models
     mark(110, 111)
+    assert len(held) == 1
+    with page.expect_event("requestfailed", predicate=lambda req: req.url == models[0]):
+        held.pop().abort()
     row.nth(2).tap()
     mark(-232, 275, "西侧走廊")
+    assert len(models) == 2
+    row.nth(4).tap()
+    plan = page.locator(".subject-map")
+    box = plan.bounding_box()
+    plan.tap(position=dict(x=(1.387+249)*box["width"]/540, y=(281-87.327)*box["height"]/300))
+    page.locator("canvas.campus-model[data-renderer]").wait_for()
+    tap("二层样板间")
+    expect(page.locator(".loc-warning")).to_contain_text("室内模型")
+    expect(page.locator("#other-place")).to_have_value("二层样板间")
+    page.locator("#other-place").fill("二层样板间后墙")
+    page.locator(".choose-target").tap()
+    page.locator(".loc-dialog").wait_for(state="detached")
+    assert len(models) == 4
     page.locator("#attest").check()
     assert not requests and not errors, (requests, errors)
     tap("提交照片")
@@ -141,7 +177,7 @@ def run(browser):
     tap("继续上传")
     expect(page.locator(".done code")).to_have_count(1)
     expect(page.locator(".thanks")).to_have_text("感谢你的照片！让我们一起构建记忆中的二中吧！")
-    assert documents == [ORIGIN + "/"]
+    assert documents == [LANDING]
     assert len(starts) == 2 and starts[0] == starts[1]
     data = starts[0]
     assert data["details"]["taken"] == "近期照片"
@@ -154,13 +190,15 @@ def run(browser):
         loc = item["location"]
         if i == 2:
             assert loc["target"]["kind"] == "manual" and loc["other"] == "西侧走廊"
+        elif i == 4:
+            assert loc["target"]["kind"] == "manual" and loc["other"] == "二层样板间后墙"
         else:
             assert loc == first
     assert slots == [0, 1] + list(range(1, 9)), slots
     assert requests == ["start", "start"] + ["photo"]*10 + ["finish"]
     code = page.locator(".done code").inner_text()
     assert code.replace("-", "") == CODE
-    page.goto(ORIGIN + "/?progress=1")
+    page.goto(LANDING + "?progress=1")
     page.locator("#receipt").fill(code)
     tap("查询")
     tap("撤回这组投稿")
@@ -175,7 +213,7 @@ def run(browser):
     assert requests[-2:] == ["old/status", "old/withdraw"]
     assert not errors, errors
     ctx.close()
-    print("PASS: photo-first, nine locations, failed start, resume, new/legacy receipt isolation, status and withdrawal")
+    print("PASS: slow and failed 3D, photo-first, nine locations, failed start, resume, new/legacy receipt isolation, status and withdrawal")
 
 
 if __name__ == "__main__":

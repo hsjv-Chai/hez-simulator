@@ -9,6 +9,16 @@ type Group={start:number;end:number;place:string;part:string;decor:boolean;lo:Ve
 export type Geometry={xyz:Float32Array;colors:Uint8Array;groups:Group[]};
 type Header={v:number;o:Vec;u:Vec;g:[string,string,string,number,number][]};
 const cache=new Map<string,Promise<Geometry>>();
+const packs=new Map<string,Promise<ArrayBuffer>>();
+async function fetchModel(url:string,limit:number){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),limit);
+ try{
+   const res=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+   if(!res.ok)throw Error('mesh');
+   return await res.arrayBuffer();
+ }finally{clearTimeout(timeout)}
+}
 
 async function readBuffer(file:MeshFile){
  const url=asset(file.url);
@@ -18,17 +28,22 @@ async function readBuffer(file:MeshFile){
    for(let i=0;i<data.length;i++)data[i]=binary.charCodeAt(i);
    return data.buffer;
  }
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),15000);
- try{
-   const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-   if(!res.ok)throw Error('mesh');
-   return await res.arrayBuffer();
- }finally{clearTimeout(timeout)}
+ if(!url.startsWith('./picker/'))return fetchModel(url,15000);
+ const [base,offset]=url.split('#'),start=Number(offset);
+ if(!Number.isSafeInteger(start)||start<0)throw Error('mesh offset');
+ let task=packs.get(base);
+ if(!task){
+  task=fetchModel(base,45000).catch(e=>{packs.delete(base);throw e});
+  packs.set(base,task);
+ }
+ const data=await task;
+ return data.slice(start,start+file.bytes);
 }
 async function unpack(file:MeshFile):Promise<Geometry>{
  const buf=await readBuffer(file);
- if(file.bytes!==buf.byteLength||await digest(buf)!==file.sha256)throw Error('mesh digest');
+ if(file.bytes!==buf.byteLength||await digest(buf)!==file.sha256){
+   packs.delete(asset(file.url).split('#')[0]);throw Error('mesh digest');
+ }
  const raw=gunzipSync(new Uint8Array(buf)),dv=new DataView(raw.buffer,raw.byteOffset,raw.length);
  const offset=4+dv.getUint32(0,true);
  const meta=JSON.parse(new TextDecoder().decode(raw.subarray(4,offset))) as Header;

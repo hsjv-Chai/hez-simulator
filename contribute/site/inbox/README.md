@@ -32,7 +32,7 @@ python scripts/check-delivery-browser.py --browser webkit
 
 | 文件 | 用途 |
 | --- | --- |
-| `dist/index.html` | 上传到 HZ2-Binjiang 的 `docs/contribute/index.html` |
+| `dist/pages/` | 将 `index.html` 及其引用的两份 `picker/*.dat` 原样复制到 HZ2-Binjiang 的 `docs/contribute/` |
 | `dist/inbox/web/` | Netlify 公开网页，仅含审核界面、资源和开源许可 |
 | `dist/inbox/functions/` | Netlify 服务端，禁止放在公开静态资源目录 |
 

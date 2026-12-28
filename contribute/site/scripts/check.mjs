@@ -74,4 +74,28 @@ for(const item of files){
 console.log('OK',records.length,'places,',Object.keys(assets).length,'inlined assets, script integrity verified');
 console.log(model.zones.length,'outline zones,',model.rooms.length,'indoor slices,',packed.reduce((n,r)=>n+r.bytes,0),'geometry bytes');
 console.log('SHA-256',sha(html));
+const lean=await text('dist/pages/index.html');
+assert(Buffer.byteLength(lean)<500000,'Keep the two interactive 2D plans within the landing page budget');
+const inline=Array.from(lean.matchAll(/<script>([\s\S]+?)<\/script>/g),m=>m[1]);
+assert.equal(inline.length,1);
+assert(lean.includes("script-src 'sha256-"+sha(inline[0],'base64')+"'"));
+const values=JSON.parse(inline[0].slice('globalThis.__hzAssets='.length,inline[0].indexOf(';\n')));
+const [overview,before,from,length,after]=JSON.parse(gunzipSync(Buffer.from(values['/picker/plans.gz'],'base64')));
+assert.equal(overview,await text('public/picker/overview.svg'));
+assert.equal(before+overview.slice(from,from+length)+after,await text('public/picker/ground.svg'));
+for(const key of ['/qr.png','/qr.svg','/favicon.svg','/picker/plan.json'])assert.equal(values[key],assets[key]);
+const gate=(await text('lib/intake.ts')).match(/export const GATE = '(https:\/\/[^']+)'/)[1];
+const layers=new Set();
+for(const entry of packed){
+ const [path,off]=values[entry.url].split('#');
+ assert.match(path,/^\.\/picker\/(inside|outside)-[a-f0-9]{12}\.dat$/);
+ assert(path.startsWith(entry===model.exterior?'./picker/outside-':'./picker/inside-'));
+ const data=await readFile('dist/pages/'+path.slice(2));
+ assert(path.endsWith(sha(data).slice(0,12)+'.dat'));
+ assert.equal(sha(data.subarray(Number(off), Number(off)+entry.bytes)),entry.sha256);
+ layers.add(new URL(path,gate).href);
+}
+assert.equal(layers.size,2);
+assert(lean.includes('connect-src '+[...endpoints,...layers].join(' ')+';'));
+console.log('Pages',Buffer.byteLength(lean),'bytes, both plans, common packs and connection rules verified',sha(lean));
 await import('./check-location.mjs');

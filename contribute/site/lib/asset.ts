@@ -1,4 +1,4 @@
-// The standalone Pages build embeds its own copies. The live app requests local assets on demand.
+// Both Pages builds embed their maps. Only the mobile build fetches static mesh packs.
 export const onPages=!!(globalThis as {__hzAssets?:Record<string,string>}).__hzAssets;
 export const uploadHome=onPages?'./':'/';
 export const progressURL=onPages?'?progress=1':'/progress';

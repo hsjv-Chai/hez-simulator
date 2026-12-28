@@ -85,15 +85,30 @@ def check_joystick(page, canvas):
         cdp.detach()
 
 
-def run(browser):
+def run(browser, pages=False):
     errors, requests = [], []
     page = browser.new_page(
         viewport=PORTRAIT, has_touch=True, is_mobile=True, locale="zh-CN",
         reduced_motion="reduce", device_scale_factor=1,
     )
     page.on("pageerror", lambda err: errors.append(str(err)))
-    page.route(re.compile("^https?://"), lambda route: (requests.append(route.request.method), route.abort()))
-    page.goto((ROOT / "dist/index.html").as_uri() + "?locate=1")
+    gate = "https://loughshinny102.github.io/HZ2-Binjiang/contribute/"
+    resources = []
+    def respond(route):
+        req = route.request
+        if pages and req.method == "GET" and req.url == gate:
+            return route.fulfill(body=(ROOT / "dist/pages/index.html").read_bytes(),
+                                 content_type="text/html; charset=utf-8")
+        if pages and req.method == "GET" and req.url.startswith(gate):
+            rel = req.url[len(gate):]
+            if re.fullmatch(r"picker/(outside|inside)-[a-f0-9]{12}\.dat", rel):
+                resources.append(rel)
+                return route.fulfill(body=(ROOT / "dist/pages" / rel).read_bytes(),
+                                     content_type="application/octet-stream")
+        requests.append((req.method, req.url))
+        return route.abort()
+    page.route(re.compile("^https?://"), respond)
+    page.goto(gate if pages else (ROOT / "dist/index.html").as_uri() + "?locate=1")
     expect(page.locator(".drop")).to_be_visible()
     expect(page.locator(".subject-map")).to_have_count(0)
     photos = page.locator("#photos")
@@ -122,6 +137,7 @@ def run(browser):
         button("确认位置").tap()
         page.locator(".loc-dialog").wait_for(state="detached")
 
+    assert not resources, resources
     point(171, 110)
     check_joystick(page, canvas)
     button("俯视图").tap()
@@ -222,6 +238,9 @@ def run(browser):
     expect(row).to_have_count(3)
     expect(row.last).to_contain_text("西看台")
     expect(page.locator("#attest")).not_to_be_checked()
+    if pages:
+        assert len(resources) == 2 and "/outside-" in resources[0] and "/inside-" in resources[1], resources
+        print("Both deferred packs loaded once, no per-room requests")
     if requests or errors:
         raise AssertionError((requests, errors))
     print("Passage, manual, individual and shared locations OK. No network access.")
@@ -230,11 +249,13 @@ def run(browser):
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--browser", choices=("chromium", "webkit", "edge"), default="webkit")
-    engine = args.parse_args().browser
+    args.add_argument("--pages", action="store_true")
+    opts = args.parse_args()
+    engine = opts.browser
     with sync_playwright() as pw:
         instance = (pw.chromium.launch(channel="msedge") if engine == "edge"
                     else getattr(pw, engine).launch())
         try:
-            run(instance)
+            run(instance, opts.pages)
         finally:
             instance.close()
