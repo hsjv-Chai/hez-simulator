@@ -553,9 +553,11 @@ def main(src,target):
             activate('01')
             print('READBACK',name,flush=True)
             result[name]=__import__(name).verify()
-    import stage_details,south209,south_steps
+    import stage_details,south209,south_steps,east_bays
     result['stage_details']=stage_details.verify(full)
     result['south209']=south209.verify(full)
+    result['east_bays']=east_bays.verify(full)
+    check(report['east_bays']['checks']==result['east_bays'],'East gallery readback')
     result['south_steps']=south_steps.verify(full)
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)

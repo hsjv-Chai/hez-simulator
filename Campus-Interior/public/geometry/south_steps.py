@@ -1,20 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Close two measured air gaps below the south gallery's lowest treads.
+"""Close the measured air gap below the retained west flight.
 
-The sample, joint model and historical comparison share one large mesh.
-Keep it intact. A separate pair of matching stones belongs to the live
-views only. All levels below are world metres in the registered model.
+The two eastern runs are now rebuilt directly on their bearings by east_bays.
 """
 import bpy
 from mathutils import Matrix, Vector
 from kit import activate, scene, d
 
-BASE='24 首层廊道 · 双嵌带与花岗石收边'
+from east_bays import LIVE as BASE, BASE as HISTORIC
 GROUP='24 · 11  南廊首级与路面接缝'
 STONE='室内 · 浅花岗石'
-# The rooms-only file omits the outdoor paving. Transfer the two bearings
+# The rooms-only file omits the outdoor paving. Use the west bearing
 # from the same coordinates in the joint file, which checks them directly.
-LEVELS=(('西','入口硬地与楼前小径',.065892),('东','校园路 · 沥青与花岗石路缘',.074129))
+LEVELS=(('西','入口硬地与楼前小径',.065892),)
 
 def _check(ok,detail):
     if not ok:raise ValueError(detail)
@@ -35,7 +33,7 @@ def _treads(base):
         y0,y1=sorted({v.y for v in xyz})
         _check(1.93<x1-x0<1.96 and .30<y1-y0<.32,'Unexpected tread footprint')
         result.append((x0,x1,y0,y1,xyz[0].z,mat))
-    _check(len(result)==2,'Expected two lowest granite faces')
+    _check(len(result)==1 and result[0][1]<0,'Review west tread footprint')
     return sorted(result,key=lambda footprint:footprint[0])
 
 def _place(col,base,footprint,side,z):
@@ -87,8 +85,8 @@ def apply(full):
 
 def _verify(s,full):
     base=s.objects[BASE]
-    _check(scene('37').objects[BASE]==base,'Original gallery lost')
-    if full:_check(scene('36').objects[BASE]==base,'Historical comparison lost')
+    _check(HISTORIC in scene('37').objects and BASE not in scene('37').objects,'Original gallery lost')
+    if full:_check(HISTORIC in scene('36').objects and BASE not in scene('36').objects,'Historical comparison lost')
     expected={scene(n)for n in _live(full)}
     checks=[]
     for ft,(side,paving,z)in zip(_treads(base),LEVELS):

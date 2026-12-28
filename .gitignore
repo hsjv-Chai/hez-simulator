@@ -160,3 +160,4 @@ __pycache__/
 !/Campus-Interior/public/geometry/south_steps.py
 !/Campus-Interior/public/geometry/stage_details.py
 !/Campus-Interior/public/geometry/statue_survey.py
+!/Campus-Interior/public/geometry/east_bays.py
