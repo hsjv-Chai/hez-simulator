@@ -1,5 +1,7 @@
 /* The overview preserves the plan's exact 9:5 extent, including its margin. */
 .subject-pick{min-width:0;position:relative}
+.prefill span{min-width:0;overflow-wrap:anywhere}
+.prefill button,.prefill svg{flex-shrink:0}
 .subject-map{display:block;position:relative;width:100%;aspect-ratio:9/5;border-radius:12px;overflow:hidden;cursor:crosshair;background:#eef4f2}
 .subject-map::after{content:"";position:absolute;inset:0;border:1px solid #cddfdd;border-radius:inherit;pointer-events:none}
 .subject-map img{width:100%;height:auto;pointer-events:none;user-select:none}
@@ -45,7 +47,6 @@
 .pin-target i{display:block;position:absolute;left:-13px;bottom:5px;width:26px;height:26px;transform:rotate(-45deg);border-radius:50% 50% 50% 3px;border:2px solid white;background:var(--blue)}
 .pin-target i::after{content:"";display:block;position:absolute;inset:6px;background:white;border-radius:50%}
 .pin-target::before{position:absolute;content:"";width:10px;height:10px;border:2px solid white;box-sizing:border-box;left:-5px;top:-5px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px #245bd333}
-.small-pin{transform:scale(.78)}
 .pick-world button,.tool,.roof-control{touch-action:manipulation}
 .tool,.loc-zoom,.roof-control{background:#fffffff2;color:#213958;box-shadow:0 1px 4px #1b354515,0 5px 18px #1b354511;border:1px solid #d4dfe6aa;border-radius:12px}
 .tool{display:grid;place-items:center;width:43px;height:43px}

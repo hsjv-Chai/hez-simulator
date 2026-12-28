@@ -89,6 +89,18 @@ def run(browser):
     page.locator("#other-place").fill("西侧新走廊")
     confirm()
     expect(page.locator(".picked-info")).to_contain_text("西侧新走廊")
+    # Corner pins turn inward while their tip stays at the original XY.
+    tip = overview.locator(".pin-target")
+    left, top = tip.evaluate("el => [parseFloat(el.style.left),parseFloat(el.style.top)]")
+    if abs(left - 100 * 17 / 540) > 0.5 or abs(top - 100 * 6 / 300) > 0.5:
+        raise AssertionError(("shifted point", left, top))
+    head, plan = tip.locator("i").bounding_box(), overview.bounding_box()
+    if head["y"] < plan["y"] or head["x"] < plan["x"]:
+        raise AssertionError("clipped marker at north-west corner")
+    button("带位置到本机打包").tap()
+    expect(page.locator(".prefill")).to_contain_text("西侧新走廊")
+    button("清除预选").tap()
+    expect(page.locator(".prefill")).to_have_count(0)
     if requests or errors:
         raise AssertionError((requests, errors))
     print("Passage and manual location OK. No network access.")

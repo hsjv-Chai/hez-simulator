@@ -20,18 +20,23 @@ const selected=query.get('place');
 if(selected&&places.find(row=>row.id===selected))toOnline.searchParams.set('place',selected);
 let root:ReturnType<typeof createRoot>|undefined;
 function screen(){return root??=createRoot(holder)}
-function local(){
+function local(point?:Marked){
  document.title='杭二拾光 · 本机打包';
- screen().render(<Intake offline/>);
+ screen().render(<Intake offline startPoint={point}/>);
+ window.scrollTo(0,0);
 }
 // A public issue form can accept prefilled text but cannot host the viewer.
 // Nothing from a private upload or a ZIP is available on this separate page.
-function PublicMap(){
- const [point,setPoint]=useState<Marked>();
+function publicLocation(point?:Marked){
  const t=point?.target;
  const code=point&&t?[describe(point),'BJ31',t.x.toFixed(3),t.y.toFixed(3),t.z?.toFixed(3),t.area].filter(Boolean).join(' '):'';
  const issue=new URL(GITHUB_UPLOAD);
  if(code)issue.searchParams.set('place',code);
+ return {code,issue,t};
+}
+function PublicMap(){
+ const [point,setPoint]=useState<Marked>();
+ const {code,issue,t}=publicLocation(point);
  return <div className="uploader location-tool">
    <Header offline/>
    <main className="contribution">
@@ -47,22 +52,34 @@ function PublicMap(){
        </div>
        <p className="muted">{t?.kind==='manual'?'谢谢你帮我们补全地图。':'谢谢你一起记录杭二。'}到 GitHub 后再添加照片。</p>
      </div>:<p className="muted">选好后可复制位置，或带入 GitHub 公开投稿。</p>}
-     <a className="private-route" href={SITE+'/'} rel="noreferrer">免登录私密投稿</a>
+     <div className="map-choices">
+      <a className="private-route" href={SITE+'/'} rel="noopener noreferrer" target={point?'_blank':undefined}>免登录私密投稿</a>
+      {point&&<button type="button" className="text" onClick={()=>local(point)}>带位置到本机打包</button>}
+     </div>
     </section>
    </main>
    <Footer offline inside/>
  </div>
 }
 function Alternative(){
- return <div className="uploader start gateway">
+ const [point,setPoint]=useState<Marked>();
+ const {issue,t}=publicLocation(point);
+ return <div className="uploader gateway">
    <Header offline/>
    <main className="contribution">
     <section className="sheet submit-box">
-     <div className="pickTitle"><h1>校园照片投稿</h1><p>杭州二中 · 滨江校区</p></div>
-     <a className="button outline wide" rel="noopener noreferrer" href={toOnline.href}><RefreshCcw/>重试私密投稿</a>
-     <PublicLink primary/>
-     <p className="public-caption">登录 GitHub 后投稿，附件公开</p>
-     <button type="button" className="text save-later" onClick={local}><Download/>先存到本机，稍后投稿</button>
+     <div className="gate-head">
+       <h1>校园照片投稿</h1>
+       <a className="button outline" rel="noopener noreferrer" target={point?'_blank':undefined} href={toOnline.href}><RefreshCcw/>重试私密投稿</a>
+     </div>
+     <TargetMap value={point||{place:'',other:''}} choose={setPoint}/>
+     <MapCredit/>
+     <div className="gate-choices">
+       {point?<a className="public-post button primary wide" href={issue.href} target="_blank" rel="noopener noreferrer">带位置到 GitHub 公开投稿</a>:<PublicLink primary/>}
+       <p className="public-caption">登录 GitHub 后投稿，附件公开</p>
+       <button type="button" className="text save-later" onClick={()=>local(point)}><Download/>先存到本机，稍后投稿</button>
+       {t?.kind==='manual'&&<p className="public-caption">谢谢你帮我们补全地图。</p>}
+     </div>
     </section>
    </main>
    <Footer offline inside/>

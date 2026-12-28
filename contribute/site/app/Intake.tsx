@@ -4,8 +4,8 @@ import { useEffect,useRef,useState,type ChangeEvent } from 'react';
 import { Camera, ImagePlus, MapPin, Plus, ShieldCheck, Video, X, FolderOpen,Share2,Download,PackageCheck,WifiOff } from 'lucide-react';
 import { LIMIT, POLICY, SITE, OFFLINE, RECENT, bytes, digest, formatted, seconds, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
 import { api, Alert, Clipboard, Dialog, Receipt, report, send, Header, Footer, PublicLink } from './Common';
-import { Location, label, places, type SceneFields } from './Geo';
-import { describe, validLocation } from '@/lib/location';
+import { Location, places, type SceneFields } from './Geo';
+import { describe, validLocation, type Marked } from '@/lib/location';
 import { preparePhoto,type PreparedPhoto } from './media';
 import MaskEditor from './MaskEditor';
 import VideoFrames from './VideoFrames';
@@ -15,7 +15,7 @@ const accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif'
 type Pic=PreparedPhoto & {url:string;sha:string;videoSec?:number;covered?:boolean};
 type Session={receipt:string;id:string;sent:number};
 const initial:SceneFields={place:'',other:'',pin:null,taken:RECENT,direction:'不确定',note:''};
-export default function Intake({offline=false}:{offline?:boolean}) {
+export default function Intake({offline=false,startPoint}:{offline?:boolean;startPoint?:Marked}) {
  const [backup,showBackup]=useState(false);
  const [archive,offer]=useState<File|null>(null);
  const [canShare,shareEnabled]=useState(false);
@@ -27,7 +27,8 @@ export default function Intake({offline=false}:{offline?:boolean}) {
  const [drag,dragging]=useState(false);
  const [video,openVideo]=useState<File|null>(null);
  const [editing,edit]=useState<Pic|null>(null);
- const [scene,update]=useState<SceneFields>(initial);
+ const [scene,update]=useState<SceneFields>(()=>
+   offline&&startPoint&&validLocation(startPoint)?{...initial,...startPoint}:initial);
  const [credit,setCredit]=useState('');
  const [permit,permission]=useState<Details['permit']>('model');
  const [attest,attestTo]=useState(false);
@@ -48,7 +49,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
  useEffect(()=>{
    const urls=temp.current;
    const p=new URLSearchParams(location.search).get('place');
-   if(places.find(k=>k.id===p))update(t=>({...t,place:p!}));
+   if(places.find(k=>k.id===p))update(t=>t.target?t:{...t,place:p!});
    return ()=>{urls.forEach(x=>URL.revokeObjectURL(x));urls.clear()};
  },[]);
  useEffect(()=>{
@@ -196,7 +197,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
         </div>
         </>}
        {empty&&<div className="alternates">{extraMedia}</div>}
-       {empty&&!!scene.place&&<p className="prefill"><MapPin/>{label(scene.place,scene.other)}<button type="button" className="text" onClick={()=>update(t=>({...t,place:'',other:''}))}>清除预选</button></p>}
+       {empty&&!!scene.place&&<p className="prefill"><MapPin/><span>{describe(scene)}</span><button type="button" className="text" onClick={()=>update(t=>({...t,place:'',other:'',target:undefined}))}>清除预选</button></p>}
        {empty&&<p className="safety"><ShieldCheck/>{offline?'在本机打包':'私密投稿 · 无需登录'}</p>}
       </div>
     {!empty&&<section className="confirm">

@@ -15,7 +15,7 @@ npm test
 
 1. 检查客户端类型、36 个历史地点标识、56 个选区、7 个室内切片、16 个内嵌文件和两段脚本的完整性。生成的 `dist/index.html` 可直接在本机打开。
 2. 将这一个文件原样同步到 [HZ2-Binjiang/docs/contribute/index.html](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，核对 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
-3. 扫码后，第一段小脚本在内嵌模型加载前发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时可手动重试、转至 GitHub 公开表单或在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。[公开选点页](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?locate=1) 同样跳过探测。离线模式下不自动发图或转交成品。
+3. 扫码后，第一段小脚本在内嵌模型加载前发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时直接显示校园地图，可重试原站、带选点到 GitHub 公开表单或在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。[公开选点页](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?locate=1) 同样跳过探测。两个页面都可以先选点再转到本机打包，位置只在当前标签内传递。若同时有旧的楼名链接，以新落点为准。重新打开私密站可导入 ZIP。
 4. ZIP 包内包含处理后的 JPEG、位置、时间、授权和摘要。请妥善保管。回到原站点“备用 → 导入投稿包”，检查后重新确认授权。在线回执才表示送达。
 
 ## 地点与投稿
@@ -62,7 +62,7 @@ python scripts/check-picker-browser.py --browser webkit
 python scripts/check-picker-browser.py --browser chromium
 ```
 
-也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
+也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核边缘图钉和位置转到本机后的预选。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
 
 ### 投稿和审核
 

@@ -6,7 +6,7 @@ import {asset} from '@/lib/asset';
 import {coverage,describe,displayRoom,inRoom,label,planMark,planXY,positionRecord,roomById,validLocation,worldXY,writtenMark,
   type Marked,type Placement,type Room} from '@/lib/location';
 import {loadGeometry,openStands} from './mesh';
-import {attachModel,attachPlan,type Handle} from './stage';
+import {attachModel,attachPlan,pinTurn,type Handle} from './stage';
 
 const overview='/picker/overview.svg';
 const ground='/picker/ground.svg';
@@ -217,7 +217,7 @@ export function TargetMap({value,choose}:{value:Placement;choose:(p:Marked)=>voi
        open({seed:planMark(x,y)});
      }}>
      <img alt="杭州二中滨江校区，北向上方" draggable={false} src={asset(overview)} width="1080" height="600"/>
-     {marker&&<span className="pin-target small-pin" style={{left:marker.u*100+'%',top:marker.v*100+'%'}}><i/></span>}
+     {marker&&<span className="pin-target small-pin" style={{left:marker.u*100+'%',top:marker.v*100+'%',transform:'scale(.78) rotate('+pinTurn(marker.u,marker.v)+'deg)'}}><i/></span>}
    </button>
    {value.place?<button type="button" className="picked-info" onClick={()=>open({seed:selected})}>
      <MapPin/><span>{describe(value)}</span><ChevronRight/>

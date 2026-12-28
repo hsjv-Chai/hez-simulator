@@ -8,9 +8,18 @@ import {pointers} from './pointers';
 export type Command='in'|'out'|'home'|'north';
 export type Handle={mark:(p?:Marked)=>void;command:(c:Command)=>void;close:()=>void};
 type Choose=(value:Marked)=>void;
+// Pivot only the flag around its point. At the top of the plan an upright
+// pin would disappear outside the frame, especially on a small phone.
+export function pinTurn(u:number,v:number){
+ if(u<.055||u>.945)return (u<.5?1:-1)*(v<.18?135:v>.82?45:90);
+ return v<.18?180:0;
+}
 function pin(el:HTMLElement,u:number,v:number,show:boolean){
  el.hidden=!show||u<0||v<0||u>1||v>1;
- if(!el.hidden){el.style.left=(100*u)+'%';el.style.top=(100*v)+'%'}
+ if(!el.hidden){
+   el.style.left=(100*u)+'%';el.style.top=(100*v)+'%';
+   el.style.transform='rotate('+pinTurn(u,v)+'deg)';
+ }
 }
 
 export function attachPlan(el:HTMLDivElement,img:HTMLImageElement,marker:HTMLElement,choice:Marked|undefined,choose:Choose):Handle{
