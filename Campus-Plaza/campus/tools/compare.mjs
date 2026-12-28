@@ -4,8 +4,11 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { open, checkpoint, watch, output, engine } from '../test/setup.mjs'
 import { byId } from '../src/stations.js'
+import yard from '../assets/walk-yard.json' with { type: 'json' }
 
 const scenes = [
+  ['bark', '树干', 496, 324],
+  ['grass', '草坪', 551, 317],
   ['classyard', '教学楼', 908, 180],
   ['lake', '淳佑桥', 466, 367],
   ['spring', '涌泉池', 522, 397],
@@ -13,6 +16,40 @@ const scenes = [
   ['classroom', '教室', 470, 337],
   ['air', '全校俯瞰', 460, 327],
 ]
+
+// These close-ups are ordinary walking positions, not panorama stations.
+// Aim at the trunk from the actual landing point after map pixel rounding.
+async function closeup(page, bark) {
+  const [x, y] = bark ? [3.608, 93.417] : [-186.142, 142.175]
+  await page.keyboard.press('m')
+  const rect = await page.locator('#large').boundingBox()
+  await page.mouse.click(
+    rect.x + (((x - yard.x) / yard.step + 0.5) / yard.w) * rect.width,
+    rect.y + (1 - ((y - yard.y) / yard.step + 0.5) / yard.h) * rect.height,
+  )
+  await page.waitForSelector('#atlas[open]', { state: 'detached' })
+  await page.waitForFunction(
+    ([x, y]) => {
+      const [a, b] = document.querySelector('#tour').dataset.position.split(',').map(Number)
+      return Math.hypot(a - x, b - y) < 1.5
+    },
+    [x, y],
+  )
+  const pose = await page.locator('#tour').getAttribute('data-position')
+  const [east, north, yaw, pitch] = pose.split(',').map(Number)
+  const heading = bark ? (Math.atan2(3.608 - east, 96.567 - north) * 180) / Math.PI : -165
+  const rate = (54 / 900) * 1.32
+  const dx = -(((heading - yaw + 540) % 360) - 180) / rate
+  const dy = ((bark ? -8 : -26) - pitch) / rate
+  const steps = Math.ceil(Math.max(Math.abs(dx) / 1050, Math.abs(dy) / 640))
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.move(720 - dx / (2 * steps), 450 - dy / (2 * steps))
+    await page.mouse.down()
+    await page.mouse.move(720 + dx / (2 * steps), 450 + dy / (2 * steps))
+    await page.mouse.up()
+  }
+  if (bark) for (let i = 0; i < 3; i++) await page.keyboard.press('=')
+}
 const text = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const data = {}
 assert.equal(engine, 'chromium')
@@ -31,7 +68,9 @@ try {
   )
   await page.keyboard.press('h')
   for (const [id, , x, y] of scenes) {
-    if (id === 'air') {
+    if (id === 'bark' || id === 'grass') {
+      await closeup(page, id === 'bark')
+    } else if (id === 'air') {
       await page.keyboard.press('v')
       await page.waitForSelector('body[data-mode=air]')
     } else {

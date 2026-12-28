@@ -19,11 +19,26 @@ uniform mat4 sunSpace;
 varying vec3 world, N, base, shadowCoord;
 varying float kind;
 varying vec2 leafUV;
+#ifdef TRUNK
+  varying vec4 bark;
+  varying vec3 barkWeight;
+#endif
 void main() {
   vec4 p = vec4(position,1.);
   vec3 n = normal;
   base = color;
   leafUV = uv;
+  #ifdef TRUNK
+    // Project along the three local axes, including the tops of exposed
+    // roots. Shared rims keep the grain continuous through the paint line.
+    bark = vec4(position,position.y);
+    vec3 axes = normal*normal;
+    barkWeight = axes*axes/dot(axes,axes);
+    #ifdef USE_INSTANCING
+      bark.xyz *= length(instanceMatrix[1].xyz);
+      bark.xyz += instanceMatrix[3].xzx * vec3(.39,.57,.83);
+    #endif
+  #endif
   #ifdef USE_INSTANCING
     p = instanceMatrix * p;
     n = mat3(instanceMatrix) * n;
@@ -54,6 +69,18 @@ uniform vec3 sunDir;
 uniform sampler2D campusLight, contact, silver;
 uniform vec4 contactRect;
 uniform float hasCampusLight, interior;
+  #ifdef TRUNK
+    varying vec4 bark;
+    varying vec3 barkWeight;
+    uniform sampler2D barkTex;
+    uniform bool hasBark;
+  #endif
+  #ifndef GREENERY
+    uniform sampler2D grassTex;
+    uniform bool hasGrass;
+  #endif
+  // Recover the signed detail encoded by campus/tools/nature.py.
+  float relief(float level) { return (level-.5)*(255./28.); }
 #endif
 ${sphere}
 float visibility(vec3 n) {
@@ -93,6 +120,20 @@ void main() {
       vec4 tile = texture2D(leaves,leafUV,detailBias);
       if(tile.a < .45) discard;
       albedo *= tile.rgb;
+    #endif
+    #ifdef TRUNK
+      if(hasBark && dist<26.) {
+        vec3 p=bark.xyz/1.27;
+        vec3 grain=vec3(texture2D(barkTex,p.zy,detailBias).r,
+                        texture2D(barkTex,p.xz,detailBias).r,
+                        texture2D(barkTex,p.xy,detailBias).r);
+        float ridges=relief(dot(barkWeight,grain));
+        // The thin coat of lime leaves the relief visible but mutes the grain.
+        float paint=step(.45,base.r);
+        float tone=mix(1.27+.38*ridges,1.+.15*ridges,paint);
+        tone*=.56+.44*smoothstep(-.035,.32,bark.w+.024*ridges);
+        albedo*=mix(max(.25,tone),1.,smoothstep(8.,26.,dist));
+      }
     #endif
     float light = dot(n,sunDir);
     float glow = smoothstep(-.48,1.,light);
@@ -143,8 +184,19 @@ void main() {
       }
       if(k==15 || k==17) albedo*=.81+texture2D(grainTex,coord/3.3,detailBias).r*.38;
       if(k==16) {
-        float grain=texture2D(grainTex,coord*.6,detailBias).r;
-        albedo*=vec3(.84,1.08,.9)*(.69+.62*grain);
+        albedo*=vec3(.84,1.08,.9);
+        if(hasGrass) {
+          if(dist<38.) {
+            // Ground-aligned across tiles, vertical on the sides of raised beds.
+            vec2 p=coord/1.91;
+            float blades=relief(texture2D(grassTex,p,detailBias).r);
+            float patches=relief(texture2D(grassTex,mat2(.41,.46,-.46,.41)*p,detailBias).r);
+            vec3 grain=vec3(.224,.195,.16)*blades+vec3(.19,.14,.127)*patches;
+            albedo*=mix(max(vec3(.3),vec3(.89,1.02,1.)+grain),vec3(1.),smoothstep(9.,38.,dist));
+          }
+        } else {
+          albedo*=.69+.62*texture2D(grainTex,coord*.6,detailBias).r;
+        }
       }
       if(k==7 && abs(n.y)>.66) {
         float groove=dot(world.xz,normalize(vec2(n.z,-n.x)+.00001))*34.;
@@ -237,6 +289,10 @@ export function makeSurfaces(textures, campus = false) {
     wallMatrix: { value: new T.Matrix4() },
     ...(campus && {
       silver: { value: textures.probe },
+      barkTex: { value: null },
+      grassTex: { value: null },
+      hasBark: { value: false },
+      hasGrass: { value: false },
       campusLight: { value: null },
       hasCampusLight: { value: 0 },
       interior: { value: 0 },
@@ -335,6 +391,7 @@ export function makeSurfaces(textures, campus = false) {
     static: solid({}),
     floor: solid({ GROUND: 1 }),
     branch: solid({ GREENERY: 1 }),
+    ...(campus && { trunk: solid({ GREENERY: 1, TRUNK: 1 }) }),
     leaf: solid({ GREENERY: 1, SPRIG: 1 }),
     sky,
     water,

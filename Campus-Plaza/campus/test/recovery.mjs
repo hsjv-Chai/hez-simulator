@@ -104,8 +104,38 @@ try {
   await page.goto(run.url + '?mode=panorama&view=foyer')
   await wait('foyer')
   await checkpoint(page)
+  // Exterior relief is optional. An indoor start should not fetch it.
+  // Even if both maps fail outdoors, navigation and other textures work.
+  const relief = /\/(bark|grass)-hd\.webp$/
+  const requested = []
+  await page.route(relief, (route) => {
+    requested.push(route.request().url().split('/').at(-1))
+    return fail(route)
+  })
+  const lit = page.waitForResponse('**/field-hd.webp')
+  await page.goto(run.url + '?view=classroom&hd=1')
+  await wait('classroom')
+  await lit
+  assert.deepEqual(requested, [])
+  const failed = ['bark', 'grass'].map((key) => page.waitForResponse('**/' + key + '-hd.webp'))
+  await page.keyboard.press('1')
+  await wait('spring')
+  for (const r of await Promise.all(failed)) assert.equal(r.status(), 503)
+  await page.keyboard.press('2')
+  await wait('bridge')
+  await checkpoint(page)
+  assert.deepEqual(requested.sort(), ['bark-hd.webp', 'grass-hd.webp'])
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  await page.goto(run.url + '?hd=1')
+  await checkpoint(page)
+  await page.waitForTimeout(1000)
+  const saved = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name))
+  assert.ok(saved.some((url) => url.endsWith('/field.webp')))
+  assert.ok(!saved.some((url) => url.endsWith('-hd.webp')))
   assert.deepEqual(errors, [])
-  console.log(engine, 'startup retry, room recovery, panorama fallback, tile and preview abort OK')
+  console.log(engine, 'startup retry, room recovery, panorama fallback, aborts, texture fallback and saveData OK')
 } finally {
   await run.close()
 }

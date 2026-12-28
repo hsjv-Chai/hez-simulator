@@ -116,6 +116,7 @@ export function landscape(renderer, trees, plants, materials, compact) {
       if (!sprig && foliage !== 'flower') mesh.layers.enable(reflectionLayer)
       continue
     }
+    if (!sprig) mesh.material = materials.trunk
     if (!batches.has(batch)) batches.set(batch, [])
     const list = batches.get(batch)
     list.push(mesh)

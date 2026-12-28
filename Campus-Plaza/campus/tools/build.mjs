@@ -65,6 +65,7 @@ const scene = {},
   thumbs = {}
 for (const n of ['fountain.glb', 'brick.webp', 'light.webp', 'grain.webp', 'probe.webp']) scene[n] = plaza + n
 for (const n of ['brick-hd.webp', 'grain-hd.webp']) details[n] = plaza + n
+for (const n of ['bark-hd.webp', 'grass-hd.webp']) details[n] = assets + n
 for (const n of [
   'plants.json',
   'trees.json',

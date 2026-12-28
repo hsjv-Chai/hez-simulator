@@ -106,33 +106,35 @@ function signs(scene, requestDraw, anisotropy) {
 
 function refinement(materials, maps, anisotropy, compact, requestDraw) {
   const u = materials.uniforms
-  const items = [
-    { key: 'field', url: ASSETS + 'field.webp' },
+  const field = { url: ASSETS + 'field.webp' }
+  const fieldHD = { url: DETAILS + 'field-hd.webp' }
+  const vegetation = [
+    { key: 'bark', url: DETAILS + 'bark-hd.webp', uniform: u.barkTex, enabled: u.hasBark },
+    { key: 'grass', url: DETAILS + 'grass-hd.webp', uniform: u.grassTex, enabled: u.hasGrass },
+  ]
+  const surfaces = [
+    ...vegetation,
     { key: 'brick', url: DETAILS + 'brick-hd.webp', uniform: u.brickTex },
     { key: 'grain', url: DETAILS + 'grain-hd.webp', uniform: u.grainTex },
-    { key: 'field-hd', url: DETAILS + 'field-hd.webp' },
   ]
-  const silver = { key: 'silver', url: ASSETS + 'silver.webp' }
+  const items = FIELD ? [field, ...surfaces, fieldHD] : surfaces
+  const silver = { url: ASSETS + 'silver.webp' }
   let fetching = false
-  function fetchDetail(hd, position) {
+  function fetchDetail(hd, position, outdoors) {
     if (fetching) return
     const ready = (i) => !i.texture && (!i.retry || performance.now() > i.retry)
     const nearDrop =
       SILVER && ready(silver) && Math.hypot(position.x + 63.75, position.z + 88.25, position.y - 2.13) < 42
+    const enhance = hd && !navigator.connection?.saveData
     const task = nearDrop
       ? silver
-      : items.find(
-          (i, index) =>
-            ready(i) &&
-            (FIELD || !i.key.startsWith('field')) &&
-            (!index || (hd && !navigator.connection?.saveData)),
-        )
+      : items.find((i) => ready(i) && (i === field || enhance) && (outdoors || !vegetation.includes(i)))
     if (!task) return
     fetching = true
     loader
       .loadAsync(task.url)
       .then((t) => {
-        if (task.key === 'brick' || task.key === 'grain') {
+        if (task.uniform) {
           scalarMap(t)
           t.wrapS = t.wrapT = T.RepeatWrapping
         }
@@ -158,16 +160,17 @@ function refinement(materials, maps, anisotropy, compact, requestDraw) {
     if (moving && hd) return false
     let change = hd !== applied
     applied = hd
-    const field = (hd && items[3].texture) || items[0].texture || null
-    if (field !== u.campusLight.value) {
-      u.campusLight.value = field
-      u.hasCampusLight.value = field ? 1 : 0
+    const light = (hd && fieldHD.texture) || field.texture || null
+    if (light !== u.campusLight.value) {
+      u.campusLight.value = light
+      u.hasCampusLight.value = light ? 1 : 0
       change = true
     }
-    for (const i of [items[1], items[2]]) {
-      const t = (hd && i.texture) || maps[i.key]
+    for (const i of surfaces) {
+      const t = (hd && i.texture) || maps[i.key] || null
       if (i.uniform.value !== t) {
         i.uniform.value = t
+        if (i.enabled) i.enabled.value = !!t
         change = true
       }
     }
@@ -311,7 +314,7 @@ export async function createWorld(renderer, requestDraw, compact) {
     stream(p, hd, moving, air, camera) {
       tiles.update(p, moving, air)
       decals(camera.position)
-      detail.fetchDetail(hd, camera.position)
+      detail.fetchDetail(hd, camera.position, !house && !air)
     },
   }
 }

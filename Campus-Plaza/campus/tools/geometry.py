@@ -378,7 +378,11 @@ def yard():
                 split('core', 'outer-fountain', q, b, rgb, keep)
                 continue
             if name == '合 · 场地基底':
-                base[:] = True
+                # The lawn is one continuous sheet of just 42 large triangles.
+                # Keep shared edges on the same quantization grid. Splitting
+                # them by centroid lets the sky show through diagonal cracks.
+                split('core', 'outer-lawn', q, b, rgb, keep)
+                continue
             if '湖面 ·' in name:
                 base |= label == 'poolLip'
             mid = (size > 0.017) | ((kind == 2) & (size > 0.007)) | ((kind == 1) & (size > 0.008))

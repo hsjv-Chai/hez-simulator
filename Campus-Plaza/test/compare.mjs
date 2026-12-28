@@ -8,7 +8,11 @@ const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
 const campus = process.argv.includes('--campus')
 const campusTest = campus ? await import('../campus/test/setup.mjs') : null
 const model = campus ? 'core.glb' : 'plaza.glb'
-const mapCount = campus && !process.argv.includes('--draft') ? 3 : 2
+const maps = ['brick-hd.webp', 'grain-hd.webp']
+if (campus) {
+  maps.push('bark-hd.webp', 'grass-hd.webp')
+  if (!process.argv.includes('--draft')) maps.push('field-hd.webp')
+}
 const run = await launch(engine, campusTest?.dist)
 const report = []
 const prefix = (campusTest?.output ?? out) + engine + '-quality-'
@@ -88,7 +92,7 @@ async function compare(name, width, height, scale, touch) {
     await page.waitForFunction(
       (count) =>
         performance.getEntriesByType('resource').filter((r) => r.name.endsWith('-hd.webp')).length === count,
-      mapCount,
+      maps.length,
     )
     if (campus) await campusTest.checkpoint(page)
     await page.waitForTimeout(220)
@@ -128,7 +132,7 @@ async function compare(name, width, height, scale, touch) {
       console.log(JSON.stringify(entry))
       if (mode === 'standard') assert.equal(still, normal.size)
     }
-    assert.equal(traffic.filter((t) => t.endsWith('-hd.webp')).length, mapCount)
+    assert.deepEqual(traffic.filter((t) => t.endsWith('-hd.webp')).sort(), [...maps].sort())
     assert.equal(traffic.filter((t) => t === model).length, 1)
     await page.keyboard.press('1')
     await page.locator('#pan').click()

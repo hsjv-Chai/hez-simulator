@@ -44,6 +44,15 @@ test('all 31 stations have a 1536 px preview and 32 padded 8K tiles', () => {
   for (const v of insideViews) webp(root + 'contact-' + v.id + '.webp')
 })
 
+test('bark and grass use the optional HD directory and fit within 420 KB together', () => {
+  const optional = dirs.find((d) => readdirSync(d).includes('field-hd.webp'))
+  assert.ok(optional && optional !== root)
+  const bark = webp(optional + 'bark-hd.webp', 1024, 1024)
+  const grass = webp(optional + 'grass-hd.webp', 768, 768)
+  assert.ok(bark + grass < 420000, bark + grass)
+  assert.doesNotMatch(content, /(?:grass|bark)-hd\.webp/)
+})
+
 test('the initial transfer stays below 2.4 MB, with an isolated, immutable resource directory', () => {
   const app = content.match(/src="(tour-[a-f0-9]{12}\.js)"/)[1]
   const bytes = (file) => statSync(file).size
@@ -130,6 +139,7 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
     const n = bytes.readUInt32LE(12)
     const doc = JSON.parse(bytes.toString('utf8', 20, 20 + n))
     assert.ok(!doc.buffers.some((b) => b.uri))
+    if (name === 'core') assert.equal(doc.nodes.filter((node) => node.name === 'outer-lawn').length, 1)
     const buffer = bytes.subarray(28 + n)
     const decode = (id) => {
       const attr = doc.accessors[id]
@@ -169,6 +179,14 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
       const ids = f.byteStride === 2 ? new Uint16Array(f.buffer) : new Uint32Array(f.buffer)
       assert.equal(ids.length % 3, 0)
       assert.ok(ids.every((i) => i < v.count))
+      if (node.name === 'outer-lawn') {
+        // Quantizing long edges in separate meshes creates visible cracks.
+        // All 42 top faces should share one transform. The sides are soil.
+        const surface = decode(p.attributes._SURFACE)
+        const bytes = new Uint8Array(surface.buffer)
+        const offset = doc.accessors[p.attributes._SURFACE].byteOffset
+        assert.equal(ids.filter((i) => bytes[i * surface.byteStride + offset] === 32 + 16).length, 42 * 3)
+      }
       if (node.extras?.matrices) {
         for (const mat of node.extras.matrices) assert.ok(mat.length === 12 && mat.every(Number.isFinite))
         instances += node.extras.matrices.length
