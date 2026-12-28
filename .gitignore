@@ -130,6 +130,7 @@ __pycache__/
 !/Campus-Interior/public/geometry/motto.json
 !/Campus-Interior/public/geometry/natatorium.py
 !/Campus-Interior/public/geometry/outdoor.py
+!/Campus-Interior/public/geometry/passage_clearance.py
 !/Campus-Interior/public/geometry/plaza.py
 !/Campus-Interior/public/geometry/pool_conflicts.py
 !/Campus-Interior/public/geometry/pool_grove.py
@@ -139,6 +140,7 @@ __pycache__/
 !/Campus-Interior/public/geometry/sections.py
 !/Campus-Interior/public/geometry/southwalk.py
 !/Campus-Interior/public/geometry/stadium.py
+!/Campus-Interior/public/geometry/stand_walk.py
 !/Campus-Interior/public/geometry/timing.py
 !/Campus-Interior/public/geometry/verify.py
 !/Campus-Interior/public/geometry/west.py

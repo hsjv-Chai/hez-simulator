@@ -4,7 +4,7 @@ import kit,metric_uv,classroom,southwalk,canteen
 from kit import activate,scene,d,bpy
 
 OUTSIDE=['natatorium','pool_conflicts','pool_seam','roofs','entrance','dorm','entrance_fix','dorm_details','plaza','arcade','bridge',
-         'heqin','heqin_base','heqin_supports','field','stadium','canopy','timing','gym_skin','grove']
+         'heqin','heqin_base','heqin_supports','field','stadium','canopy','stand_walk','timing','gym_skin','grove']
 
 def combine(full):
     baseline=metric_uv.snapshot()

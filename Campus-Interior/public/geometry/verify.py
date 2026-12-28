@@ -538,6 +538,8 @@ def main(src,target):
         result['sports']=sports(report)
         result['backboards']=court_seats.verify()
         result['stand_edges']=stand_edges(report)
+        import stand_walk
+        result['stand_walk']=stand_walk.verify(report['stand_walk'])
         result['door_mounts']=door_mounts.verify(report['door_mounts'])
         south=scene('31').objects['J3·泳馆·四跨深窗与砖带']
         check(not any(m.name in ('匾额·浅绿铜','号码·暖白')for m in south.data.materials),'Historical plaque')

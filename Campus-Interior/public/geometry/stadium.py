@@ -31,7 +31,7 @@ def regrade():
     # core behind the last visible riser. Do not crop the underpass openings.
     wall=d.objects['后廊 · 砖墙、门扇与低窗']
     assert len(wall.data.vertices)==736 and wall.data.users==1
-    # Last lower box is replaced by the north return with its visible shadow recess.
+    # Last lower box is replaced by the north return with its open passage.
     M=wall.matrix_world.copy()
     blocks=chunk(wall,BRICK,lambda a:all(152.78<v.y<166 and v.z<3.86 for v in a))
     assert len(blocks)==8,len(blocks)
@@ -93,13 +93,11 @@ def north_end(ref):
     q=Shape();f=Shape();r=Shape()
     def box(xa,xb,ya,yb,za,zb,m,part=q):
         part.box((xa+xb)/2,(ya+yb)/2,(za+zb)/2,xb-xa,yb-ya,zb-za,m)
-    # Shallow, shaded recess. No route beyond the visible opening is inferred.
-    box(100.949,HX-.018,152.857,163.55,.035,3.834,BRICK)
+    # Keep the photographed portal and connect it to the courtside path.
+    box(105.65,HX-.018,152.857,163.55,.035,3.834,BRICK)
     box(100.949,101.91,163.55,165.925,.035,3.834,BRICK)
     box(105.65,HX-.018,163.55,165.925,.035,3.834,BRICK)
     box(101.91,105.65,163.55,165.925,2.72,3.834,BRICK)
-    box(101.91,105.65,163.55,165.925,.075,.136,'看台·塑胶铺地')
-    box(101.918,105.641,163.55,163.582,.138,2.72,'门框·铜棕')
     box(100.962,HX-.018,165.68,165.935,3.83,4.108,BRICK)
     box(107.805,HX-.018,164.98,165.925,4.105,4.432,BRICK)
     # Retain slab extensions under the centre stage, former stair aisles and tunnels.
@@ -129,7 +127,7 @@ def north_end(ref):
     r.rod((xa,cy,line(xa)+.642),(xa-.39,cy,line(xa)+.642),.044,BARS,10)
     r.box(xa-.384,cy,(line(xa)+.642+H)/2,.054,.055,line(xa)+.642-H,BARS)
     a=q.finish('J0·看台 | 北端砖墙与凹口',ref,(104,165,G))
-    a['HZ2_估值']='北端洞口按地面照 3/4 校正，仅建可见进深，未推断穿行关系。'
+    a['HZ2_估值']='北端洞口按地面照 3/4 校正，按现场反馈打通南北，内侧墙线与过渡坡为推估。'
     b=f.finish('J0·看台 | 北端斜压墙及石材分格',ref,(112,cy,G))
     c=r.finish('J0·看台 | 北端竖杆栏板',ref,(112,cy,G))
     return [o.name for o in (a,b,c)]
