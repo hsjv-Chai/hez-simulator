@@ -37,6 +37,18 @@ def combine(full):
         import door_mounts,court_seats
         output['court_seats']=court_seats.apply()
         output['door_mounts']=door_mounts.apply()
+    import stage_details,south209,south_steps
+    output['stage_details']=stage_details.apply(full)
+    activate('24')
+    output['south209']=south209.apply(full)
+    output['south_steps']=south_steps.apply(full)
+    if full:
+        for name in ('covered_court','gate_survey','hall_current','lake_details','location_studies',
+                     'statue_survey','courtyard_studies','garden_studies'):
+            activate('01')
+            print('SURVEY',name,flush=True)
+            output[name]=__import__(name).apply()
+            bpy.context.view_layer.update()
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

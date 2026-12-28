@@ -147,3 +147,16 @@ __pycache__/
 !/Campus-Interior/public/geometry/AGENTS.md
 !/Campus-Interior/public/geometry/HANDOFF.md
 !/Campus-Interior/public/geometry/team_inbox.py
+!/Campus-Interior/public/geometry/courtyard_studies.py
+!/Campus-Interior/public/geometry/covered_court.py
+!/Campus-Interior/public/geometry/garden_letters.py
+!/Campus-Interior/public/geometry/garden_studies.py
+!/Campus-Interior/public/geometry/gate_survey.py
+!/Campus-Interior/public/geometry/hall_current.py
+!/Campus-Interior/public/geometry/lake_details.py
+!/Campus-Interior/public/geometry/lake_flora.py
+!/Campus-Interior/public/geometry/location_studies.py
+!/Campus-Interior/public/geometry/south209.py
+!/Campus-Interior/public/geometry/south_steps.py
+!/Campus-Interior/public/geometry/stage_details.py
+!/Campus-Interior/public/geometry/statue_survey.py

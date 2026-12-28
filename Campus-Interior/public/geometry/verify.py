@@ -519,7 +519,7 @@ def main(src,target):
     check(bpy.context.scene==scene(initial),'Startup scene')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(38 if full else 11),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(40 if full else 12),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         joined_scene=scene('31')
@@ -547,6 +547,16 @@ def main(src,target):
         result['hall_survey']=survey(report)
     result['auditorium']=auditorium(report,full)
     result['classroom']=classroom(report,full)
+    if full:
+        for name in ('covered_court','gate_survey','hall_current','lake_details','location_studies',
+                     'statue_survey','courtyard_studies','garden_studies'):
+            activate('01')
+            print('READBACK',name,flush=True)
+            result[name]=__import__(name).verify()
+    import stage_details,south209,south_steps
+    result['stage_details']=stage_details.verify(full)
+    result['south209']=south209.verify(full)
+    result['south_steps']=south_steps.verify(full)
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

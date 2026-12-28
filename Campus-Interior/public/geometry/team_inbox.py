@@ -74,7 +74,8 @@ class Read:
         tag = clean_etag((cached or {}).get('etag', ''))
         if tag:
             headers.append('If-None-Match: ' + tag)
-        if not re.fullmatch(r'/[A-Za-z0-9_./?=&-]+', route) or '..' in route:
+        is_diff = re.fullmatch(r'/compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}\?per_page=100&page=1', route)
+        if not is_diff and not re.fullmatch(r'/[A-Za-z0-9_/?=&-]+', route):
             raise ValueError('Unexpected GitHub route')
         endpoint = 'https://api.github.com/user' if route == '/user' else API + route
         args = ['curl.exe' if os.name == 'nt' else 'curl', '-q', '--config', '-', '-sS',

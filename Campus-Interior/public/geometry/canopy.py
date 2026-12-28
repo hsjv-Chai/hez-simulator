@@ -190,30 +190,8 @@ def fence(ref):
     n['HZ2_估值']='现场近照 01400、01401。菱形方向与圆立柱有实拍，线径、孔径和未见段为简化。'
     return [r.name,n.name]
 
-def equipment():
-    items=[ob for ob in d.objects if ob.type=='MESH' and ob.data==d.objects['篮架'].data]
-    assert len(items)==12
-    # Maintain all twelve transforms, make the new frame a shared datablock.
-    hoop=Shape()
+def backboard(hoop):
     glass='玻璃·浅中性';green='包塑围网';ivory='象牙白·窗框';rim='红漆'
-    # In the source, adjacent bases interpenetrated by ~0.29 m, and all feet
-    # floated 0.10 m over the slab. The rectified rear foot clears its neighbour.
-    for x in (-.32,.32):
-        for y in (1.47,2.35):
-            hoop.box(x,y,.022,.151,.151,.080,SILVER)
-            hoop.rod((x,y,.060),(x,y,.129),.043,STEEL,8)
-    hoop.box(0,1.905,.364,.895,1.108,.485,green)
-    hoop.box(0,1.905,.616,.916,1.132,.046,STEEL)
-    hoop.box(0,1.482,1.918,.293,.28,2.614,green)
-    hoop.box(0,1.467,1.325,.365,.357,1.385,green)
-    hoop.box(0,.788,3.257,.187,1.578,.173,green)
-    hoop.box(0,.163,3.296,1.345,.159,.141,green)
-    for s in (-1,1):
-        hoop.rod((s*.098,1.46,2.398),(s*.586,.137,3.32),.045,green,8)
-        hoop.rod((s*.121,1.42,2.85),(s*.606,.145,3.81),.039,green,8)
-        hoop.rod((s*.085,1.55,1.68),(s*.281,2.29,.628),.041,SILVER,8)
-    # Court boards are set to the existing layout. Additional training boards
-    # are not inferred from partial game photographs.
     hoop.box(0,.054,3.477,1.766,.024,1.016,glass)
     for s in (-1,1):
         hoop.box(s*.89,.055,3.477,.045,.077,1.1,green)
@@ -230,12 +208,37 @@ def equipment():
                 a=(j*2+(k%2))*pi/12
                 hoop.rod(ring(a,.222-.014*k,3.022-.071*k),
                          ring(a+s*pi/12,.208-.014*k,2.951-.071*k),.0038,ivory,5)
+
+def equipment():
+    items=[ob for ob in d.objects if ob.type=='MESH' and ob.data==d.objects['篮架'].data]
+    assert len(items)==12
+    # Maintain all twelve transforms, make the new frame a shared datablock.
+    hoop=Shape()
+    green='包塑围网'
+    # In the cross-court view the two adjacent poles end at small round
+    # flanges. Only the separate mobile practice stands carry ballast.
+    foot=1.756
+    hoop.rod((0,foot,-.018),(0,foot,.014),.219,green,32)
+    hoop.rod((0,foot,.014),(0,foot,.043),.153,green,24,.123)
+    hoop.rod((0,foot,.02),(0,foot,3.935),.122,green,24)
+    hoop.rod((0,foot,3.921),(0,foot,3.953),.129,green,24,.119)
+    for j in range(8):
+        x=.18*cos(j*pi/4); y=foot+.18*sin(j*pi/4)
+        hoop.rod((x,y,.011),(x,y,.029),.014,SILVER,6)
+    hoop.box(0,(foot+.083)/2,3.257,.145,foot-.055,.157,green)
+    hoop.box(0,.163,3.296,1.345,.159,.141,green)
+    for s in (-1,1):
+        hoop.rod((s*.068,foot-.044,3.176),(s*.586,.137,3.32),.038,green,8)
+        a=Vector((s*.071,foot-.074,3.30)); b=Vector((s*.606,.138,3.81))
+        hoop.rod(a,b,.039,green,8)
+        hoop.rod((s*.068,foot,3.872),a.lerp(b,.48),.029,green,10)
+    backboard(hoop)
     ob=hoop.finish('J0·篮架临时基准',items[0],(0,0,0))
     data=ob.data
     data.name='J0·风雨球场 | 共用篮架、篮网与落脚'
     for obj in items:
         obj.data=data
-        obj['HZ2_校核']='沿用原位置。脚座落地并缩短，背靠背无穿插。'
+        obj['HZ2_校核']='两个棚下角度可见圆柱和螺栓底盘。保留原板中心，遮挡端沿用同型。'
     d.objects.remove(ob,do_unlink=True)
     return len(items)
 
