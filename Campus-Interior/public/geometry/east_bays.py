@@ -2,8 +2,8 @@
 """East towers and the last opening of Zhongyun's south gallery.
 
 The step pair is under the final classroom and is independent of the tower.
-Only the window returns of the half-landings are reconstructed. No flights
-or undisclosed rooms are inferred from them. All coordinates in metres.
+The stair module connects the first window landing after this envelope is
+built. No classroom is inferred from a window. All coordinates in metres.
 """
 from math import pi, cos, sin, sqrt
 import bpy
@@ -559,17 +559,21 @@ def verify(full):
     for x in (17.374,25.614):
         leaf=cast(s.objects[KEY+'末跨·两端门扇与牌框'],x,82.32,2.1,(0,1,0))
         check(leaf and 82.83<leaf.y<82.85,'Recess door')
+    from zhongyun_stair import BAY, MID
+    connected=BAY in s.objects
     cores=0
     for name,q in [('仲云窗',(0,0,0))]+([('希文窗',NORTH)]if full else []):
         dx,dy,_=q
         for i,z in enumerate(BANDS):
             t=KEY+name+str(i+1)+'·'
-            floor=s.objects[t+'带下平台与石窗台']
+            adjusted=connected and name=='仲云窗' and i==0
+            floor=s.objects[BAY if adjusted else t+'带下平台与石窗台']
+            surface=MID if adjusted else z+.164
             glass=s.objects[t+'东窗和两侧转角']
             bars=s.objects[t+'三面扶手和四道横栏']
             for offset in (-1.,0.,1.):
                 v=cast(floor,X+dx+.762,Y+dy+offset,z+1.)
-                check(v and abs(v.z-z-.164)<.002,'Platform contact')
+                check(v and abs(v.z-surface)<.002,'Platform contact')
             for dh in (.293,.531,.783,1.022,1.242):
                 v=cast(bars,X+dx+.3,Y+dy+.314,z+.164+dh,(1,0,0))
                 check(v and 1.67<v.x-X-dx<1.80,'Railing')
@@ -581,4 +585,4 @@ def verify(full):
             m=next(m for m in scene(n).timeline_markers if m.frame==frame)
             check(m.camera and m.camera.name.startswith(KEY+n) and m.camera.name in scene(n).objects,'Inspection camera')
     return dict(runs=2,step_rays=total,support_rays=bearings,clear_rays=walk,
-                bay_levels=cores,west=west_clearance()if full else {},south_opening='last bay',vertical_connection=False)
+                bay_levels=cores,west=west_clearance()if full else {},south_opening='last bay',vertical_connection=connected)

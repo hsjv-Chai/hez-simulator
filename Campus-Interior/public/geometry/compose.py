@@ -50,6 +50,9 @@ def combine(full):
             print('SURVEY',name,flush=True)
             output[name]=__import__(name).apply()
             bpy.context.view_layer.update()
+    import zhongyun_stair
+    output['zhongyun_stair']=zhongyun_stair.apply(full)
+    output['east_bays']['checks']=east_bays.verify(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

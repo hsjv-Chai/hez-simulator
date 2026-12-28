@@ -559,6 +559,9 @@ def main(src,target):
     result['east_bays']=east_bays.verify(full)
     check(report['east_bays']['checks']==result['east_bays'],'East gallery readback')
     result['south_steps']=south_steps.verify(full)
+    import zhongyun_stair
+    result['zhongyun_stair']=zhongyun_stair.verify(full)
+    check(result['zhongyun_stair']==report['zhongyun_stair']['checks'],'Stair readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 
