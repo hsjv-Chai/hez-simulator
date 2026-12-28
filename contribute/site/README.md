@@ -56,16 +56,20 @@ npm run dev -- --hostname 127.0.0.1 --port 5417
 
 ## 复验清单
 
-`npm test` 完成后，可选用 Playwright 和 Pillow 检查手机上的实际画面。测试只打开本地 `dist/index.html?locate=1`，会拦截网络请求，无需照片和账号。先在独立 Python 环境中运行以下命令。
+`npm test` 完成后，可选用 Playwright 和 Pillow 检查手机上的实际画面。两个测试都用本地构建结果和纯色测试卡，拦截所有 HTTP 请求，无需账号。选点测试还会验证旧的 `?locate=1` 链接仍以选图开始。先在独立 Python 环境中运行以下命令。
 
 ```sh
 python -m pip install playwright Pillow
 python -m playwright install webkit chromium
 python scripts/check-picker-browser.py --browser webkit
 python scripts/check-picker-browser.py --browser chromium
+python scripts/check-delivery-browser.py --browser webkit
+python scripts/check-delivery-browser.py --browser chromium
 ```
 
 也可以用 `--browser edge` 调用已安装的 Edge。脚本会检查七处室内切片、选点后切换横竖屏、看台后通道与手填位置，并复核摇杆松手停止、原地转向、返回标记、边缘图钉、选图前隐藏地图以及逐张与多选标记。Chromium 和 Edge 还会模拟两只手同时移动与转向，检查误落针和触摸取消。检查浏览器截图能发现一种仅验算坐标会漏掉的故障，即图钉仍在，模型却已消失。
+
+[提交测试](scripts/check-delivery-browser.py)用内存模拟收件站。选 9 张卡片并全选标记，再单独更改第 3 张。第一次建立投稿时断网，重试后第 2 张上传时再断网。检查重试前后的位置与顺序、续传起点、唯一回执、查询和撤回。Chromium 还会比对上传内容与文件摘要。WebKit 的拦截接口可能省去图片正文，按每张不同的尺寸核对顺序。此测试不代表正式收件服务在线。
 
 ### 投稿和审核
 
