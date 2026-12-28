@@ -6,6 +6,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { brotliDecompressSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { MeshoptDecoder } from 'meshoptimizer'
+import { DoubleSide, Raycaster, Vector3 } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import { insideViews, views } from '../src/stations.js'
 import { poolLevel, wallLevel } from '../../src/reflections.js'
@@ -83,6 +85,47 @@ test('the initial transfer stays below 2.4 MB, with an isolated, immutable resou
     assert.doesNotMatch(path, /\.(?:blend\d?|npz|png|jpg|py|cpp|ts|dylib|zip|map)$/i)
   }
   console.log('core visitor transfer', total, 'bytes')
+})
+
+test('the concert hall garden wall and all seven clerestory windows are present before streaming', async () => {
+  // Use the visitor's core alone. Loading the room or detail tiles here
+  // could hide an opening that is visible from the garden.
+  const bytes = readFileSync(root + 'core.glb')
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const { scene } = await loader.parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+    '',
+  )
+  scene.updateMatrixWorld(true)
+  // Check all opaque shell meshes, even if a future export batches the
+  // brickwork differently or adds a second surface across a window.
+  const walls = [],
+    panes = []
+  scene.traverse((node) => {
+    if (!node.isMesh) return
+    if (node.name.startsWith('outer-')) walls.push(node)
+    if (node.name === 'pane-concert') panes.push(node)
+    node.material.side = DoubleSide
+  })
+  // Local axes of room_zhenhua.py in the assembled east/up/south model.
+  // The arc is 24–27 m from the stage. Stop before reaching the side walls.
+  const inward = new Vector3(-0.68456, 0, -0.728956).normalize()
+  const along = new Vector3(-inward.z, 0, inward.x)
+  const start = new Vector3(-119.2184, 0, -139.37727).addScaledVector(inward, -30)
+  const ray = new Raycaster(start.clone(), inward, 2.8, 6)
+  function hit(meshes, offset, height) {
+    ray.ray.origin.copy(start).addScaledVector(along, offset).setY(height)
+    return meshes.some((mesh) => ray.intersectObject(mesh, false).length > 0)
+  }
+  for (const height of [0.6, 2, 5, 8.1]) {
+    for (let x = -16; x <= 16; x += 0.25) assert.ok(hit(walls, x, height), `gap at ${x}, ${height}`)
+  }
+  for (const center of [-10.47, -6.96, -3.47, 0, 3.47, 6.96, 10.47]) {
+    // Aim between the aluminium mullions. An opaque patch would also
+    // close the opening, but would block the window from inside.
+    const x = center + 0.35
+    assert.ok(hit(panes, x, 7.1) && !hit(walls, x, 7.1), `window at ${center}`)
+  }
 })
 
 test('packed trunk rims coincide through every bend and keep the original lime paint', () => {

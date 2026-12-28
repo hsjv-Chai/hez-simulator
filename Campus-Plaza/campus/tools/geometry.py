@@ -16,6 +16,7 @@ from planters import library_beds
 from render import stations
 from source import (
     WORK,
+    concert_garden_wall,
     is_shell,
     labels,
     load,
@@ -361,6 +362,13 @@ def yard(plants):
                 house = o['house'] or ('arena' if '体育馆东门' in name else 'exterior')
                 split('core', 'pane-' + house, q, b, rgb, clear)
                 keep &= ~clear
+            if concert_garden_wall(o):
+                # Keep the curved brickwork, sills and frames on one precision
+                # grid, even before local details arrive. The glass above uses
+                # the same indoor/outdoor material switch as the side windows.
+                rgb[label == '室内 · 砖浅', 3] = 1
+                split('core', 'outer-concert', q, b, rgb, keep)
+                continue
             # Long ground strips and the entire water's edge protect against
             # holes on the first frame. Fine cladding is purely additive.
             base = (size > 0.55) | ((kind == 2) & (size > 0.22))
