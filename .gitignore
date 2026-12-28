@@ -144,3 +144,6 @@ __pycache__/
 !/Campus-Interior/public/geometry/timing.py
 !/Campus-Interior/public/geometry/verify.py
 !/Campus-Interior/public/geometry/west.py
+!/Campus-Interior/public/geometry/AGENTS.md
+!/Campus-Interior/public/geometry/HANDOFF.md
+!/Campus-Interior/public/geometry/team_inbox.py
