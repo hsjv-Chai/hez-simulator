@@ -32,8 +32,18 @@ void main() {
     // Project along the three local axes, including the tops of exposed
     // roots. Shared rims keep the grain continuous through the paint line.
     bark = vec4(position,position.y);
-    vec3 axes = normal*normal;
-    barkWeight = axes*axes/dot(axes,axes);
+    if(uv.y>0.) {
+      // The build straightens lateral branches into a vertical bark
+      // projection. See tools/branches.mjs for the packed coordinates.
+      vec2 code = floor(uv*65535.+.5);
+      bark.xz = (vec2(mod(code.x,256.),floor(code.x/256.))-127.5)/240.;
+      bark.y = floor(code.y/16.)/256.;
+      float w = mod(code.y,16.)/15.;
+      barkWeight = vec3(w,0.,1.-w);
+    } else {
+      vec3 axes = normal*normal;
+      barkWeight = axes*axes/dot(axes,axes);
+    }
     #ifdef USE_INSTANCING
       bark.xyz *= length(instanceMatrix[1].xyz);
       bark.xyz += instanceMatrix[3].xzx * vec3(.39,.57,.83);

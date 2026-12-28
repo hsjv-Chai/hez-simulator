@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { MeshoptEncoder as encoder } from 'meshoptimizer'
 import { CubicBezierCurve3, Vector3 } from 'three'
+import { growBranches } from './branches.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 await encoder.ready
@@ -143,6 +144,7 @@ export function packageGLB(name, parts, raw, dest, metadata = {}, { splitAttribu
 // through five horizontal rings instead, keeping both copies of each rim
 // so the lime paint can end exactly where the bark starts.
 function joinTrunk(p, normals, colors, indices) {
+  const painted = (v) => colors[v * 4] >= 128
   const sides = indices[2] - indices[1]
   if (sides !== 7 && sides !== 10) throw Error('Unexpected trunk cross section')
   const sections = []
@@ -181,7 +183,10 @@ function joinTrunk(p, normals, colors, indices) {
     const row = sections.map(({ center, radius }) => center.clone().addScaledVector(radial, radius))
     for (let i = 0; i < row.length; i++) {
       const tangent = row[Math.min(i + 1, 4)].clone().sub(row[Math.max(i - 1, 0)])
-      const normal = radial.clone().setY(-radial.dot(tangent) / tangent.y).normalize()
+      const normal = radial
+        .clone()
+        .setY(-radial.dot(tangent) / tangent.y)
+        .normalize()
       const a = (2 * i - 1) * sides + j
       const b = a + sides
       for (const vertex of [a, b]) {
@@ -190,8 +195,7 @@ function joinTrunk(p, normals, colors, indices) {
         normal.toArray(normals, vertex * 3)
       }
       // In grove.py both bark tints are dark and the lime paint is light.
-      if (i > 0 && i < 4 && (colors[a * 4] >= 128) === (colors[b * 4] >= 128))
-        colors.copyWithin(b * 4, a * 4, a * 4 + 4)
+      if (i > 0 && i < 4 && painted(a) === painted(b)) colors.copyWithin(b * 4, a * 4, a * 4 + 4)
     }
   }
 }
@@ -216,12 +220,20 @@ export function treeTemplates(instances, dest) {
           view.byteLength / Type.BYTES_PER_ELEMENT,
         )
       }
-      const p = read(part.attributes.POSITION)
-      const n = read(part.attributes.NORMAL)
-      const c = read(part.attributes.COLOR_0)
-      const t = part.attributes.TEXCOORD_0 !== undefined && read(part.attributes.TEXCOORD_0)
-      const index = read(part.indices)
-      if (!t) joinTrunk(p, n, c, index)
+      let geometry = {
+        p: read(part.attributes.POSITION),
+        n: read(part.attributes.NORMAL),
+        c: read(part.attributes.COLOR_0),
+        index: read(part.indices),
+      }
+      if (part.attributes.TEXCOORD_0 !== undefined) {
+        geometry.uv = read(part.attributes.TEXCOORD_0)
+      } else {
+        const { p, n, c, index } = geometry
+        joinTrunk(p, n, c, index)
+        geometry = growBranches(style, geometry)
+      }
+      const { p, n, c, index, uv } = geometry
       const vertices = Buffer.alloc((16 * p.length) / 3)
       for (let i = 0; i < p.length / 3; i++) {
         for (let j = 0; j < 3; j++) {
@@ -229,9 +241,9 @@ export function treeTemplates(instances, dest) {
           vertices.writeInt8(Math.round(n[i * 3 + j] * 127), i * 16 + 6 + j)
           vertices.writeUInt8(c[i * 4 + j], i * 16 + 9 + j)
         }
-        if (t)
+        if (uv)
           for (let j = 0; j < 2; j++)
-            vertices.writeUInt16LE(Math.round(clamp(t[i * 2 + j]) * 65535), i * 16 + 12 + j * 2)
+            vertices.writeUInt16LE(Math.round(clamp(uv[i * 2 + j]) * 65535), i * 16 + 12 + j * 2)
       }
       return [
         vertices.toString('base64'),
