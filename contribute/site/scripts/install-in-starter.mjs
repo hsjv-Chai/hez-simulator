@@ -43,7 +43,7 @@ const allowed=async dir=>{
   const path=dir+'/'+entry.name;
   if(entry.name.startsWith('.')||entry.isSymbolicLink())continue;
   if(entry.isDirectory())list.push(...await allowed(path));
-  else if(entry.isFile()&&/\.(tsx?|css|json|sql|svg|png|woff2|webp|txt)$/.test(path)&&entry.name!=='chatgpt-auth.ts')list.push(path);
+  else if(entry.isFile()&&/\.(tsx?|css|json|sql|svg|dat|png|woff2|webp|txt)$/.test(path)&&entry.name!=='chatgpt-auth.ts')list.push(path);
  }
  return list;
 };

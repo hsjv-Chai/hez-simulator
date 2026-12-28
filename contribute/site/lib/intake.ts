@@ -17,8 +17,17 @@ export type Direction = typeof DIRECTIONS[number];
 export type Point = {x:number;y:number};
 export type Place = Point & {id:string;name:string;group:string;aliases?:string[]};
 export type PhotoMeta = {w:number;h:number;bytes:number;sha:string;videoSec?:number};
+// pin is a photographer's position on the legacy drawing. target is the
+// photographed subject, in the joint Blender model's east/north/up metres.
+export type Target = {
+  frame:'bj31'; kind:'map'|'model'|'room'|'manual';
+  x:number; y:number; z:number|null; part:string; area?:string;
+  // Optional virtual viewer origin to recover the visible side of the surface.
+  // This is in the model frame and never read from image or device metadata.
+  virtualEye?:[number,number,number];
+};
 export type Details = {
-  place:string; other:string; pin: Point|null; direction:Direction; taken:string;
+  place:string; other:string; pin: Point|null; target?:Target; direction:Direction; taken:string;
   note:string; credit:string; permit:'model'|'publish'; attest:true; policy:string
 };
 export type Track = {stage:Stage;at:number};

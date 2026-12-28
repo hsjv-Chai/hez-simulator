@@ -25,6 +25,7 @@
   },
   "include": [
     "offline",
+    "scripts/location.test.ts",
     "lib",
     "app/*.tsx",
     "app/media.ts",

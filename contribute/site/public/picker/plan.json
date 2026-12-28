@@ -1,0 +1,168 @@
+{
+  "west": -249,
+  "east": 291,
+  "south": -19,
+  "north": 281,
+  "labels": [
+    {
+      "place": "west-campus",
+      "text": "西区",
+      "x": -213,
+      "y": 108
+    },
+    {
+      "place": "canteen",
+      "text": "食堂",
+      "x": -108,
+      "y": 196
+    },
+    {
+      "place": "dorm-1",
+      "text": "一公寓",
+      "x": -43,
+      "y": 210
+    },
+    {
+      "place": "dorm-2",
+      "text": "二公寓",
+      "x": 16,
+      "y": 212
+    },
+    {
+      "place": "pool",
+      "text": "原游泳馆",
+      "x": 73,
+      "y": 210
+    },
+    {
+      "place": "heqin",
+      "text": "鹤琴书院",
+      "x": 142,
+      "y": 221
+    },
+    {
+      "place": "east-gate",
+      "text": "东门",
+      "x": 201,
+      "y": 221
+    },
+    {
+      "place": "music-hall",
+      "text": "音乐厅",
+      "x": -110,
+      "y": 128
+    },
+    {
+      "place": "qianning",
+      "text": "钱宁楼",
+      "x": -53,
+      "y": 154
+    },
+    {
+      "place": "dafu",
+      "text": "图书馆",
+      "x": 5,
+      "y": 163
+    },
+    {
+      "place": "xiwen",
+      "text": "希文楼",
+      "x": 3,
+      "y": 119
+    },
+    {
+      "place": "zhongyun",
+      "text": "仲云楼",
+      "x": 3,
+      "y": 86
+    },
+    {
+      "place": "office",
+      "text": "行政楼",
+      "x": -87,
+      "y": 52
+    },
+    {
+      "place": "canopy",
+      "text": "篮球场",
+      "x": 81,
+      "y": 119
+    },
+    {
+      "place": "stand",
+      "text": "看台",
+      "x": 113,
+      "y": 119
+    },
+    {
+      "place": "track",
+      "text": "田径场",
+      "x": 167,
+      "y": 112
+    },
+    {
+      "place": "gym",
+      "text": "体育馆",
+      "x": 74,
+      "y": 47
+    },
+    {
+      "place": "south-gate",
+      "text": "南门",
+      "x": 3,
+      "y": 19
+    }
+  ],
+  "viewBox": [
+    0,
+    0,
+    1080,
+    600
+  ],
+  "meterToSvg": [
+    [
+      2,
+      0,
+      498
+    ],
+    [
+      0,
+      -2,
+      562
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "source": {
+    "scene": "01  滨江校区 · 独立沙盘",
+    "sha256": "4a91a3c4f488d6a945fa32f9a34366cbf13755e013b353fe10fe35973e3dec4c",
+    "version": "5.3.1"
+  },
+  "attribution": "联合模型 hez-simulator、HZ2-Binjiang contributors（室外原作 CC BY 4.0）。OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors（ODbL 1.0）。",
+  "changes": "按现况联合模型场景 01 在原生世界坐标投影，重新组织草坪、道路、树冠、屋面、球场线和地名。北朝上。浅色屋顶和层次投影为导览符号，树冠和场线宽度作概括。看台后通道按地面投影标明。",
+  "trees": 461,
+  "sources": [
+    "https://github.com/hsjv-Chai/hez-simulator/tree/3286376163dd06d42f11901ac93fb1a422b0bab2/Campus-Interior/public/geometry",
+    "https://github.com/Loughshinny102/HZ2-Binjiang",
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://openfreemap.org/",
+    "https://openmaptiles.org/",
+    "https://www.openstreetmap.org/copyright",
+    "https://opendatacommons.org/licenses/odbl/1-0/"
+  ],
+  "files": [
+    {
+      "file": "overview.svg",
+      "bytes": 150178,
+      "sha256": "e1a603afcc887566421fcb2959ede39b13d84fb63d924a130f206244eb167216"
+    },
+    {
+      "file": "ground.svg",
+      "bytes": 145075,
+      "sha256": "4aa33bbd92db081193a7e38baf2940bb75d3e285d0875ab6d9a0de231112db03"
+    }
+  ]
+}

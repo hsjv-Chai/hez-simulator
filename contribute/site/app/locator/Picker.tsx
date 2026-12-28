@@ -1,0 +1,228 @@
+'use client';
+
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {ChevronRight,Expand,LocateFixed,MapPin,Minus,Plus,RotateCcw,X} from 'lucide-react';
+import {asset} from '@/lib/asset';
+import {coverage,describe,displayRoom,inRoom,label,planMark,planXY,positionRecord,roomById,validLocation,worldXY,writtenMark,
+  type Marked,type Placement,type Room} from '@/lib/location';
+import {loadGeometry,openStands} from './mesh';
+import {attachModel,attachPlan,type Handle} from './stage';
+
+const overview='/picker/overview.svg';
+const ground='/picker/ground.svg';
+const cutPlace=(p?:Marked)=>p?.target.part==='看台后南北通道';
+type WorldProps={
+  flat:boolean;room?:Room;cut:boolean;chosen?:Marked;inspect:boolean;
+  select:(p:Marked)=>void;failed:()=>void;
+};
+function World(props:WorldProps){
+ const {flat,room,cut,chosen,inspect}=props;
+ const canvas=useRef<HTMLCanvasElement>(null),plan=useRef<HTMLDivElement>(null),img=useRef<HTMLImageElement>(null);
+ const pin=useRef<HTMLSpanElement>(null),arrow=useRef<SVGSVGElement>(null);
+ const handle=useRef<Handle|undefined>(undefined);
+ const [software,setSoftware]=useState(false);
+ const [busy,loading]=useState(!flat);
+ const [miss,showMiss]=useState(false);
+ const latest=useRef(props);
+ useLayoutEffect(()=>{latest.current=props},[props]);
+ useLayoutEffect(()=>{handle.current?.mark(chosen)},[chosen]);
+ useEffect(()=>{
+   let gone=false,timer=0;
+   const choose=(point:Marked)=>{
+     showMiss(false);
+     if(!latest.current.inspect)latest.current.select(point);
+   };
+   const missed=()=>{
+     if(latest.current.inspect)return;
+     showMiss(true);window.clearTimeout(timer);
+     timer=window.setTimeout(()=>showMiss(false),2200);
+   };
+   const el=canvas.current;
+   const lost=(event:Event)=>{
+     event.preventDefault();
+     if(!gone)setSoftware(true);
+   };
+   if(flat){
+     handle.current=attachPlan(plan.current!,img.current!,pin.current!,latest.current.chosen,choose);
+     plan.current?.focus({preventScroll:true});
+   }else if(el){
+     loading(true);el.addEventListener('webglcontextlost',lost);
+     loadGeometry(room?.file||coverage.exterior).then(data=>{
+       if(gone)return;
+       try{
+         const model=cut&&!room?openStands(data):data;
+         handle.current=attachModel(el,pin.current!,arrow.current!,model,room,latest.current.chosen,choose,software,missed);
+         loading(false);el.focus({preventScroll:true});
+       }catch{
+         if(!software)setSoftware(true);
+         else latest.current.failed();
+       }
+     }).catch(()=>{if(!gone)latest.current.failed()});
+   }
+   return ()=>{
+     gone=true;window.clearTimeout(timer);
+     el?.removeEventListener('webglcontextlost',lost);
+     handle.current?.close();handle.current=undefined;
+   };
+ },[flat,room,cut,software]);
+ return <div className={'pick-world'+(flat?' flat':'')+(inspect?' inspect':'')}>
+   {flat?<div className="flat-map" ref={plan} tabIndex={0} role="application" aria-label="校园俯视图，滚轮缩放，拖动平移，按回车选择中心">
+     <div className="plan-layer">
+       <img ref={img} src={asset(ground)} draggable={false} alt="滨江校区俯视图，北向上"
+         onError={e=>{const el=e.currentTarget;if(!el.dataset.backup){el.dataset.backup='true';el.src=asset(overview)}}}/>
+       {coverage.labels.map(({place,text,x,y})=>{
+         const {u,v}=planXY(x,y);
+         return <span key={place} style={{left:(100*u)+'%',top:(100*v)+'%',writingMode:/^(stand|canopy|pool)$/.test(place)?'vertical-rl':'horizontal-tb'}}>{text}</span>
+       })}
+     </div>
+     <span className="plan-north" aria-hidden="true">北</span>
+   </div>:<canvas key={String(software)} ref={canvas} className="campus-model" role="application" tabIndex={0}
+      aria-label="校园三维模型。拖动旋转，WASD 移动，方向键转向，回车选择中心"/>}
+   <span ref={pin} className="pin-target" aria-label={chosen?describe(chosen):undefined} hidden><i/></span>
+   {!inspect&&<span className="key-aim" aria-hidden="true"/>}
+   {busy&&<div className="loc-loading" role="status"><i/>正在载入{room?'室内':'校园'}</div>}
+   {miss&&<div className="loc-message" role="status">请点在{room?'室内地面或物件':'地面或建筑'}上</div>}
+   {!flat&&<button type="button" className="north tool" title="朝北" aria-label="朝北" onClick={()=>handle.current?.command('north')}>
+     <svg ref={arrow} viewBox="0 0 30 30" width="28" height="28" aria-hidden="true">
+       <path fill="#da6047" d="M15 1L21 16 15 13 9 16Z"/>
+       <path fill="#617691" d="M9 16L15 13 21 16 15 28Z"/>
+     </svg>
+   </button>}
+   <div className="loc-zoom">
+     <button type="button" className="tool" aria-label="放大" title="放大" onClick={()=>handle.current?.command('in')}><Plus/></button>
+     <button type="button" className="tool" aria-label="缩小" title="缩小" onClick={()=>handle.current?.command('out')}><Minus/></button>
+     <button type="button" className="tool" aria-label={flat?'查看全校':'回到标记'} title={flat?'查看全校':'回到标记'} onClick={()=>handle.current?.command('home')}>{flat?<RotateCcw/>:<LocateFixed/>}</button>
+   </div>
+ </div>
+}
+type EditorProps={seed?:Marked;startFlat?:boolean;inspect?:boolean;save?:(p:Marked)=>void;close:()=>void};
+export function LocationEditor({seed,startFlat=false,inspect=false,save,close}:EditorProps){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const input=useRef<HTMLInputElement>(null);
+ const [mark,set]=useState<Marked|undefined>(seed);
+ const [flat,setFlat]=useState(startFlat||!seed||(inspect&&seed.target.kind==='manual'));
+ const firstTap=useRef(!inspect&&(startFlat||!seed));
+ const [roomId,level]=useState(seed?.target.area);
+ const [cut,slice]=useState(cutPlace(seed));
+ const [fallback,error]=useState(false);
+ const [writing,write]=useState(false);
+ const [text,note]=useState(seed?.other||'');
+ const room=roomById(roomId);
+ const place=mark?.place;
+ const spaces=coverage.rooms.filter(r=>r.place===place);
+ const manual=writing||(!room&&mark?.target.kind==='manual');
+ const pending=!!room&&room.id!==mark?.target.area&&!flat&&!manual;
+ const candidate=mark&&manual?writtenMark(mark,text.trim()):mark;
+ const canSave=!!candidate&&validLocation(candidate)&&!pending;
+ const stand=!room&&(cut||place==='stand'||place==='canopy');
+ const active=flat?mark:room&&room.id!==mark?.target.area?undefined:mark;
+ useEffect(()=>{
+   const el=dialog.current!;el.showModal();
+   return ()=>el.close();
+ },[]);
+ function select(p:Marked){
+   if(inspect)return;
+   // A fresh surface tap always takes precedence over a provisional note.
+   // Retain the text in this dialog in case the contributor switches back.
+   if(p.place!==place)note('');
+   write(false);
+   if(flat){
+     level(undefined);slice(cutPlace(p));
+     if(!fallback&&firstTap.current)setFlat(false);
+     firstTap.current=false;
+   }
+   if(!flat&&!room&&cutPlace(p))slice(true);
+   set(p);
+ }
+ function space(r?:Room){
+   write(false);level(r?.id);setFlat(false);error(false);
+   if(!r&&mark?.target.area&&!inspect){
+     const {x,y}=mark.target;
+     const base=planMark(x,y);
+     set({...base,place:mark.place,target:{...base.target,kind:'map'}});
+   }
+ }
+ function toManual(){
+   if(!mark)return;
+   write(true);
+   requestAnimationFrame(()=>input.current?.focus());
+ }
+ function failed(){
+   error(true);setFlat(true);
+ }
+ const kind=room?displayRoom(room):'室外';
+ const across=mark&&room&&!inRoom(room,mark.target.x,mark.target.y);
+ return <dialog className="loc-dialog" ref={dialog} aria-label={inspect?'查看照片位置':'选择照片里的位置'}
+   onCancel={e=>{e.preventDefault();close()}}>
+   <div className="loc-shell">
+    <header className="loc-header">
+     <h2>{inspect?'照片位置':'选择位置'}</h2>
+     <div className="loc-switch">
+       <button type="button" aria-pressed={flat} onClick={()=>setFlat(true)}>俯视图</button>
+       <button type="button" aria-pressed={!flat} disabled={!mark} onClick={()=>{firstTap.current=false;error(false);setFlat(false)}}>三维</button>
+     </div>
+     <button type="button" className="icon" aria-label="关闭选点" onClick={close}><X/></button>
+    </header>
+    <div className="loc-stage">
+      <World key={(flat?'plan':room?.id||'campus')+String(cut)} inspect={inspect} flat={flat} room={room} cut={cut} chosen={active} select={select} failed={failed}/>
+      {stand&&!flat&&<button type="button" className="roof-control" aria-pressed={cut} onClick={()=>slice(!cut)}>{cut?'恢复全貌':'剖开看台'}</button>}
+    </div>
+    <div className="loc-panel">
+      {fallback?<div className="loc-warning" role="status">模型暂时无法载入，可直接在俯视图选点。</div>:
+       <div className="loc-help">
+         {!flat&&!inspect&&!pending&&!manual&&<span>点选细节 · </span>}
+         <span className="loc-keys">{flat?'拖动平移 · 滚轮缩放':'WASD 移动 · 拖动旋转 · 滚轮缩放'}</span>
+         <span className="loc-touch">{flat?'双指缩放 · 拖动平移':'拖动旋转 · 双指移动或缩放'}</span>
+       </div>}
+      {!flat&&!!spaces.length&&!inspect&&!writing&&<div className="loc-levels" role="group" aria-label="室外与室内空间">
+        <button type="button" aria-pressed={!room} onClick={()=>space()}>室外</button>
+        {spaces.map(r=><button key={r.id} type="button" aria-pressed={room?.id===r.id} onClick={()=>space(r)}>{displayRoom(r)}</button>)}
+      </div>}
+      <div className="loc-label">
+        <span><MapPin/>{pending?label(place!)+' · '+kind:!candidate?'点一下照片里的位置':manual&&!inspect?
+         (candidate.place==='other'?'补充位置':label(candidate.place)+' · 补充位置'):describe(candidate)}</span>
+        {!inspect&&mark&&(!manual?<button type="button" className="text" onClick={toManual}>手填位置</button>:
+         mark.target.kind!=='manual'&&<button type="button" className="text" onClick={()=>write(false)}>取消手填</button>)}
+      </div>
+      {pending&&<p className="loc-instruction">{across?'已切到这个空间，请点选照片里的位置。':'点一下室内的具体位置。'}</p>}
+      {inspect&&candidate?<p className="loc-readout">{positionRecord(candidate).split('　').slice(1).join('　')}</p>:null}
+      {!inspect&&manual&&<div className="loc-writing">
+        <label htmlFor="other-place">请补充具体位置，谢谢你帮我们补全地图。</label>
+        <input id="other-place" type="text" maxLength={50} ref={input} autoComplete="off" value={text}
+          placeholder="如 仲云楼三楼东侧走廊" onChange={e=>note(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&canSave&&candidate){e.preventDefault();save?.(candidate)}}}/>
+      </div>}
+      {inspect?<button type="button" className="button outline wide" onClick={close}>关闭</button>:
+       <button className="button primary wide choose-target" type="button" disabled={!canSave}
+         onClick={()=>{if(candidate&&canSave)save?.(candidate)}}>确认位置</button>}
+    </div>
+   </div>
+ </dialog>
+}
+
+export function TargetMap({value,choose}:{value:Placement;choose:(p:Marked)=>void}){
+ const [dialog,open]=useState<{seed?:Marked;flat?:boolean}|null>(null);
+ const selected=value.target?{...value,target:value.target}:undefined;
+ const marker=selected&&planXY(selected.target.x,selected.target.y);
+ return <section className="subject-pick">
+   <div className="place-heading">
+     <h2 className="field-label" id="subject-title">照片里的位置</h2>
+     <button type="button" className="text" onClick={()=>open({seed:selected,flat:true})}><Expand/>放大地图</button>
+   </div>
+   <button type="button" className="subject-map" aria-label="在校园俯视图上选择照片里的位置"
+     onClick={e=>{
+       if(!e.detail){open({seed:selected,flat:true});return}
+       const box=e.currentTarget.getBoundingClientRect();
+       const {x,y}=worldXY((e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height);
+       open({seed:planMark(x,y)});
+     }}>
+     <img alt="杭州二中滨江校区，北向上方" draggable={false} src={asset(overview)} width="1080" height="600"/>
+     {marker&&<span className="pin-target small-pin" style={{left:marker.u*100+'%',top:marker.v*100+'%'}}><i/></span>}
+   </button>
+   {value.place?<button type="button" className="picked-info" onClick={()=>open({seed:selected})}>
+     <MapPin/><span>{describe(value)}</span><ChevronRight/>
+   </button>:<p className="pick-hint">点地图选位置，可进入室内。</p>}
+   {dialog&&<LocationEditor seed={dialog.seed} startFlat={dialog.flat} close={()=>open(null)}
+       save={p=>{choose(p);open(null)}}/>}
+ </section>
+}

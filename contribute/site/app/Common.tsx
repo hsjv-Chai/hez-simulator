@@ -115,11 +115,12 @@ export function Steps({entry}:{entry:Progress}){
   <p className="small">最近更新于 {readable(entry.updated)}（北京时间）</p>
  </>
 }
-export function Receipt({receipt,entry}:{receipt:string;entry:Progress}) {
+export function Receipt({receipt,entry,filledGap=false}:{receipt:string;entry:Progress;filledGap?:boolean}) {
   const [local,save]=useState('');
   return <div className="done">
     <ShieldCheck className="success"/>
     <h2>已收到 {entry.count} 张照片</h2>
+    <p className="thanks">{filledGap?'谢谢你帮我们补上校园地图的这一处空白。':'谢谢你和我们一起记录杭二。'}</p>
 
     <div className="slip"><b>私密回执码</b><code>{formatted(receipt)}</code>
       <p>可查进度或撤回。</p>

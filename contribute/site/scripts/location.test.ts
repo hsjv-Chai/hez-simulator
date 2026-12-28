@@ -1,0 +1,113 @@
+import {strict as ok} from 'node:assert'
+import {planMark,worldXY,planXY,surfaceMark,validLocation,writtenMark,describe,coverage} from '../lib/location';
+import {camera,ray,project,walk,home} from '../app/locator/camera';
+import {submission} from '../lib/form';
+import {POLICY} from '../lib/intake';
+import {readFileSync} from 'node:fs';
+import {loadGeometry,intersect,openStands} from '../app/locator/mesh';
+import type {MeshFile} from '../lib/location';
+export async function check(){
+const entries=[]
+for(let i=0;i<181;i++)for(let j=0;j<121;j++){
+ const [u,v]=[i/180,j/120],xy=worldXY(u,v),uv=planXY(xy.x,xy.y)
+ ok(Math.abs(uv.u-u)<.000002&&Math.abs(uv.v-v)<.000002)
+}
+const test=(p:any)=>submission.safeParse({details:{...p,pin:null,credit:'',permit:'model',attest:true,policy:POLICY,direction:'不确定',taken:'近期照片',note:''},manifest:[{sha:'0'.repeat(64),w:220,h:222,bytes:2048}]}).success
+for(const x of [101.1,101.3,102.74,103.22,104.4]){
+  const q=planMark(x,112)
+  ok.equal(q.target.x,x)
+  if(x>101.14&&x<104.34)ok.equal(q.target.part,'看台后南北通道')
+  entries.push(q)
+}
+ok.notEqual(entries[2].target.x,entries[3].target.x)
+ok.equal(test(entries[2]),true)
+const blank=planMark(-235,268)
+ok.equal(test(blank),false);ok.equal(test(writtenMark(blank,'   ')),false)
+ok.equal(test(writtenMark(blank,'校门附近新建连廊')),true)
+ok.equal(test({place:'stand',other:''}),true)
+ok.equal(test({place:'other',other:'旧包'}),true)
+for(let i=1;i<20;i++){
+ const p={focus:[102,112,8] as [number,number,number],yaw:0.32*i,pitch:.073*i,distance:30}
+ const c=camera(p,1.34)
+ const [x,y]=[i/20,.3]
+ const f=ray(c,x,y),q=project(c.clip,c.eye[0]+37*f[0],c.eye[1]+37*f[1],c.eye[2]+37*f[2])
+ ok(Math.abs(q.u-x)<.000002&&Math.abs(q.v-y)<.000002)
+ const origin=p.focus.slice()
+ walk(p,new Set(['KeyW']),.04)
+ ok(c.forward.reduce((n,d,i)=>n+d*(p.focus[i]-origin[i]),0)>0)
+}
+console.log('21901 plan roundtrips, two distinct points, legacy/manual form, ray & heading checks OK',coverage.zones.length)
+const globalAssets:Record<string,string>={};
+Object.assign(globalThis,{__hzAssets:globalAssets})
+const include=(file:MeshFile)=>{globalAssets[file.url]='data:application/octet-stream;base64,'+readFileSync('public'+file.url).toString('base64')};
+include(coverage.exterior);
+for(const r of coverage.rooms)include(r.file);
+
+const scene=await loadGeometry(coverage.exterior);
+const cut=openStands(scene);
+const lanes=coverage.zones.find(z=>z.label==='看台后南北通道')!;
+function xCenter(y:number){
+ const points=lanes.polygon,edges=[];
+ for(let i=0;i<points.length;i++){
+   const [a,b]=points[i],[c,d]=points[(i+1)%points.length];
+   if(Math.min(b,d)<=y&&y<Math.max(b,d))edges.push(a+(y-b)*(c-a)/(d-b))
+ }
+ ok.equal(edges.length,2);return (edges[0]+edges[1])*.5;
+}
+
+let shown=0,cutOK=0,total=0,centre=0,cameraOK=0,diffs=new Map<string,number>();
+for(let i=0;i<414;i++){
+ const y=67.4+i*.25;
+ for(let j=-5;j<=5;j++){
+   const x=xCenter(y)+.26*j;
+   const top=intersect(scene,[x,y,80],[0,0,-1]);
+   const surface=intersect(cut,[x,y,80],[0,0,-1]);
+   const z=surface?.z||0;
+   const cam=camera(home([x,y,z],undefined,.47,true),.47);
+   const aim=intersect(cut,cam.eye,ray(cam,.5,.5));
+   if(aim?.part===lanes.label)cameraOK++;
+   if(top?.part===lanes.label)shown++;
+   if(surface?.part===lanes.label){cutOK++;if(j===0)centre++}
+   else{
+     const part=surface?.part+' '+z.toFixed(2);
+     diffs.set(part,(diffs.get(part)||0)+1)
+   }
+   total++;
+ }
+}
+console.log('passage', {total,shown,cutOK,centre,cameraOK},[...diffs].slice(0,6),'before and cut',scene.xyz.length/9,cut.xyz.length/9)
+ok.equal(centre,414)
+ok.equal(cutOK,total);ok.equal(cameraOK,total)
+ok(shown<cutOK)
+for(const row of coverage.labels)ok.equal(planMark(row.x,row.y).place,row.place,row.text)
+ok.equal(coverage.rooms.length,7)
+ok.equal(coverage.rooms.some(r=>r.place==='pool'),false)
+for(const r of coverage.rooms){
+ const m=await loadGeometry(r.file)
+ const [x,y]=r.center
+ let count=0,missed=0;const parts=new Set<string>();
+ for(let i=-30;i<=30;i++)for(let j=-30;j<=30;j++){
+   const hit=intersect(m,[x+r.span*i/60,y+r.span*j/60,90],[0,0,-1])
+   if(!hit)continue
+   const location=surfaceMark(hit,r)
+   if(!validLocation(location))missed++;
+   count++;parts.add(hit.part)
+ }
+ const cam=camera(home([...r.center],r,.52),.52)
+ const center=intersect(m,cam.eye,cam.forward)
+ console.log(r.id,'entry',planMark(x,y).place,'selected',count,'parts',parts.size,'invalid',missed,'center',center?.part)
+ ok.equal(planMark(x,y).place,r.place)
+ ok.equal(missed,0);ok(count>10)
+ if(center){
+   const result=surfaceMark(center,r,cam.eye)
+   ok(test(result))
+   ok(!test({...result,target:{...result.target,virtualEye:[-1,0,1e6]}}))
+   ok(!test({...result,target:{...result.target,virtualEye:[result.target.x,result.target.y,result.target.z]}}))
+   ok(!test({...result,place:'stand'}))
+   ok(!test({...result,target:{...result.target,z:null}}))
+   ok(!test({...result,target:{...result.target,x:1200}}))
+   ok(!test({...result,target:{...result.target,area:'unknown'}}))
+   ok(describe(result).includes(r.label))
+ }
+}
+}

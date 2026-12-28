@@ -5,6 +5,7 @@ import { Camera, ImagePlus, MapPin, Plus, ShieldCheck, Video, X, FolderOpen,Shar
 import { LIMIT, POLICY, SITE, OFFLINE, RECENT, bytes, digest, formatted, seconds, validTaken, type Progress, type PhotoMeta, type Details } from '@/lib/intake';
 import { api, Alert, Clipboard, Dialog, Receipt, report, send, Header, Footer, PublicLink } from './Common';
 import { Location, label, places, type SceneFields } from './Geo';
+import { describe, validLocation } from '@/lib/location';
 import { preparePhoto,type PreparedPhoto } from './media';
 import MaskEditor from './MaskEditor';
 import VideoFrames from './VideoFrames';
@@ -35,13 +36,14 @@ export default function Intake({offline=false}:{offline?:boolean}) {
  const [sending,markSending]=useState(false);
  const [percent,setPercent]=useState(0);
  const [complete,finish]=useState<Progress|null>(null);
+ const [filledGap,rememberGap]=useState(false);
  const files=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null),clip=useRef<HTMLInputElement>(null);
  const problem=useRef<HTMLDivElement>(null);
  const temp=useRef(new Set<string>()),list=useRef<Pic[]>([]),inFlight=useRef(false),reading=useRef(false),controller=useRef<AbortController|null>(null);
  const locked=!!busy||!!upload||sending;
  const canAdd=pics.length<LIMIT&&!locked;
  const empty=!pics.length&&!complete;
- const hasPlace=!!scene.place&&(scene.place!=='other'||!!scene.other.trim());
+ const hasPlace=validLocation(scene);
  const ready=attest&&hasPlace&&validTaken(scene.taken)&&pics.length>0&&!busy&&!sending;
  useEffect(()=>{
    const urls=temp.current;
@@ -110,7 +112,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
    work('正在打包');error('');
    try{
      const {manifest,details}=compile();
-     const file=await makeDraft(pics,details,manifest,label(scene.place,scene.other));
+     const file=await makeDraft(pics,details,manifest,describe(scene));
      let ok=false;try{ok=!!navigator.canShare?.({files:[file]})}catch{}
      shareEnabled(ok);offer(file);
    }catch{error('浏览器未能保存，请保留本页重试。')}
@@ -126,11 +128,11 @@ export default function Intake({offline=false}:{offline?:boolean}) {
    work('正在核对投稿包');reading.current=true;error('');tell('');
    try {
      const {pics:media,details:d}=await readDraft(file);
-     const {place,other,pin,direction,taken,note}=d;
+     const {place,other,pin,target,direction,taken,note}=d;
      updatePics(media.map(pic=>{
        const url=URL.createObjectURL(pic.blob);temp.current.add(url);return {...pic,url};
      }));
-     update({place,other,pin,direction,taken,note});permission(d.permit);setCredit(d.credit);attestTo(false);
+     update({place,other,pin,target,direction,taken,note});permission(d.permit);setCredit(d.credit);attestTo(false);
    }catch(e){error(report(e))}
    finally{work('');reading.current=false}
  }
@@ -152,7 +154,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
        s={...s,sent:i+1};setUpload(s);
      }
      const done=await api<Progress>('finish',{receipt:s.receipt},signal);
-     setPercent(100);finish(done);updatePics([]);
+     rememberGap(scene.target?.kind==='manual');setPercent(100);finish(done);updatePics([]);
      requestAnimationFrame(()=>window.scrollTo({top:0}));
    }catch(e){error(signal.aborted?'上传已暂停，保留本页可继续。':report(e))}
    finally{inFlight.current=false;markSending(false);controller.current=null}
@@ -166,7 +168,7 @@ export default function Intake({offline=false}:{offline?:boolean}) {
   <main className="contribution">
    <article className="sheet submit-box">
     {offline&&<div className="offlineFlag"><WifiOff/>离线打包 <span>仅存本机</span></div>}
-    {complete&&upload?<Receipt receipt={upload.receipt} entry={complete}/>:<>
+    {complete&&upload?<Receipt receipt={upload.receipt} entry={complete} filledGap={filledGap}/>:<>
     {empty&&<div className="pickTitle"><h1>{offline?'保存照片包':'校园照片投稿'}</h1><p>杭州二中 · 滨江校区</p></div>}
       <div className="picker">
        <input type="file" id="photos" hidden aria-label="照片文件" accept={accept} multiple ref={files} onChange={selectFiles}/>

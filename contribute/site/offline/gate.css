@@ -6,3 +6,11 @@
 #arrival h1{font-size:1.55rem;letter-spacing:.02em}
 #arrival p{color:var(--muted);margin:12px 0 18px}
 #arrival button,#arrival a{display:inline-block;padding:11px 16px;color:var(--blue);font-size:.94rem}
+.location-tool h1{font-size:1.35rem;letter-spacing:.005em;margin:0 auto 22px}
+.location-result,.location-tool .muted{overflow-wrap:anywhere;color:var(--muted);font-size:.91rem}
+.location-result,.location-tool .submit-box>.muted{border-top:1px solid var(--edge);margin-top:16px;padding-top:14px}
+.location-result>div{display:flex;flex-wrap:wrap;gap:9px;margin-block:13px}
+.location-result p:first-child{user-select:all;font-variant-numeric:tabular-nums}
+.location-result .button{flex:1 0 auto;min-height:46px}
+.location-tool .private-route{display:block;text-align:center;font-size:.93rem;margin-top:15px;padding:8px 0}
+#arrival [hidden]{display:none}

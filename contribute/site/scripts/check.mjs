@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -14,21 +15,59 @@ for(const f of map.files){
  assert.equal(f.sha256,sha(buf),f.file);
 }
 const html=await text('dist/index.html');
-const body=html.match(/<script>([\s\S]+?)<\/script>/)[1];
-assert(html.includes("script-src 'sha256-"+sha(body,'base64')+"'"));
+const scripts=Array.from(html.matchAll(/<script>([\s\S]+?)<\/script>/g),m=>m[1]);
+assert.equal(scripts.length,2);
+const [early,body]=scripts;
+assert(early.includes('/api/ready')&&early.includes('campusArrival')&&Buffer.byteLength(early)<4096);
+assert(html.includes("script-src 'sha256-"+sha(early,'base64')+"' 'sha256-"+sha(body,'base64')+"'"));
+assert(html.indexOf(early)<65000);
 assert(!html.includes('<script src='));
 assert(html.includes('connect-src https://hez-binjiang-photo.scentedwatermelon4.chatgpt.site/api/ready;'));
 assert(!/(?:[A-Z]:\\\\Users\\\\|appgprj_|\.netlify\.app|gh[pousr]_[0-9A-Za-z]{32,}|BEGIN PRIVATE KEY)/.test(html));
 const assets=JSON.parse(body.slice('globalThis.__hzAssets='.length,body.indexOf(';\n')));
-assert(!/\/structure\/|切换风格|south-gate\.webp|title\.woff2|hz\.look|建模|模型|梦幻|结构解析/.test(html));
+assert(!/\/structure\/|切换风格|south-gate\.webp|title\.woff2|hz\.look|梦幻|结构解析/.test(html));
 assert(html.includes('campus-photo.yml'));
-for(const item of ['近期照片','旧照片，年份不详','补充信息','生成投稿包'])assert(html.includes(item),item);
+for(const item of ['近期照片','旧照片，年份不详','补充信息','生成投稿包','照片里的位置','手填位置','WASD','二层样板间','校园地图选点','剖开看台'])assert(html.includes(item),item);
 assert(!/下一步，标地点|下一步，确认|拍摄年份|日期不同的照片/.test(html));
-assert.deepEqual(Object.keys(assets).sort(),['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg'].map(p=>'/'+p).sort());
-for(const item of ['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg']){
+const model=JSON.parse(await text('lib/coverage.json'));
+const packed=[model.exterior,...model.rooms.map(r=>r.file)];
+const files=['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg',
+ 'picker/overview.svg','picker/ground.svg','picker/plan.json'];
+for(const entry of packed){
+ if(!/^\/picker\/[a-z0-9-]+-[a-f0-9]{12}\.dat$/.test(entry.url))throw Error('Unexpected model path');
+ files.push(entry.url.slice(1));
+}
+const plan=JSON.parse(await text('public/picker/plan.json'));
+assert.equal(model.frame,'bj31');
+assert.deepEqual(model.extent,[plan.west,plan.south,plan.east,plan.north]);
+assert.deepEqual(model.labels,plan.labels);
+for(const item of plan.files){
+ const v=await readFile('public/picker/'+item.file);
+ assert.equal(sha(v),item.sha256);
+ assert.doesNotMatch(v.toString(),/<script|<foreignObject|onload=|xlink:href="https?:/i);
+}
+for(const f of packed){
+ const buf=await readFile('public'+f.url);
+ assert.equal(buf.byteLength,f.bytes);
+ assert.equal(sha(buf),f.sha256);
+ assert(f.url.endsWith(f.sha256.slice(0,12)+'.dat'));
+ const raw=gunzipSync(buf),offset=raw.readUInt32LE(0)+4;
+ const meta=JSON.parse(raw.subarray(4,offset));
+ assert.equal(meta.v,1);
+ assert.equal(f.count*18+offset,raw.length);
+ assert.equal(meta.g.reduce((n,v)=>n+v[3],0),f.count*9);
+ for(const [place,part,color,n] of meta.g){
+  assert(!place||records.some(p=>p.id===place));
+  assert(part.length<=60&&/^#[0-9a-f]{6}$/i.test(color)&&n>0&&n%9===0);
+ }
+}
+assert.deepEqual(Object.keys(assets).sort(),files.map(p=>'/'+p).sort());
+for(const item of files){
  const url=assets['/'+item];
  assert.ok(url&&url.startsWith('data:'),item);
  assert.equal(sha(Buffer.from(url.split(',')[1],'base64')),sha(await readFile('public/'+item)),item);
 }
 console.log('OK',records.length,'places,',Object.keys(assets).length,'inlined assets, script integrity verified');
+console.log(model.zones.length,'outline zones,',model.rooms.length,'indoor slices,',packed.reduce((n,r)=>n+r.bytes,0),'geometry bytes');
 console.log('SHA-256',sha(html));
+await import('./check-location.mjs');

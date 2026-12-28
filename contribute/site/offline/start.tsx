@@ -1,28 +1,57 @@
+import {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Intake from '../app/Intake';
-import {Header,Footer,PublicLink} from '../app/Common';
-import {SITE} from '../lib/intake';
+import {TargetMap} from '../app/locator/Picker';
+import {MapCredit} from '../app/Geo';
+import {describe,type Marked} from '../lib/location';
+import {Header,Footer,PublicLink,Clipboard} from '../app/Common';
+import {SITE,GITHUB_UPLOAD} from '../lib/intake';
 import places from '../lib/places.json';
 import {Download,RefreshCcw} from 'lucide-react';
 import '../app/globals.css';
 import '../app/studio.css';
+import '../app/picker.css';
 import './gate.css';
 
 const holder=document.getElementById('root')!;
 const query=new URLSearchParams(location.search);
-const fixed=location.protocol==='file:'||query.get('offline')==='1';
 const toOnline=new URL(SITE+'/');
 const selected=query.get('place');
 if(selected&&places.find(row=>row.id===selected))toOnline.searchParams.set('place',selected);
-const controller=new AbortController();
 let root:ReturnType<typeof createRoot>|undefined;
-let chosen=false;
 function screen(){return root??=createRoot(holder)}
 function local(){
- chosen=true;
- controller.abort();
  document.title='杭二拾光 · 本机打包';
  screen().render(<Intake offline/>);
+}
+// A public issue form can accept prefilled text but cannot host the viewer.
+// Nothing from a private upload or a ZIP is available on this separate page.
+function PublicMap(){
+ const [point,setPoint]=useState<Marked>();
+ const t=point?.target;
+ const code=point&&t?[describe(point),'BJ31',t.x.toFixed(3),t.y.toFixed(3),t.z?.toFixed(3),t.area].filter(Boolean).join(' '):'';
+ const issue=new URL(GITHUB_UPLOAD);
+ if(code)issue.searchParams.set('place',code);
+ return <div className="uploader location-tool">
+   <Header offline/>
+   <main className="contribution">
+    <section className="sheet submit-box">
+     <h1>校园地图选点</h1>
+     <TargetMap value={point||{place:'',other:''}} choose={setPoint}/>
+     <MapCredit/>
+     {code?<div className="location-result">
+       <p>{code}</p>
+       <div>
+        <Clipboard key={code} value={code} label="复制位置"/>
+        <a className="button primary" target="_blank" rel="noopener noreferrer" href={issue.href}>带入 GitHub 公开投稿</a>
+       </div>
+       <p className="muted">{t?.kind==='manual'?'谢谢你帮我们补全地图。':'谢谢你一起记录杭二。'}到 GitHub 后再添加照片。</p>
+     </div>:<p className="muted">选好后可复制位置，或带入 GitHub 公开投稿。</p>}
+     <a className="private-route" href={SITE+'/'} rel="noreferrer">免登录私密投稿</a>
+    </section>
+   </main>
+   <Footer offline inside/>
+ </div>
 }
 function Alternative(){
  return <div className="uploader start gateway">
@@ -39,24 +68,14 @@ function Alternative(){
    <Footer offline inside/>
  </div>
 }
-function choose(){
- if(chosen)return;
- chosen=true;
- controller.abort();
- document.title='杭二拾光 · 校园照片投稿';
- screen().render(<Alternative/>);
-}
-async function route(){
- if(fixed||!navigator.onLine){local();return}
- const timer=window.setTimeout(choose,2900);
- try {
-  // The gateway never forwards a file. Only a successful health check can auto-navigate.
-  const r=await fetch(SITE+'/api/ready',{credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:controller.signal});
-  const flag=r.ok?await r.json():null;
-  if(!chosen&&flag?.service==='hz2-photo'&&flag?.version===1){
-    chosen=true;location.replace(toOnline.href);
-  }else choose();
- }catch{choose()}finally{clearTimeout(timer)}
-}
-document.getElementById('stay')!.addEventListener('click',choose);
-void route();
+void window.campusArrival.then(route=>{
+ if(route==='offline')local();
+ if(route==='locate'){
+   document.title='杭二拾光 · 校园地图选点';
+   screen().render(<PublicMap/>);
+ }
+ if(route==='alternative'){
+   document.title='杭二拾光 · 校园照片投稿';
+   screen().render(<Alternative/>);
+ }
+});

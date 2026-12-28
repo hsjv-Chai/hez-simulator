@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './studio.css';
+import './picker.css';
 import {Footer} from './Common';
 
 export const metadata: Metadata = {

@@ -1,9 +1,10 @@
 import { zipSync,unzipSync,strToU8,strFromU8 } from 'fflate';
 import { MAX_BYTES,LIMIT,digest,type PhotoMeta,type Details } from '../lib/intake';
+import {positionRecord} from '../lib/location';
 import { submission } from '../lib/form';
 import { validateJpeg } from '../lib/jpeg';
 
-const version = 'HZ2-photo-draft-1';
+const legacy='HZ2-photo-draft-1',version='HZ2-photo-draft-2';
 const filename = (i:number)=>'photo-'+(i+1)+'.jpg';
 const invalid = '投稿包无法读取。请用本页保存的原始 ZIP，或重新选图。';
 
@@ -13,8 +14,8 @@ export async function makeDraft(pics:{blob:Blob}[],details:Details,manifest:Phot
  const docs:Record<string,Uint8Array>={
    'draft.json':strToU8(JSON.stringify({version,details,manifest},null,2)),
    'README.txt':strToU8(['杭二滨江 · 照片投稿包','请回到投稿页，点“备用”导入此包并确认提交。',
-    place,'拍摄时间　'+(d.taken||'不确定'),'镜头朝向　'+d.direction,'署名　'+(d.credit||'匿名'),
-    '说明　'+d.note,rule,'机位按 campus.svg 归一化，原点左上，x 向东，y 向南。','照片顺序、校验值和授权选择记录在 draft.json。'].join('\r\n'))
+    d.target?positionRecord(d):place,'拍摄时间　'+(d.taken||'不确定'),'镜头朝向　'+d.direction,'署名　'+(d.credit||'匿名'),
+    '说明　'+d.note,rule,...(d.pin?['旧机位按 campus.svg 归一化，原点左上，x 向东，y 向南。']:[]),'照片顺序、校验值和授权选择记录在 draft.json。'].join('\r\n'))
  };
  for(const [i,p] of pics.entries()) docs[filename(i)]=new Uint8Array(await p.blob.arrayBuffer());
  const out=zipSync(docs,{level:0});
@@ -37,7 +38,7 @@ export async function readDraft(f:File) {
      seen.add(n);return true;
    }});
    const raw=JSON.parse(strFromU8(files['draft.json']));
-   if(raw.version!==version)throw Error();
+   if(raw.version!==version&&raw.version!==legacy)throw Error();
    const {details,manifest}=submission.parse({details:raw.details,manifest:raw.manifest});
    if(seen.size!==manifest.length+2||new Set(manifest.map(m=>m.sha)).size!==manifest.length)throw Error();
    const pics=[];

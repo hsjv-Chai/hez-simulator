@@ -167,3 +167,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 校园选点资料
+
+室外原作署名 [HZ2-Binjiang contributors](https://github.com/Loughshinny102/HZ2-Binjiang)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。选点图与三维数据取自 [hez-simulator 整校工程 v1.2.0](https://github.com/hsjv-Chai/hez-simulator/tree/v1.2.0/Campus-Interior/public) 及[联合校正 r2](https://github.com/hsjv-Chai/hez-simulator/tree/3286376163dd06d42f11901ac93fb1a422b0bab2/Campus-Interior/public/geometry)，保留各自上游来源与许可。变更包括俯视投影、图层配色、地名标注、外壳减面、室内剖切、部件分组与坐标量化。
+
+地图来源为 [OpenFreeMap](https://openfreemap.org/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。投稿照片不包含在发布文件中。

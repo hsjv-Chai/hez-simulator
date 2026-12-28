@@ -13,15 +13,17 @@ npm ci --include=dev --include=optional
 npm test
 ```
 
-1. 检查客户端类型、36 个地点、5 个内嵌文件和脚本完整性。生成的 `dist/index.html` 可直接在本机打开。
+1. 检查客户端类型、36 个历史地点标识、56 个选区、7 个室内切片、16 个内嵌文件和两段脚本的完整性。生成的 `dist/index.html` 可直接在本机打开。
 2. 将这一个文件原样同步到 [HZ2-Binjiang/docs/contribute/index.html](https://github.com/Loughshinny102/HZ2-Binjiang/tree/main/docs/contribute)，核对 SHA-256。保留许可和源码说明。两个仓库的 `contribute/qr.png` 与 `qr.svg` 指向同一固定地址。
-3. 线上入口只发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时可手动重试、转至 GitHub 公开表单或在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。离线模式下不自动发图或转交成品。
+3. 扫码后，第一段小脚本在内嵌模型加载前发起不携带凭据的 `GET /api/ready` 探测。服务可达时打开原站，超时或失败时可手动重试、转至 GitHub 公开表单或在本机打包。加 `?offline=1` 或直接从文件打开可跳过探测。[公开选点页](https://loughshinny102.github.io/HZ2-Binjiang/contribute/?locate=1) 同样跳过探测。离线模式下不自动发图或转交成品。
 4. ZIP 包内包含处理后的 JPEG、位置、时间、授权和摘要。请妥善保管。回到原站点“备用 → 导入投稿包”，检查后重新确认授权。在线回执才表示送达。
 
 ## 地点与投稿
 
-- [地点清单](lib/places.json) 与 [地图说明](public/map-meta.json) 记录底图来源和坐标。图内坐标从左上向右、向下归一化为 0 至 1。原室外工程近似换算为 X = 540x − 247，Y = 270 − 300y，单位为米。
-- [单页投稿](app/Intake.tsx) 和[界面样式](app/studio.css)由在线和离线入口共用。公开表单独立收件，本站不向 GitHub 转交照片。
+- [选点](app/locator/)与[校区数据](geometry/)使用同一套世界坐标。选照片后点地图，精确位置可在三维表面再次点选。切换到室内后需要点具体物件或地面。未收录的地方点「手填位置」，空白区域必须补充文字。手填项的平面点是参考位置。
+- 电脑拖动旋转，右键拖动或按住 Shift 拖动平移，滚轮缩放。W 向视野前方移动，A、S、D 左移、后退、右移，Q、E 调整高度。方向键转向，回车在中心落针。手机单指旋转，双指平移或缩放。选择看台后通道时自动剖开上方楼板，右上角按钮可以恢复全貌。
+- [表单](app/Intake.tsx)和[校验](lib/form.ts)由在线和离线入口共用。`details.target` 在 v2 包中记录照片中的位置，含 `frame=bj31`、类型、模型 XYZ（米）、部件及可选室内标识。平面点与手填位置的 Z 为 null。`virtualEye` 是点选时的虚拟观察点，便于审核时从同侧复看。原 v1 的 `details.pin` 是旧底图上归一化的拍摄机位，沿用[原图说明](public/map-meta.json)，与新落点独立保存。
+- [公开选点页](offline/start.tsx)不读取投稿文件。用户可复制地点或主动带入公开表单，使用[GitHub 表单字段 id](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema) `place` 预填文字。表单仍支持直接输入，照片在 GitHub 内另行选择。
 - `details.taken` 默认值为 `近期照片`，旧照可用 `旧照片` 表示年份不详，或只填四位年份。导入旧包时保留空值、年份、年月或完整日期。新选图不从 EXIF 填入具体日期。
 - [接口](app/api/%5Baction%5D/route.ts) 校验批次、图像与权限。[表结构](db/schema.ts) 和 [迁移](drizzle/) 与接口一同维护。离线打包无需数据库或平台账号。
 
@@ -59,4 +61,8 @@ npm run dev -- --hostname 127.0.0.1 --port 5417
 
 业务代码按 [GPL-3.0-or-later](LICENSE) 分发。[第三方依赖](THIRD-PARTY.md) 保留原有许可。
 
-底图改绘自 HZ2-Binjiang contributors · [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) · © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。投稿者照片不随程序开源。
+## 校园选点资料
+
+室外原作署名 [HZ2-Binjiang contributors](https://github.com/Loughshinny102/HZ2-Binjiang)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。选点图与三维数据取自 [hez-simulator 整校工程 v1.2.0](https://github.com/hsjv-Chai/hez-simulator/tree/v1.2.0/Campus-Interior/public) 及[联合校正 r2](https://github.com/hsjv-Chai/hez-simulator/tree/3286376163dd06d42f11901ac93fb1a422b0bab2/Campus-Interior/public/geometry)，保留各自上游来源与许可。变更包括俯视投影、图层配色、地名标注、外壳减面、室内剖切、部件分组与坐标量化。
+
+地图来源为 [OpenFreeMap](https://openfreemap.org/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。投稿照片不包含在发布文件中。
