@@ -22,6 +22,8 @@ assert(!/(?:[A-Z]:\\\\Users\\\\|appgprj_|\.netlify\.app|gh[pousr]_[0-9A-Za-z]{32
 const assets=JSON.parse(body.slice('globalThis.__hzAssets='.length,body.indexOf(';\n')));
 assert(!/\/structure\/|切换风格|south-gate\.webp|title\.woff2|hz\.look|建模|模型|梦幻|结构解析/.test(html));
 assert(html.includes('campus-photo.yml'));
+for(const item of ['近期照片','旧照片，年份不详','补充信息','生成投稿包'])assert(html.includes(item),item);
+assert(!/下一步，标地点|下一步，确认|拍摄年份|日期不同的照片/.test(html));
 assert.deepEqual(Object.keys(assets).sort(),['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg'].map(p=>'/'+p).sort());
 for(const item of ['campus.svg','map-meta.json','qr.png','qr.svg','favicon.svg']){
  const url=assets['/'+item];

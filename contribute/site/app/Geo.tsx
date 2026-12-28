@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState,type ReactNode } from 'react';
 import {asset} from '../lib/asset';
 import {Camera,MapPin,ZoomIn,ZoomOut} from 'lucide-react';
 import placesJson from '@/lib/places.json';
-import {DIRECTIONS,MODEL,dayInChina,type Point,type Place,type Direction} from '@/lib/intake';
+import {DIRECTIONS,MODEL,RECENT,UNDATED_OLD,dayInChina,type Point,type Place,type Direction} from '@/lib/intake';
 
 export const places=placesJson as Place[];
 export function label(id:string,other=''){
@@ -45,45 +45,60 @@ export function CampusMap({place,pin,pick,point}:{place:string;pin:Point|null;pi
   <details className="attribution"><summary>地图来源 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> 等</summary>底图改绘自 <a target="_blank" rel="noreferrer" href={MODEL}>HZ2-Binjiang contributors</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>） · <a href="https://openfreemap.org" rel="noreferrer" target="_blank">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" rel="noreferrer" target="_blank">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a>（ODbL 1.0）。<a href={asset('/map-meta.json')} download="map-meta.json" rel="noreferrer" target="_blank">底图说明</a> · 西区按旧貌示意。</details>
  </div>
 }
-function Calendar({value,set}:{value:string;set:(day:string)=>void}){
- const [y,m,d]=value.split('-'),today=dayInChina(),maxY=Number(today.slice(0,4));
- const [ty,tm,td]=today.split('-');
- const opt=(n:number,s=1,inc=1)=>Array.from({length:n},(_,i)=>String(s+i*inc).padStart(2,'0')).map(k=><option key={k}>{k}</option>);
- return <div className="calendar">
-   <select aria-label="拍摄年份" value={y||''} onChange={e=>set(e.target.value)}><option value="">不确定</option>{opt(maxY-1899,maxY,-1)}</select><span>年</span>
-   <select aria-label="月份" value={m||''} disabled={!y} onChange={e=>set(y+(e.target.value?'-'+e.target.value:''))}><option value="">—</option>{opt(ty===y?+tm:12)}</select><span>月</span>
-   <select aria-label="日期" value={d||''} disabled={!m} onChange={e=>set(y+'-'+m+(e.target.value?'-'+e.target.value:''))}><option value="">—</option>{opt(y===ty&&m===tm?+td:y&&m?new Date(+y,+m,0).getDate():0)}</select><span>日</span>
-   <button type="button" className="text" onClick={()=>set(today)}>今天</button>
- </div>
+function PhotoTime({value,set}:{value:string;set:(v:string)=>void}){
+ const year=Number(dayInChina().slice(0,4));
+ return <select id="taken" value={value} onChange={e=>set(e.target.value)}>
+   <option value={RECENT}>{RECENT}</option>
+   <option value={UNDATED_OLD}>旧照片，年份不详</option>
+   {!value&&<option value="">时间不详</option>}
+   {/^\d{4}-/.test(value)&&<option value={value}>{value}</option>}
+   <optgroup label="旧照年份">
+    {Array.from({length:year-1899},(_,i)=><option value={year-i} key={year-i}>{year-i} 年</option>)}
+   </optgroup>
+ </select>
 }
 export type SceneFields={place:string;other:string;pin:Point|null;direction:Direction;taken:string;note:string};
-export function Location({value:v,change,dateSource}:{value:SceneFields;change:(patch:Partial<SceneFields>)=>void;dateSource:string}){
+export function Location({value:v,change,children}:{value:SceneFields;change:(patch:Partial<SceneFields>)=>void;children:ReactNode}){
+ const [mapOpen,toggleMap]=useState(false);
  const setPlace=(s:string)=>change({place:s,other:s==='other'?v.other:''});
+ const time=/^\d{4}$/.test(v.taken)?v.taken+' 年':v.taken||'时间不详';
  return <div className="fields">
    <section>
-     <label htmlFor="place" className="field-label">地点<span>必填</span></label>
+     <div className="place-heading">
+       <label htmlFor="place" className="field-label">拍摄地点</label>
+       <button type="button" className="text" aria-expanded={mapOpen} aria-controls="campus-map" onClick={()=>toggleMap(!mapOpen)}>
+         <MapPin/>{mapOpen?'收起地图':v.pin?'已标机位':'地图选点'}
+       </button>
+     </div>
      <select id="place" value={v.place} required onChange={e=>setPlace(e.target.value)}>
        <option value="">选择校园地点</option>
        {groups.map(g=><optgroup key={g} label={g}>{places.filter(p=>p.group===g).map(p=><option value={p.id} key={p.id}>{label(p.id)}</option>)}</optgroup>)}
        <option value="other">其他地点</option>
      </select>
-     {v.place==='other'&&<input aria-label="补充地点" placeholder="例如，面向图书馆的连廊" value={v.other} maxLength={50} onChange={e=>change({other:e.target.value})}/>}
-     <details className="location-extra">
-       <summary>{v.pin?'已标拍摄位置':'在地图上选择'}</summary>
-       <CampusMap place={v.place} pin={v.pin} pick={setPlace} point={pin=>change({pin})}/>
-     </details>
+     {v.place==='other'&&<input id="other-place" required aria-label="补充地点" placeholder="例如，图书馆旁的连廊" value={v.other} maxLength={50} onChange={e=>change({other:e.target.value})}/>}
+     <div id="campus-map" hidden={!mapOpen}>
+       {mapOpen&&<CampusMap place={v.place} pin={v.pin} pick={setPlace} point={pin=>change({pin})}/>}
+     </div>
    </section>
-   <details className="direction-extra"><summary>拍摄方向{v.direction!=='不确定'?' · '+v.direction:''}</summary>
-     <div className="choices" role="group" aria-label="拍摄朝向">{DIRECTIONS.map(d=><button type="button" key={d} aria-pressed={d===v.direction} onClick={()=>change({direction:d})}>{d}</button>)}</div>
+   <details className="extras">
+     <summary>补充信息<span>{time}</span></summary>
+     <div className="optional-fields">
+       <section>
+         <label className="field-label" htmlFor="taken">拍摄时间<span>旧照可选年份</span></label>
+         <PhotoTime value={v.taken} set={taken=>change({taken})}/>
+       </section>
+       <section>
+         <label className="field-label" htmlFor="direction">拍摄方向</label>
+         <select id="direction" value={v.direction} onChange={e=>change({direction:e.target.value as Direction})}>
+           {DIRECTIONS.map(d=><option value={d} key={d}>{d}</option>)}
+         </select>
+       </section>
+       <section>
+         <label className="field-label" htmlFor="note">说明</label>
+         <textarea id="note" placeholder="想补充的内容" rows={2} maxLength={480} value={v.note} onChange={e=>change({note:e.target.value})}/>
+       </section>
+       {children}
+     </div>
    </details>
-   <section>
-     <h3 className="field-label">拍摄时间<span>选填</span></h3>
-     <Calendar value={v.taken} set={taken=>change({taken})}/>
-     {dateSource&&<p className="small">{dateSource}</p>}
-   </section>
-   <section>
-    <label className="field-label" htmlFor="note">补充说明<span>选填</span></label>
-    <textarea id="note" placeholder="想补充的内容" rows={2} maxLength={480} value={v.note} onChange={e=>change({note:e.target.value})}/>
-   </section>
  </div>
 }

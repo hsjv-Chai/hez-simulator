@@ -30,8 +30,11 @@ export type Reviewer = {role:'owner'|'reviewer'|'invited'|'visitor'|'signedout';
 export function dayInChina(time=Date.now()) {
   return new Date(time+8*3600*1000).toISOString().slice(0,10);
 }
+// Leave the empty value and original calendar precision intact for older ZIPs.
+export const RECENT = '近期照片';
+export const UNDATED_OLD = '旧照片';
 export function validTaken(day:string) {
-  if(!day) return true;
+  if(day===''||day===RECENT||day===UNDATED_OLD) return true;
   if(!/^\d{4}(-\d{2}){0,2}$/.test(day))return false;
   const full=day+(day.length===4?'-01-01':day.length===7?'-01':'');
   const t=new Date(full+'T00:00:00Z');

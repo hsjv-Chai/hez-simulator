@@ -3,7 +3,6 @@ export type PreparedPhoto = {
   blob: Blob;
   width: number;
   height: number;
-  shotDate?: string;
 };
 
 export type CoverRect = { x: number; y: number; w: number; h: number };
@@ -28,45 +27,13 @@ function ascii(a: Uint8Array, p: number, n: number) {
   return String.fromCharCode(...a.subarray(p, p + n));
 }
 
-/** Only follow IFD0 -> ExifIFD -> DateTimeOriginal. Never read GPS, device or identity tags. */
-function captureDate(segment: Uint8Array): string | undefined {
-  const bytes = ascii(segment, 0, 6) === "Exif\0\0" ? segment.subarray(6) : segment;
-  if (bytes.length < 8) return;
-  const order = ascii(bytes, 0, 2);
-  if (order !== "II" && order !== "MM") return;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const short = (at: number) => view.getUint16(at, order === "II");
-  const long = (at: number) => view.getUint32(at, order === "II");
-  if (short(2) !== 42) return;
-
-  function tag(start: number, id: number, type: number, size: number) {
-    if (start < 8 || start + 2 > bytes.length) return;
-    const count = short(start);
-    if (count > 1024 || start + 2 + count * 12 > bytes.length) return;
-    for (let i = 0; i < count; i++) {
-      const k = start + 2 + i * 12;
-      if (short(k) === id && short(k + 2) === type && long(k + 4) === size) return long(k + 8);
-    }
-  }
-  const ifd = tag(long(4), 0x8769, 4, 1);
-  const offset = ifd && tag(ifd, 0x9003, 2, 20);
-  if (!offset || offset + 20 > bytes.length) return;
-  const text = ascii(bytes, offset, 19);
-  const match = /^(\d{4}):(\d{2}):(\d{2}) \d{2}:\d{2}:\d{2}$/.exec(text);
-  if (!match) return;
-  const day = match.slice(1).join("-");
-  const d = new Date(day + "T00:00:00Z");
-  if (Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === day &&
-      +match[1] >= 1900 && new Date(day + "T00:00:00") <= new Date()) return day;
-}
-
 /** Walk a bounded number of length-delimited chunks before allocating pixel memory. */
 function identify(a: Uint8Array) {
   const view = new DataView(a.buffer, a.byteOffset, a.byteLength);
   const text = (p: number, n = 4) => ascii(a, p, n);
   const u32 = (p: number, le = false) => view.getUint32(p, le);
   const u16 = (p: number, le = false) => view.getUint16(p, le);
-  let width = 0, height = 0, shotDate: string | undefined;
+  let width = 0, height = 0;
   let mime = "";
   check(a.length >= 16);
   if (u16(0) === 0xffd8) {
@@ -79,9 +46,6 @@ function identify(a: Uint8Array) {
       const marker = a[p++], size = u16(p);
       const end = p + size;
       check(size >= 2 && end <= a.length);
-      if (marker === 0xe1 && !shotDate && text(p + 2, 6) === "Exif\0\0") {
-        shotDate = captureDate(a.subarray(p + 2, end));
-      }
       if ([0xc0, 0xc1, 0xc2].includes(marker)) {
         check(!width && size >= 11);
         height = u16(p + 3);
@@ -109,7 +73,6 @@ function identify(a: Uint8Array) {
       const type = text(p + 4), n = u32(p);
       check(n <= a.length - p - 12 && type !== "IHDR");
       check(!["acTL", "fcTL", "fdAT"].includes(type), stillOnly);
-      if (type === "eXIf") shotDate = captureDate(a.subarray(p + 8, p + 8 + n));
       if (type === "IDAT") data = true;
       if (type === "IEND") { end = n === 0; break; }
       p += n + 12;
@@ -138,8 +101,6 @@ function identify(a: Uint8Array) {
         const wh = u32(start + 1, true);
         width = (wh & 0x3fff) + 1;
         height = ((wh >>> 14) & 0x3fff) + 1;
-      } else if (type === "EXIF") {
-        shotDate = captureDate(a.subarray(start, start + n));
       }
       p = start + n + (n & 1);
     }
@@ -181,7 +142,7 @@ function identify(a: Uint8Array) {
     throw new Error("请使用 JPG、PNG、WebP 或此浏览器可读取的 HEIC 静态照片。");
   }
   checkSize(width, height);
-  return { width, height, mime, shotDate };
+  return { width, height, mime };
 }
 
 async function inspect(file: File) {
@@ -225,7 +186,7 @@ async function cleanJpeg(blob: Blob) {
   throw new Error(decodeError);
 }
 
-async function exportImage(source: Blob, shotDate?: string, covers: readonly CoverRect[] = []): Promise<PreparedPhoto> {
+async function exportImage(source: Blob, covers: readonly CoverRect[] = []): Promise<PreparedPhoto> {
   const image = new Image();
   const url = URL.createObjectURL(source);
   const canvas = document.createElement("canvas");
@@ -266,7 +227,7 @@ async function exportImage(source: Blob, shotDate?: string, covers: readonly Cov
         if (!blob) break;
         if (blob.type === "image/jpeg" && blob.size > 0 && blob.size <= 8 * MiB) {
           const result = await cleanJpeg(blob);
-          return {blob: result, width, height, ...(shotDate ? {shotDate} : {})};
+          return {blob: result, width, height};
         }
       }
     }
@@ -290,11 +251,11 @@ function serialise(work: () => Promise<PreparedPhoto>) {
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   return serialise(async () => {
     const info = await inspect(file);
-    return exportImage(file.slice(0, file.size, info.mime), info.shotDate);
+    return exportImage(file.slice(0, file.size, info.mime));
   });
 }
 
 export function maskPhoto(photo: PreparedPhoto, covers: readonly CoverRect[]): Promise<PreparedPhoto> {
   const copy = covers.map(r => ({...r}));
-  return serialise(() => exportImage(photo.blob, photo.shotDate, copy));
+  return serialise(() => exportImage(photo.blob, copy));
 }

@@ -71,18 +71,8 @@ select:disabled{opacity:.6}select+input{margin-top:10px}textarea{resize:vertical
 .place-dot,.camera-pin{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);border-radius:100%;pointer-events:none;background:var(--blue);width:16px;height:16px;border:2px solid white;box-shadow:0 0 0 5px #1853fa44}
 .camera-pin{color:white;background:#b8470b;width:28px;height:28px;box-shadow:0 2px 5px #88300540;font-size:13px}
 .attribution{font-size:.78rem;color:var(--muted);line-height:1.6}.attribution a{color:#405a85;text-decoration:underline;text-underline-offset:2px}
-.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.choices button{outline-offset:2px;min-height:42px;border:1px solid #cfd9e9;border-radius:9px;font-size:.93rem}
-.choices button:last-child{grid-column:span 2}.choices button[aria-pressed=true]{color:var(--blue);background:var(--soft);border-color:#4779ec;font-weight:680}
-.calendar{display:grid;grid-template-columns:minmax(87px,1.36fr) auto minmax(54px,.8fr) auto minmax(54px,.8fr) auto auto;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
-.calendar select{padding-left:9px;padding-right:22px;background-position:right 6px center;color:var(--ink)}.calendar+p{margin-top:6px}
-.preview-row{display:flex;overflow:auto;gap:8px}.preview-row button{flex-shrink:0;border-radius:9px;overflow:hidden}.preview-row img{width:90px;height:73px;object-fit:cover}
-.summary{margin:15px 0 23px}.summary p{font-size:.93rem;color:var(--muted);margin-top:3px;white-space:pre-wrap}
 fieldset{border:0;min-width:0}input[type=checkbox],input[type=radio]{width:19px;height:19px;flex-shrink:0;accent-color:var(--blue);margin:3px 0 0;cursor:pointer}
-.option,.consent{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
-.option{padding:15px;border-radius:11px;border:1px solid var(--edge);margin-bottom:10px}
-.option:has(input:checked){border-color:#91aff4;background:#f2f6ff}.option b{font-size:1rem}.option small{display:block;margin-top:3px}
-.option+.field-label{margin-top:22px}
+.consent{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
 .consent{color:var(--text);margin-top:18px;font-size:.94rem}
 .transfer{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--muted);font-size:.89rem}.transfer progress{accent-color:var(--blue);max-width:52%;flex:1}
 .narrow,.review{margin:clamp(30px,6vw,75px) auto}
@@ -131,9 +121,8 @@ fieldset{border:0;min-width:0}input[type=checkbox],input[type=radio]{width:19px;
 .notice svg.lucide{width:18px;height:18px}
 .actions{margin-top:17px;gap:8px}.actions .button{min-height:48px}
 .base{font-size:.82rem}.base>div{gap:7px 13px}
-.narrow{margin-block:20px 30px}.map-tools>div button{padding-inline:7px;gap:4px}.map-key{min-height:27px}.calendar{grid-template-columns:minmax(83px,1.3fr) auto minmax(51px,.78fr) auto minmax(51px,.78fr) auto auto;gap:4px;font-size:.88rem}
-.calendar select{padding:10px 18px 10px 5px;background-position:right 2px center;background-size:16px}
-.fields{gap:18px}.option{padding:12px}.option,.consent{gap:9px}.choices{gap:6px}.choices button{font-size:.9rem}
+.narrow{margin-block:20px 30px}.map-tools>div button{padding-inline:7px;gap:4px}.map-key{min-height:27px}
+.fields{gap:18px}.consent{gap:9px}
 .photo .remove{width:29px;height:29px;top:3px;right:3px}.gallery{gap:7px}.photo,.more{aspect-ratio:.95}.image span{font-size:.82rem;padding:12px 4px 5px}
 .modal-box .guide,.picture,.qr,.record{padding:18px}.modal-bar{padding:10px 14px 10px 19px}.modal-bar h2{font-size:1.12rem}
 .record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.record-status span{flex-basis:100%}.record-nav{gap:5px 12px}
@@ -143,8 +132,7 @@ fieldset{border:0;min-width:0}input[type=checkbox],input[type=radio]{width:19px;
 .width,.narrow{width:calc(100% - 20px)}
 .narrow{padding:15px}.mast nav{gap:8px}
 .alternates button{padding-inline:7px}
-.map-tools,.map-tools>div{gap:1px}.map-tools>div button{padding-inline:5px}.calendar{grid-template-columns:1.32fr auto .93fr auto .93fr auto;gap:4px}
-.calendar button{grid-column:1/-1;justify-self:start}
+.map-tools,.map-tools>div{gap:1px}.map-tools>div button{padding-inline:5px}
 .photo .image span{font-size:.78rem}.actions .button{padding-inline:10px}.slip .flex{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
