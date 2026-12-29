@@ -93,7 +93,7 @@ def collect(source):
     scene.render.image_settings.color_mode='RGB'
     for k in ('view_transform','look','exposure','gamma'):
         setattr(scene.view_settings,k,getattr(source.view_settings,k))
-    for k in ('HZ2_版本','HZ2_选择','场馆沿革','羽馆_资料版本'):
+    for k in ('HZ2_版本','HZ2_选择','场馆沿革','羽馆_资料版本','HZ2_树形'):
         scene[k]=source[k]
     scene['快捷操作']='156 场边，157 窗墙，158 网架，159 屋顶，160 全景。小键盘 0 进出相机。'
     scene['陈设']=badminton.EVENT+' 可整组隐藏。移动球网请选同编号网带，黄柱与底座一起移动。'
@@ -130,7 +130,7 @@ def frame(scene):
     bpy.context.view_layer.objects.active=None
 
 
-def readback(path,signature):
+def readback(path,signature,trees):
     bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=True,use_scripts=False)
     data=bpy.data
     scene=bpy.context.scene
@@ -141,6 +141,8 @@ def readback(path,signature):
     if fingerprint(hall_meshes())!=signature:
         raise ValueError('Hall geometry differs from the campus')
     result=badminton.verify(scene,{o.name:hall._tree(o) for o in hall_meshes()})
+    import arbor_check
+    result['trees']=arbor_check.verify(trees,standalone=True)
     result.update(hall_mesh_sha256=signature,hall_meshes=len(hall_meshes()),
                   hall_faces=sum(len(o.data.polygons) for o in hall_meshes()),
                   total_objects=len(scene.objects),format=VERSION,blender=bpy.app.version_string)
@@ -178,7 +180,7 @@ def run(src,out):
         prefs.file_preview_type='NONE'
         prefs.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(temp),compress=True,relative_remap=False,copy=True)
-        result=readback(temp,signature)
+        result=readback(temp,signature,report['trees'])
         if sha(src)!=report['sha256'] or out.exists() or metadata.exists():
             raise ValueError('Input or output changed during export')
         result.update(sha256=sha(temp),bytes=temp.stat().st_size,source_sha256=report['sha256'])

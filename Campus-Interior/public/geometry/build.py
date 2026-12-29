@@ -87,6 +87,11 @@ def run(src,out):
     frame(full)
     # Drop unreferenced release-only meshes and lights after retaining live scenes.
     bpy.data.orphans_purge(do_recursive=True)
+    if full:
+        # Grow on the edited silhouettes, after the bridge, roof and stair edits.
+        import arbor
+        result['trees']=arbor.apply()
+        bpy.data.orphans_purge(do_recursive=True)
     import badminton_section
     badminton_section.check_clean()
     bpy.context.preferences.filepaths.file_preview_type='NONE'

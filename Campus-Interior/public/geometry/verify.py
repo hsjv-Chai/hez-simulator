@@ -521,6 +521,8 @@ def main(src,target):
     check(totals==report['scenes'] and len(totals)==(39 if full else 12),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
+        import arbor_check
+        result['trees']=arbor_check.verify(report['trees'])
         joined_scene=scene('31')
         check(joined_scene.frame_current==156,'Badminton opening frame')
         check('场地基底' in joined_scene.objects and '合 · 场地基底' not in joined_scene.objects,'Slab')

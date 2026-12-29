@@ -147,6 +147,12 @@ __pycache__/
 !/Campus-Interior/public/geometry/verify.py
 !/Campus-Interior/public/geometry/west.py
 !/Campus-Interior/public/geometry/AGENTS.md
+!/Campus-Interior/public/geometry/arbor.py
+!/Campus-Interior/public/geometry/arbor_blade.py
+!/Campus-Interior/public/geometry/arbor_check.py
+!/Campus-Interior/public/geometry/arbor_form.py
+!/Campus-Interior/public/geometry/arbor_materials.py
+!/Campus-Interior/public/geometry/arbor_mesh.py
 !/Campus-Interior/public/geometry/HANDOFF.md
 !/Campus-Interior/public/geometry/team_inbox.py
 !/Campus-Interior/public/geometry/courtyard_studies.py
