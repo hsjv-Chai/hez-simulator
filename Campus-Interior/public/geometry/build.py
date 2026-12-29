@@ -13,7 +13,7 @@ SOURCES={
  'a7974abab171c3f9790fe474a519457fd141276f5bb7f507c707c082de58a909':'campus',
  '71a5b54a61e6f411fb618be6cbf199f644b9c6f77719a0e911f29a30a4a7a677':'rooms'
 }
-VERSION='BJ-GEO-1.2.0-r6'
+VERSION='BJ-GEO-1.2.0-r7'
 
 def sha(path):
     digest=hashlib.sha256()
@@ -53,7 +53,7 @@ def frame(full):
     for s in d.scenes:
         # Newly copied reference scenes can have zero users in background Blender.
         # Explicit retention is required so they survive save, close and reopen.
-        if s.name.startswith(('35 ','36 ','37 ','38 ','39 ','40 ')):s.use_fake_user=True
+        if s.name.startswith(('35 ','36 ','37 ','38 ','39 ','40 ','41 ')):s.use_fake_user=True
         s['HZ2_版本']=VERSION
     for n in ('24','25','27','32','34','37'):
         scene(n)['HZ2_基线']='由 v1.2.0 原件生成的工作副本。实拍校正和尺寸估计请分别核查。'
@@ -82,7 +82,7 @@ def run(src,out):
     frame(full)
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     if bpy.data.libraries:raise RuntimeError('New external library')
-    assert len(bpy.data.scenes)==(40 if full else 12)
+    assert len(bpy.data.scenes)==(41 if full else 13)
     assert not result['metric_uv']['skipped_noneditable']
     temp=out.with_name('.'+out.stem+'.'+uuid.uuid4().hex+'.blend')
     if temp.exists():raise FileExistsError(temp)

@@ -519,7 +519,7 @@ def main(src,target):
     check(bpy.context.scene==scene(initial),'Startup scene')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(40 if full else 12),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(41 if full else 13),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         joined_scene=scene('31')
@@ -559,6 +559,9 @@ def main(src,target):
     result['east_bays']=east_bays.verify(full)
     check(report['east_bays']['checks']==result['east_bays'],'East gallery readback')
     result['south_steps']=south_steps.verify(full)
+    import door_studies
+    result['door_studies']=door_studies.verify()
+    check(result['door_studies']==report['door_studies']['checks'],'Door samples readback')
     import zhongyun_stair
     result['zhongyun_stair']=zhongyun_stair.verify(full)
     check(result['zhongyun_stair']==report['zhongyun_stair']['checks'],'Stair readback')

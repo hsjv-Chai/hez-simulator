@@ -2,8 +2,8 @@
 """East towers and the last opening of Zhongyun's south gallery.
 
 The step pair is under the final classroom and is independent of the tower.
-The stair module connects the first window landing after this envelope is
-built. No classroom is inferred from a window. All coordinates in metres.
+The stair module connects the first three window landings after this
+envelope is built. No classroom is inferred from a window. All coordinates in metres.
 """
 from math import pi, cos, sin, sqrt
 import bpy
@@ -559,16 +559,16 @@ def verify(full):
     for x in (17.374,25.614):
         leaf=cast(s.objects[KEY+'末跨·两端门扇与牌框'],x,82.32,2.1,(0,1,0))
         check(leaf and 82.83<leaf.y<82.85,'Recess door')
-    from zhongyun_stair import BAY, MID
+    from zhongyun_stair import BAY, BAYS, MIDS
     connected=BAY in s.objects
     cores=0
     for name,q in [('仲云窗',(0,0,0))]+([('希文窗',NORTH)]if full else []):
         dx,dy,_=q
         for i,z in enumerate(BANDS):
             t=KEY+name+str(i+1)+'·'
-            adjusted=connected and name=='仲云窗' and i==0
-            floor=s.objects[BAY if adjusted else t+'带下平台与石窗台']
-            surface=MID if adjusted else z+.164
+            adjusted=connected and name=='仲云窗' and i<len(MIDS)
+            floor=s.objects[BAYS[i] if adjusted else t+'带下平台与石窗台']
+            surface=MIDS[i] if adjusted else z+.164
             glass=s.objects[t+'东窗和两侧转角']
             bars=s.objects[t+'三面扶手和四道横栏']
             for offset in (-1.,0.,1.):
