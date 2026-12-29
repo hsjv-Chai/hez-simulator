@@ -197,3 +197,10 @@ __pycache__/
 !/Campus-Interior/public/geometry/render_gallery.py
 !/Campus-Interior/public/geometry/survey_parts.py
 !/Campus-Interior/public/geometry/tower.py
+!/Campus-Interior/public/geometry/admin_yard.py
+!/Campus-Interior/public/geometry/garden_canopy.py
+!/Campus-Interior/public/geometry/north_landing.py
+!/Campus-Interior/public/geometry/qian_link.py
+!/Campus-Interior/public/geometry/dorm_landing.py
+!/Campus-Interior/public/geometry/heqin_stair.py
+!/Campus-Interior/public/geometry/stair_detail.py

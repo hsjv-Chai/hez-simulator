@@ -102,6 +102,8 @@ class Study:
         key = (name,local,master)
         if key not in self.groups:
             tag = self.key+name
+            if name=='机位' and (name,not local,False) in self.groups:
+                tag = self.key+('局部机位' if local else '整校机位')
             require(tag not in d.collections,tag)
             c = d.collections.new(tag)
             if self.s and not master:
