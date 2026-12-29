@@ -10,6 +10,7 @@ import { DoubleSide, Raycaster, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import { insideViews, views } from '../src/stations.js'
+import { columns, rows, tileWidth, tileHeight, detailScale, detailNames, groupSize } from '../src/glass.js'
 import { poolLevel, wallLevel } from '../../src/reflections.js'
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const content = readFileSync(dist + 'index.html', 'utf8')
@@ -53,6 +54,18 @@ test('bark and grass use the optional HD directory and fit within 420 KB togethe
   const grass = webp(optional + 'grass-hd.webp', 768, 768)
   assert.ok(bark + grass < 420000, bark + grass)
   assert.doesNotMatch(content, /(?:grass|bark)-hd\.webp/)
+})
+
+test('the glass atlas and two nearest HD strips fit below 1 MB outside the initial transfer', () => {
+  const dir = dirs.find((p) => readdirSync(p).includes('glass.webp'))
+  assert.ok(dir && dir !== root)
+  assert.doesNotMatch(content, /glass(?:-\d+-hd)?\.webp/)
+  const overview = webp(dir + 'glass.webp', tileWidth * columns, tileHeight * rows)
+  const sizes = detailNames.map((name) =>
+    webp(dir + name, tileWidth * detailScale, tileHeight * detailScale * groupSize),
+  )
+  sizes.sort((a, b) => b - a)
+  assert.ok(overview + sizes[0] + sizes[1] < 1_000_000)
 })
 
 test('the initial transfer stays below 2.4 MB, with an isolated, immutable resource directory', () => {

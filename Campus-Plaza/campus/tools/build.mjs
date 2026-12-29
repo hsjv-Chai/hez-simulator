@@ -10,6 +10,7 @@ import { views, insideViews, outsideViews } from '../src/stations.js'
 import { decodeGrid, nearest } from '../src/grid.js'
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import panels from '../assets/panels.json' with { type: 'json' }
+import { detailNames } from '../src/glass.js'
 
 const draft = process.argv.includes('--draft')
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -76,6 +77,9 @@ for (const name of Object.keys(chunks)) {
 }
 const lit = existsSync(assets + 'light.webp') && existsSync(assets + 'light-hd.webp')
 const silver = existsSync(assets + 'silver.webp')
+const reflections = ['glass.webp', ...detailNames]
+const glass = reflections.every((name) => existsSync(assets + name))
+if (!draft || glass) for (const name of reflections) details[name] = assets + name
 if (!draft || silver) scene['silver.webp'] = assets + 'silver.webp'
 if (!draft || lit) {
   scene['field.webp'] = assets + 'light.webp'
@@ -145,6 +149,7 @@ const app = await bundle('app', {
   ROUTER: './' + worker,
   FIELD: lit,
   SILVER: silver,
+  GLASS: glass,
 })
 
 // Share the tested input controls, icons, quality switch and accessible

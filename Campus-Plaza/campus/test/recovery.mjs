@@ -133,9 +133,13 @@ try {
   await page.waitForTimeout(1000)
   const saved = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name))
   assert.ok(saved.some((url) => url.endsWith('/field.webp')))
+  assert.ok(!saved.some((url) => url.endsWith('/glass.webp')))
   assert.ok(!saved.some((url) => url.endsWith('-hd.webp')))
   assert.deepEqual(errors, [])
-  console.log(engine, 'startup retry, room recovery, panorama fallback, aborts, texture fallback and saveData OK')
+  console.log(
+    engine,
+    'startup retry, room recovery, panorama fallback, aborts, texture fallback and saveData OK',
+  )
 } finally {
   await run.close()
 }

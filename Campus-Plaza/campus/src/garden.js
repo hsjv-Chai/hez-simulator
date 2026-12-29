@@ -4,34 +4,41 @@ import { reflectionLayer } from '../../src/reflections.js'
 import { groundcover } from './groundcover.js'
 import { crownTemplate, sprays, setDetail, leafRelief } from './canopy.js'
 
-// Draw three orthographic silhouettes of each *actual* instanced tree at
-// startup. All distant trees share this one GPU atlas.
-// No panorama or additional tree download is needed for an aerial view.
-function silhouettes(renderer, templates, materials) {
-  const n = templates.size * 3
-  const side = Math.min(224, Math.floor(renderer.capabilities.maxTextureSize / n))
-  const target = new T.WebGLRenderTarget(side * n, side, {
+// One silhouette per distant tree. Sample the two neighbouring azimuths
+// of the original 3D crown on that same surface, never a second sheet seen
+// edge-on. The reverse views use the mirrored silhouette of the same tree.
+const sideViews = 4
+const span = 13
+const centre = 5.5
+function silhouettes(renderer, templates, materials, compact) {
+  const cols = templates.size
+  const rows = sideViews + 1
+  const side = Math.min(
+    compact ? 224 : 320,
+    Math.floor(renderer.capabilities.maxTextureSize / Math.max(rows, cols)),
+  )
+  const target = new T.WebGLRenderTarget(side * cols, side * rows, {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
   const scene = new T.Scene()
-  const camera = new T.OrthographicCamera(0, n * 12, 11.5, -0.5, 0.2, 60)
+  const camera = new T.OrthographicCamera(0, cols * span, rows * span, 0, 0.2, 60)
   camera.position.z = 24
   let col = 0
   for (const list of templates.values()) {
-    for (let pose = 0; pose < 3; pose++) {
+    for (let pose = 0; pose < rows; pose++) {
       for (const build of list) {
         const tree = build()
-        if (pose === 1) tree.rotation.y = Math.PI / 2
-        if (pose === 2) {
-          tree.rotation.x = Math.PI / 2
-          tree.position.y = 5.5
+        tree.position.set((col + 0.5) * span, (pose + 0.5) * span, 0)
+        if (pose === sideViews) tree.rotation.x = Math.PI / 2
+        else {
+          tree.position.y -= centre
+          tree.rotation.y = (-pose * Math.PI) / sideViews
         }
-        tree.position.x = (col + 0.5) * 12
         scene.add(tree)
       }
-      col++
     }
+    col++
   }
   const bg = renderer.getClearColor(new T.Color())
   const alpha = renderer.getClearAlpha()
@@ -41,29 +48,71 @@ function silhouettes(renderer, templates, materials) {
   renderer.setRenderTarget(null)
   renderer.setClearColor(bg, alpha)
 
-  const material = new T.ShaderMaterial({
+  return new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: { atlas: { value: target.texture }, reflection: materials.uniforms.reflection },
     vertexShader: `
       attribute float column;
-      varying vec2 st;
+      varying vec2 viewA, viewB, blend;
+      varying vec3 overhead;
       varying vec3 at;
+      varying float gain;
+      const vec2 tiles = vec2(${cols}.0,${rows}.0);
+      vec2 viewUV(float angle) {
+        float row = mod(angle,${sideViews}.0);
+        float s = mod(angle,2.*${sideViews}.0) < ${sideViews}.0 ? uv.x : 1.-uv.x;
+        return (vec2(column,row)+vec2(s,uv.y))/tiles;
+      }
       void main(){
-        at=(instanceMatrix*vec4(position,1.)).xyz;
-        st=vec2((uv.x+column)/${n}.0,uv.y);
+        // Face the eye in world space so yawing in place cannot turn the
+        // trees. Preserve the planting point and the original trunk scale.
+        float h = length(instanceMatrix[1].xyz);
+        vec3 center = instanceMatrix[3].xyz+vec3(0.,${centre}*h,0.);
+        vec3 eye = cameraPosition-center;
+        vec2 dir = length(eye.xz)>.001 ? normalize(eye.xz) : vec2(0.,1.);
+        vec2 right = vec2(dir.y,-dir.x);
+        vec2 x = instanceMatrix[0].xz, z = instanceMatrix[2].xz;
+        vec2 local = vec2(dot(dir,normalize(x)),dot(dir,normalize(z)));
+        float a = atan(local.x,local.y)*(${sideViews}.0/3.14159265);
+        float elevation = max(0.,normalize(eye).y);
+        float tilt = elevation*smoothstep(.08,.40,elevation);
+        vec2 size = vec2(length(vec2(dot(right,x),dot(right,z))),h);
+        vec2 offset = position.xy*size*${span}.;
+        at.xz = center.xz+right*offset.x-dir*(tilt*offset.y);
+        at.y = center.y+sqrt(max(0.,1.-tilt*tilt))*offset.y;
+        viewA = viewUV(floor(a));
+        viewB = viewUV(floor(a)+1.);
+        blend = vec2(smoothstep(.20,.80,fract(a)),smoothstep(.35,.84,elevation));
+        // Rotate the overhead view into the tree's own axes. In the aerial
+        // view the crown stays fixed even when the camera passes above it.
+        vec2 top = vec2(dot(position.xy,vec2(local.y,-local.x)),
+                        dot(position.xy,vec2(local.x,local.y)));
+        overhead = vec3(top,column);
+        gain = .98+.085*sin(instanceMatrix[3].x*4.93+instanceMatrix[3].z*8.31);
         gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
       }`,
     fragmentShader: `
       uniform sampler2D atlas;
       uniform float reflection;
-      varying vec2 st;
+      varying vec2 viewA, viewB, blend;
+      varying vec3 overhead;
       varying vec3 at;
+      varying float gain;
       void main(){
         if(reflection>0. && at.y<reflection)discard;
-        vec4 c=texture2D(atlas,st);
+        vec4 c=mix(texture2D(atlas,viewA),texture2D(atlas,viewB),blend.x);
+        if(blend.y>0.) {
+          // Clip after interpolation. Clamping just the rotated corners
+          // would stretch the crown at diagonal bearings.
+          vec2 top=overhead.xy;
+          vec2 coord=(vec2(overhead.z+.5,${sideViews}.5)+top)/vec2(${cols}.0,${rows}.0);
+          vec4 above=texture2D(atlas,coord);
+          if(max(abs(top.x),abs(top.y))>.49)above=vec4(0.);
+          c=mix(c,above,blend.y);
+        }
         if(c.a<.38)discard;
         float haze=smoothstep(56.,330.,length(cameraPosition-at))*mix(.46,.043,smoothstep(18.,125.,cameraPosition.y));
-        vec3 rgb=mix(c.rgb/max(.55,c.a),vec3(.72,.809,.885),haze);
+        vec3 rgb=mix(gain*c.rgb/max(.55,c.a),vec3(.72,.809,.885),haze);
         if(cameraPosition.y>50.) {
           vec2 edge=max(abs(at.xz-vec2(15.,-130.))-vec2(241.,111.),vec2(0.));
           rgb=mix(rgb,vec3(.77,.831,.835),smoothstep(0.,100.,length(edge)));
@@ -72,34 +121,6 @@ function silhouettes(renderer, templates, materials) {
         #include <colorspace_fragment>
       }`,
   })
-  return material
-}
-
-function cross() {
-  const position = [],
-    uv = [],
-    ids = []
-  for (let i = 0; i < 3; i++) {
-    for (const [a, b] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ]) {
-      const u = a * 12 - 6,
-        v = b * 12 - 0.5
-      if (i === 0) position.push(u, v, 0)
-      if (i === 1) position.push(0, v, u)
-      if (i === 2) position.push(u, 6.1, 6 - 12 * b)
-      uv.push(i + 0.002 + 0.996 * a, b)
-    }
-    const j = i * 4
-    ids.push(j, j + 1, j + 2, j + 1, j + 3, j + 2)
-  }
-  return new T.BufferGeometry()
-    .setIndex(ids)
-    .setAttribute('position', new T.Float32BufferAttribute(position, 3))
-    .setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
 }
 
 // The two rows on the entrance walls were measured including the portion
@@ -149,7 +170,7 @@ export function landscape(renderer, trees, plants, materials, compact) {
       ])
     }
   }
-  const indices = new Map([...templates.keys()].map((s, i) => [s, i * 3]))
+  const indices = new Map([...templates.keys()].map((s, i) => [s, i]))
   const beds = groundcover(
     plants.filter((p) => p[0] === 'bed'),
     materials.herb,
@@ -159,10 +180,10 @@ export function landscape(renderer, trees, plants, materials, compact) {
   materials.uniforms.bedRect.value = beds.shade.rect
   group.add(...beds.meshes)
   const count = woods.reduce((n, wood) => n + wood.count, 0)
-  const shape = cross()
+  const shape = new T.PlaneGeometry(1, 1)
   const cols = new T.InstancedBufferAttribute(new Float32Array(count), 1)
   shape.setAttribute('column', cols)
-  const far = new T.InstancedMesh(shape, silhouettes(renderer, templates, materials), count)
+  const far = new T.InstancedMesh(shape, silhouettes(renderer, templates, materials, compact), count)
   far.frustumCulled = false
   far.matrixAutoUpdate = false
   group.add(far)

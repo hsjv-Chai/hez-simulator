@@ -15,6 +15,7 @@
     "test:campus:server": "npm run build:campus && node --test campus/test/server.mjs",
     "test:campus:recovery": "npm run build:campus && node campus/test/recovery.mjs && node campus/test/recovery.mjs --webkit",
     "test:campus:water": "npm run build:campus && node campus/test/water.mjs && node campus/test/water.mjs --webkit",
+    "test:campus:glass": "npm run build:campus && node campus/test/glass.mjs && node campus/test/glass.mjs --webkit",
     "test:campus:quality": "npm run build:campus && node test/compare.mjs --campus && node test/compare.mjs --campus --webkit",
     "test:campus:memory": "npm run build:campus && node campus/test/retention.mjs && node campus/test/retention.mjs --webkit",
     "test:campus:perf": "npm run build:campus && node campus/test/cold.mjs && node campus/test/switch.mjs && node campus/test/frames.mjs && node campus/test/frames.mjs --phone",

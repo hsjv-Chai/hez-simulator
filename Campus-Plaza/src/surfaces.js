@@ -142,7 +142,10 @@ uniform float hasCampusLight, interior;
     uniform bool hasBark;
   #endif
   #ifndef GREENERY
-    uniform sampler2D grassTex, bedShade;
+    uniform sampler2D grassTex, bedShade, campusSky;
+    uniform sampler2D glassGrid, glassViews;
+    uniform sampler2D glassNearA, glassNearB;
+    uniform vec4 glassLayout, glassBlocks;
     uniform vec4 bedRect;
     uniform bool hasGrass;
     // Ignore the seams in the source's 5x5 granite grid. The coping
@@ -157,6 +160,60 @@ uniform float hasCampusLight, interior;
   float relief(float level) { return (level-.5)*(255./28.); }
 #endif
 ${sphere}
+#if defined(CAMPUS) && !defined(GREENERY)
+// No landmark belongs in a window before its local radiance is ready.
+vec3 skyReflection(vec3 r) {
+  vec2 uv=sphereUV(r);
+  vec3 sky=textureLod(campusSky,vec2(uv.x,max(.505,uv.y)),2.).rgb;
+  return mix(vec3(.12,.14,.125),sky,smoothstep(-.16,.14,r.y));
+}
+// The camera chooses the reflected ray. The window's fixed world position
+// and its outward normal choose the courtyard on this side of the wall.
+vec3 localView(vec4 site,vec3 ray,float level) {
+  vec3 offset=world-site.xyz;
+  // Slide the sample along the reflected ray to an approximate local
+  // enclosure. A bounded correction avoids flipping very distant views.
+  float range=max(32.,length(offset)*1.6);
+  vec3 d=normalize(ray+offset/range);
+  vec2 tile=vec2(mod(site.w,glassLayout.x),floor(site.w/glassLayout.x));
+  vec2 uv=sphereUV(d);
+  // Inverse of the horizon-weighted projection in tools/glass-bake.js.
+  float t=2.*uv.y-1.;
+  uv.y=.5+.5*t/mix(glassLayout.w,1.,abs(t));
+  uv=glassLayout.z+(1.-2.*glassLayout.z)*uv;
+  // The longitude seam is padded. Explicit mips prevent atlas neighbours
+  // or a derivative across that seam from leaking into a window.
+  vec3 baseView=textureLod(glassViews,(tile+uv)/glassLayout.xy,clamp(level,0.,1.)).rgb;
+  float group=floor(site.w/glassBlocks.z);
+  if(reflection>0. || (group!=glassBlocks.x && group!=glassBlocks.y))return baseView;
+  vec2 strip=vec2(uv.x,(mod(site.w,glassBlocks.z)+uv.y)/glassBlocks.z);
+  float mip=clamp(level+log2(glassBlocks.w),0.,2.75);
+  vec3 detail=group==glassBlocks.x?textureLod(glassNearA,strip,mip).rgb:
+                                   textureLod(glassNearB,strip,mip).rgb;
+  float fade=smoothstep(16.,34.,distance(cameraPosition.xz,site.xz));
+  return mix(detail,baseView,fade);
+}
+vec3 glazing(vec3 ray,vec3 normal,float dist) {
+  if(glassLayout.x==0. || dist>150.)return skyReflection(ray);
+  vec2 site=(world.xz+normal.xz*8.)*vec2(1.,-1.);
+  vec2 extent=vec2(textureSize(glassGrid,0)-1);
+  vec2 point=clamp((site/vec2(512.,256.)+vec2(.5,0.))*extent,vec2(0.),extent-.001);
+  ivec2 cell=ivec2(point);
+  vec2 f=fract(point);
+  // Split the cell along its diagonal, using the same weights from
+  // either triangle. Most panes have one common capture on all corners.
+  ivec2 stepTo=f.x>f.y ? ivec2(1,0) : ivec2(0,1);
+  vec4 a=texelFetch(glassGrid,cell,0);
+  vec4 b=texelFetch(glassGrid,cell+stepTo,0);
+  vec4 c=texelFetch(glassGrid,cell+ivec2(1),0);
+  float level=log2(max(.25,dist*.028))+.25+detailBias;
+  vec3 first=localView(a,ray,level);
+  vec3 second=b.w==a.w ? first : localView(b,ray,level);
+  vec3 third=c.w==a.w ? first : c.w==b.w ? second : localView(c,ray,level);
+  vec3 env=first*(1.-max(f.x,f.y))+second*abs(f.x-f.y)+third*min(f.x,f.y);
+  return mix(env,skyReflection(ray),smoothstep(85.,150.,dist));
+}
+#endif
 float visibility(vec3 n) {
   vec3 p = shadowCoord;
   if(any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return 1.;
@@ -342,8 +399,9 @@ void main() {
         vec2 dx=dFdx(uv),dy=dFdy(uv);
         dx.x-=round(dx.x);
         dy.x-=round(dy.x);
-        float spread=exp2(k==2?1.7+detailBias:k==18?.88:1.25);
-        vec3 env=k==18?textureGrad(silver,uv,dx*spread,dy*spread).rgb:
+        float spread=exp2(k==18?.88:1.25);
+        vec3 env=k==2?glazing(r,n,dist):
+                 k==18?textureGrad(silver,uv,dx*spread,dy*spread).rgb:
                        textureGrad(probe,uv,dx*spread,dy*spread).rgb;
       #else
         vec3 env=texture2D(probe,sphereUV(r),k==4?1.25:1.7+detailBias).rgb;
@@ -399,6 +457,13 @@ export function makeSurfaces(textures, campus = false) {
     wallMatrix: { value: new T.Matrix4() },
     ...(campus && {
       silver: { value: textures.probe },
+      campusSky: { value: textures.sky },
+      glassGrid: { value: null },
+      glassViews: { value: null },
+      glassLayout: { value: new T.Vector4(0, 0, 0, 0) },
+      glassNearA: { value: null },
+      glassNearB: { value: null },
+      glassBlocks: { value: new T.Vector4(-1, -1, 1, 1) },
       leafRelief: { value: null },
       leafEye: { value: new T.Vector3(0, -999, 0) },
       leafRange: { value: new T.Vector2() },

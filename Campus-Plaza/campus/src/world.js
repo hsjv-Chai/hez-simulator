@@ -4,6 +4,7 @@ import { textures } from '../../src/world.js'
 import { reflectionLayer } from '../../src/reflections.js'
 import { landscape } from './garden.js'
 import { waterSystem } from './water.js'
+import { glassMaps } from './glass.js'
 import { modelLoader } from './models.js'
 import { stream } from './stream.js'
 import chunks from '../assets/chunks.json'
@@ -104,7 +105,7 @@ function signs(scene, requestDraw, anisotropy) {
   }
 }
 
-function refinement(materials, maps, anisotropy, compact, requestDraw) {
+function refinement(materials, maps, anisotropy, compact, requestDraw, refresh) {
   const u = materials.uniforms
   const field = { url: ASSETS + 'field.webp' }
   const fieldHD = { url: DETAILS + 'field-hd.webp' }
@@ -117,18 +118,26 @@ function refinement(materials, maps, anisotropy, compact, requestDraw) {
     { key: 'brick', url: DETAILS + 'brick-hd.webp', uniform: u.brickTex },
     { key: 'grain', url: DETAILS + 'grain-hd.webp', uniform: u.grainTex },
   ]
-  const items = FIELD ? [field, ...surfaces, fieldHD] : surfaces
+  const glass = GLASS ? glassMaps(u, DETAILS) : null
+  const items = FIELD ? [...surfaces, fieldHD] : surfaces
   const silver = { url: ASSETS + 'silver.webp' }
   let fetching = false
   function fetchDetail(hd, position, outdoors) {
+    const local = outdoors && !navigator.connection?.saveData
+    glass?.select(position, local)
     if (fetching) return
     const ready = (i) => !i.texture && (!i.retry || performance.now() > i.retry)
     const nearDrop =
       SILVER && ready(silver) && Math.hypot(position.x + 63.75, position.z + 88.25, position.y - 2.13) < 42
     const enhance = hd && !navigator.connection?.saveData
-    const task = nearDrop
-      ? silver
-      : items.find((i) => ready(i) && (i === field || enhance) && (outdoors || !vegetation.includes(i)))
+    let task
+    if (nearDrop) task = silver
+    else if (FIELD && ready(field)) task = field
+    else if (glass && local && ready(glass.overview)) task = glass.overview
+    else if (enhance) {
+      task = items.find((i) => ready(i) && (outdoors || !vegetation.includes(i)))
+      if (!task && local) task = glass?.next(ready)
+    }
     if (!task) return
     fetching = true
     loader
@@ -143,9 +152,16 @@ function refinement(materials, maps, anisotropy, compact, requestDraw) {
           t.colorSpace = T.SRGBColorSpace
           u.silver.value = t
         }
-        t.anisotropy = Math.min(compact ? 8 : 16, anisotropy)
-        task.texture = t
-        requestDraw()
+        if (task.install) task.install(t)
+        else {
+          t.anisotropy = Math.min(compact ? 8 : 16, anisotropy)
+          task.texture = t
+        }
+        // A window in a water reflection uses only the base map. Loading
+        // its close-up detail must not invalidate a stationary mirror.
+        if (!task.texture) return
+        if (task.mainOnly) requestDraw()
+        else refresh()
       })
       .catch(() => {
         task.retry = performance.now() + 30000
@@ -156,6 +172,7 @@ function refinement(materials, maps, anisotropy, compact, requestDraw) {
   }
   let applied
   function apply(hd, moving) {
+    glass?.apply(hd)
     u.detailBias.value = hd && !moving ? -0.3 : 0
     if (moving && hd) return false
     let change = hd !== applied
@@ -196,7 +213,8 @@ export async function createWorld(renderer, requestDraw, compact) {
         scalarMap(images.grain)
         scalarMap(images.brick)
         for (const key of ['grain', 'brick', 'light']) u[key + 'Tex'].value = images[key]
-        u.silver.value = u.probe.value = images.probe
+        u.probe.value = images.probe
+        u.silver.value = u.campusSky.value = images.sky
         u.waveTex.value = images.grain
         return { images, plantsGroup: landscape(renderer, trees, plants, materials, compact) }
       },
@@ -226,7 +244,7 @@ export async function createWorld(renderer, requestDraw, compact) {
     water.invalidate()
     requestDraw()
   }
-  const detail = refinement(materials, images, aniso, compact, refresh)
+  const detail = refinement(materials, images, aniso, compact, requestDraw, refresh)
   const decals = signs(scene, requestDraw, aniso)
   const tiles = stream(chunks, compact, models.load, models.dispose, refresh)
   let house = null

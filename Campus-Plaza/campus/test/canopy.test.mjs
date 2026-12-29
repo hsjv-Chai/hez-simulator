@@ -112,7 +112,9 @@ for (const compact of [false, true]) {
       setClearColor() {},
       render(scene) {
         captures++
-        assert.equal(scene.children.filter((o) => o.material === materials.crown).length, treeKinds.length * 3)
+        const poses = scene.children.filter((o) => o.material === materials.crown)
+        assert.equal(poses.length, treeKinds.length * 5)
+        assert.equal(poses.filter((o) => o.rotation.x === Math.PI / 2).length, treeKinds.length)
       },
     }
     const { group, update, mirrorDetail } = landscape(renderer, trees, plants, materials, compact)
@@ -138,6 +140,14 @@ for (const compact of [false, true]) {
       }
     }
     const silhouettes = group.children.filter((o) => o.geometry.hasAttribute('column'))
+    assert.equal(silhouettes.length, 2)
+    for (const mesh of silhouettes) {
+      // One quad per tree in each pass. Extra edge-on sheets used to
+      // produce horizontal and vertical streaks over the running track.
+      assert.equal(mesh.geometry.index.count, 6)
+      assert.equal(mesh.geometry.attributes.position.count, 4)
+      assert.equal(mesh.material, silhouettes[0].material)
+    }
     function moveTo(eye) {
       update(eye)
       // A tree is drawn exactly once, even when the reflection uses another level.
@@ -147,6 +157,8 @@ for (const compact of [false, true]) {
         assert.equal(close.length + far.count, crowns.length)
         const matrix = new T.Matrix4()
         for (let i = 0; i < far.count; i++) {
+          const column = far.geometry.attributes.column.getX(i)
+          assert.ok(Number.isInteger(column) && column >= 0 && column < treeKinds.length)
           far.getMatrixAt(i, matrix)
           assert.ok(!close.some((o) => o.matrix.equals(matrix)))
         }

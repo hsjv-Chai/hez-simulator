@@ -17,7 +17,15 @@ export function waterSystem(compact, materials) {
       vertexShader: materials.water.vertexShader,
       fragmentShader: materials.water.fragmentShader,
       side: T.DoubleSide,
-      uniforms: { ...u, poolMirror: tex, wallMirror: tex, poolMatrix: matrix, wallMatrix: matrix },
+      uniforms: {
+        ...u,
+        // Only the spring shares a location with the plaza sculpture.
+        probe: id === 'pool' ? u.probe : u.campusSky,
+        poolMirror: tex,
+        wallMirror: tex,
+        poolMatrix: matrix,
+        wallMatrix: matrix,
+      },
       defines: id === 'lake' ? { LAKE: 1 } : {},
     })
     const scaled = ([w, h]) => (compact ? [Math.round(w * 0.55), Math.round(h * 0.55)] : [w, h])

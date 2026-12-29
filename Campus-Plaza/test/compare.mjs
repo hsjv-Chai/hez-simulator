@@ -1,7 +1,7 @@
 // Same page, same camera, production bundle. Measure actual canvas sizes and
 // the cadence of submitted movement, including any mid-walk quality change.
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { launch, out } from './launch.mjs'
 
 const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
@@ -10,8 +10,13 @@ const campusTest = campus ? await import('../campus/test/setup.mjs') : null
 const model = campus ? 'core.glb' : 'plaza.glb'
 const maps = ['brick-hd.webp', 'grain-hd.webp']
 if (campus) {
+  const available = (name) =>
+    !process.argv.includes('--draft') || existsSync(new URL('../campus/assets/' + name, import.meta.url))
   maps.push('bark-hd.webp', 'grass-hd.webp')
-  if (!process.argv.includes('--draft')) maps.push('field-hd.webp')
+  if (available('light.webp') && available('light-hd.webp')) maps.push('field-hd.webp')
+  // The spring route stays within the same two groups of outdoor captures.
+  const { detailNames } = await import('../campus/src/glass.js')
+  if (available('glass.webp') && detailNames.every(available)) maps.push(detailNames[15], detailNames[16])
 }
 const run = await launch(engine, campusTest?.dist)
 const report = []
@@ -89,11 +94,10 @@ async function compare(name, width, height, scale, touch) {
   try {
     await page.goto(run.url)
     await ready()
-    await page.waitForFunction(
-      (count) =>
-        performance.getEntriesByType('resource').filter((r) => r.name.endsWith('-hd.webp')).length === count,
-      maps.length,
-    )
+    await page.waitForFunction((expected) => {
+      const loaded = performance.getEntriesByType('resource').map((r) => r.name.split('/').at(-1))
+      return expected.every((name) => loaded.includes(name))
+    }, maps)
     if (campus) await campusTest.checkpoint(page)
     await page.waitForTimeout(220)
     assert.equal(await button.getAttribute('aria-pressed'), 'true')
@@ -134,6 +138,8 @@ async function compare(name, width, height, scale, touch) {
       if (mode === 'standard') assert.equal(still, normal.size)
     }
     assert.deepEqual(traffic.filter((t) => t.endsWith('-hd.webp')).sort(), [...maps].sort())
+    if (maps.some((t) => t.startsWith('glass-')))
+      assert.equal(traffic.filter((t) => t === 'glass.webp').length, 1)
     assert.equal(traffic.filter((t) => t === model).length, 1)
     await page.keyboard.press('1')
     await page.locator('#pan').click()
