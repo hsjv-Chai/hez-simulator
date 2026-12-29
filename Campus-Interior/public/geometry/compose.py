@@ -67,6 +67,9 @@ def combine(full):
     output['dafu']=dafu.apply(full)
     output['tower']=tower.apply(full)
     output['annual_ring']=annual_ring.apply(full)
+    for name in ('admin_yard','north_landing','garden_canopy','qian_link'):
+        activate('31' if full else '24')
+        output[name]=__import__(name).apply(full)
     if full:
         import east_garden
         output['east_garden']=east_garden.apply(full)
