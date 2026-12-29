@@ -176,3 +176,10 @@ __pycache__/
 !/Campus-Interior/public/geometry/badminton_session.py
 !/Campus-Interior/public/geometry/badminton_wall.py
 !/Campus-Interior/public/geometry/export_badminton.py
+!/Campus-Interior/public/geometry/annual_ring.py
+!/Campus-Interior/public/geometry/dafu.py
+!/Campus-Interior/public/geometry/dafu_letters.py
+!/Campus-Interior/public/geometry/east_garden.py
+!/Campus-Interior/public/geometry/gallery_rain.py
+!/Campus-Interior/public/geometry/survey_parts.py
+!/Campus-Interior/public/geometry/tower.py

@@ -22,23 +22,40 @@ def surfaces(parent, c, i, z, top):
     g=Shape()
     span(g,WEST,81.034,z-.009,EAST,82.816,z+.002,LOW)
     for y in (81.376,82.47):
-        span(g,WEST,y-.054,z+.001,EAST,y+.054,z+.004,CAP)
-        span(g,WEST,y+.07,z+.001,EAST,y+.081,z+.004,DARK)
+        if i:
+            span(g,WEST,y-.054,z+.001,EAST,y+.054,z+.004,CAP)
+            span(g,WEST,y+.07,z+.001,EAST,y+.081,z+.004,DARK)
+        elif y<82.:
+            span(g,WEST,81.034,z+.001,EAST,81.309,z+.005,CAP)
+            span(g,WEST,81.309,z+.001,EAST,81.34,z+.004,DARK)
+        else:
+            span(g,WEST,82.519,z+.001,EAST,82.816,z+.005,CAP)
+            span(g,WEST,82.488,z+.001,EAST,82.519,z+.004,DARK)
     for j in range(1,50):
         x=WEST+j*1.00537
         span(g,x-.003,81.128,z+.001,x+.003,82.684,z+.003,JOINT)
     add(g,LABELS[i]+COMMON[0],c,parent,'原楼板标高与南廊收边。拼缝、嵌带按下层近似。',(1.38,82,z))
     g=Shape()
-    # Short ceiling panels run longitudinally. Fix the luminaires below them.
+    # Third floor photo shows slats and lights across the passage.
+    # Keep the previous longitudinal approximation on the fourth.
     span(g,WEST,81.039,top-.025,25.64,82.791,top+.004,CAP)
-    for j in range(19):
-        y=81.075+j*.093
-        span(g,WEST,y-.032,top-.073,25.64,y+.032,top-.023,WOOD)
+    if i:
+        for j in range(19):
+            y=81.075+j*.093
+            span(g,WEST,y-.032,top-.073,25.64,y+.032,top-.023,WOOD)
+    else:
+        for j in range(512):
+            x=WEST+(25.64-WEST)*(j+.5)/512
+            span(g,x-.0265,81.049,top-.073,x+.0265,82.782,top-.023,WOOD)
+        for y in (81.05,82.781):
+            g.box(1.036,y,top-.053,49.208,.033,.058,STONEWALL)
     for x in BAYS:
         for u in (x-2.51,x+2.51):
-            g.box(u,81.922,top-.094,1.225,.122,.05,METAL)
-            g.box(u,81.922,top-.124,1.184,.087,.018,LIGHT)
-    add(g,LABELS[i]+COMMON[1],c,parent,'南廊照片可见条形灯、木格顶。上层灯距暂随柱网。',(1.38,82,top))
+            a,b=(1.225,.122) if i else (.122,1.225)
+            g.box(u,81.922,top-.094,a,b,.05,METAL)
+            g.box(u,81.922,top-.124,a-.037,b-.037,.018,LIGHT)
+    note='四层沿用此前纵向试排，待复核。' if i else '三层格栅和长灯横过南廊。间距按现有柱网试排。'
+    add(g,LABELS[i]+COMMON[1],c,parent,note,(1.38,82,top))
 
 def outer(g,i,z,top):
     for j in range(6):
