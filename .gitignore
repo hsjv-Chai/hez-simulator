@@ -204,3 +204,8 @@ __pycache__/
 !/Campus-Interior/public/geometry/dorm_landing.py
 !/Campus-Interior/public/geometry/heqin_stair.py
 !/Campus-Interior/public/geometry/stair_detail.py
+!/Campus-Interior/public/geometry/living_check.py
+!/Campus-Interior/public/geometry/living_doors.py
+!/Campus-Interior/public/geometry/living_parts.py
+!/Campus-Interior/public/geometry/living_shelter.py
+!/Campus-Interior/public/geometry/living_walk.py
