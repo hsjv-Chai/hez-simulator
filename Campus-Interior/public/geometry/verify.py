@@ -569,6 +569,9 @@ def main(src,target):
         print('READBACK',name,flush=True)
         result[name]=__import__(name).verify(full)
         check(result[name]==report[name]['checks'],name+' readback')
+    import photo_gallery
+    result['photo_gallery']=photo_gallery.verify(full,report['photo_gallery'])
+    check(result['photo_gallery']==report['photo_gallery']['checks'],'Teaching gallery readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

@@ -189,5 +189,11 @@ __pycache__/
 !/Campus-Interior/public/geometry/dafu_letters.py
 !/Campus-Interior/public/geometry/east_garden.py
 !/Campus-Interior/public/geometry/gallery_rain.py
+!/Campus-Interior/public/geometry/gallery_cycads.py
+!/Campus-Interior/public/geometry/gallery_finish.py
+!/Campus-Interior/public/geometry/gallery_fit.py
+!/Campus-Interior/public/geometry/gallery_parts.py
+!/Campus-Interior/public/geometry/photo_gallery.py
+!/Campus-Interior/public/geometry/render_gallery.py
 !/Campus-Interior/public/geometry/survey_parts.py
 !/Campus-Interior/public/geometry/tower.py

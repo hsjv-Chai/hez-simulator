@@ -70,6 +70,13 @@ def combine(full):
     if full:
         import east_garden
         output['east_garden']=east_garden.apply(full)
+    import photo_gallery
+    print('GALLERY fitting',flush=True)
+    gallery=photo_gallery.apply(full,output['classroom']['sections']['planes'])
+    output['photo_gallery']=gallery
+    gallery['checks']=photo_gallery.verify(full,gallery)
+    output['gallery_rain']['checks']=gallery_rain.verify(full)
+    output['zhongyun_stair']['checks']=zhongyun_stair.verify(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

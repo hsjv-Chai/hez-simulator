@@ -111,9 +111,28 @@ def verify(full):
                     'Umbrella outside rail margin '+o.name)
         # Confirm loops intersect the real railing, including the separate study variant.
         name='J1·南廊 · 合模 · 上层原柱栏与花槽' if n=='31' else STAIR+'三廊·外侧'
+        gallery='J6·仲云三层·'
+        current=gallery+'三瓣铁花与扶手' in sc.objects
+        if current:name=gallery+'三瓣铁花与扶手'
         rail=tree([sc.objects[name]],Matrix.Identity(4))
         for o in drops:
-            require(rail.overlap(tree([o],Matrix.Identity(4))),'Floating umbrella group '+n+o.name)
+            hits=rail.overlap(tree([o],Matrix.Identity(4)))
+            require(hits,'Floating umbrella group '+n+o.name)
+            if current:
+                # Each individual U-loop must meet the cap, independently of its neighbours.
+                contacts=[(o.matrix_world @ o.data.vertices[o.data.polygons[j].vertices[0]].co)
+                          for _,j in hits]
+                for x in next(xs for key,xs in BAYS if o.name==KEY+'挂伞·'+key):
+                    require(any(abs(p.x-x)<.028 and p.z>F+1.062 for p in contacts),
+                            ('Loop outside rail',n,x))
+        if current:
+            roof=sc.objects[gallery+'横木格栅']
+            slats=(len(roof.data.vertices)-24)//12
+            tubes=sc.objects[gallery+'灯管灯脚与托片']
+            bulbs=sum(1 for p in tubes.data.polygons if
+                len(p.vertices)==16 and tubes.data.materials[p.material_index].name.endswith('日光灯管'))//2
+            require(slats==585 and bulbs>12,('Revised slat assembly',slats,bulbs))
+            continue
         top=sc.objects[STAIR+'三廊·格栅与灯']
         require(len(top.data.vertices)==535*8,'Third floor slat assembly')
-    return dict(bays=len(BAYS),umbrellas=sum(len(v)for _,v in BAYS),cross_slats=512,lights=10)
+    return dict(bays=len(BAYS),umbrellas=sum(len(v)for _,v in BAYS),cross_slats=slats if current else 512,lights=bulbs if current else 10)

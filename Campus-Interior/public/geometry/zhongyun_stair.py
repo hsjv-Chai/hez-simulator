@@ -401,13 +401,13 @@ def apply(full):
     bpy.context.view_layer.update()
     return dict(objects=sorted(o.name for o in c.objects),markers=markers,checks=verify(full))
 
-def body_tree(s):
+def body_tree(s,lower=(-23.58,81.19,.82),upper=(35.6,85.28,15.89)):
     """Triangulate visible, evaluated surfaces near the actual passage."""
     import numpy as np
     from mathutils.bvhtree import BVHTree
     dg=bpy.context.evaluated_depsgraph_get()
-    lo=np.array((-23.58,81.19,.82))
-    hi=np.array((35.6,85.28,15.89))
+    lo=np.array(lower)
+    hi=np.array(upper)
     points=[]
     triangles=[]
     owners=[]

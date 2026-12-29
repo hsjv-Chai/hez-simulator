@@ -140,6 +140,13 @@ def apply(full,parent):
 
 def verify(n):
     s=scene(n)
-    for label in LABELS:
+    for i,label in enumerate(LABELS):
+        prefix='J6·仲云'+'三四'[i]+'层·'
+        if prefix+'横木格栅' in s.objects:
+            for item in ('横木格栅','双列水磨石和嵌边','三瓣铁花与扶手','排砖窗台和白窗'):
+                check(prefix+item in s.objects,(n,label,item))
+            for key in COMMON+LOCAL:
+                check((KEY+label+key in s.objects)==(key=='楼板' and n!='31'),(n,label,key))
+            continue
         for key in COMMON+LOCAL:
             check((KEY+label+key in s.objects)==(key in COMMON or n!='31'),(n,label,key))
