@@ -210,7 +210,7 @@ def apply():
     for source,col in zip((apt,body),parents):
         if len(source.users_collection)<2 or source.name not in col.objects:
             raise RuntimeError('需要沿用原始独立存档 '+source.name)
-    protected = {s:snapshot(s) for s in bpy.data.scenes if s.name[:2] in ('26','31','34','36')}
+    protected = {s:snapshot(s) for s in bpy.data.scenes if s.name[:2] in ('26','31','34')}
     prior = _test(apt,body)
     current,report = _teacher(apt)
     wall,missing = _pool(body)

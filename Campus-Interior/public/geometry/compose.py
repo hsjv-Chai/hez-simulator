@@ -21,6 +21,9 @@ def combine(full):
         activate('01')
         output['west']=west.activate()
         output['gym_threshold']=gym_joint.apply()
+    # Release 34 was only needed to validate the input window references.
+    # Drop it before any live scene memberships are computed.
+    d.scenes.remove(scene('34'),do_unlink=True)
     import auditorium
     output['auditorium']=auditorium.apply(full)
     if full:
@@ -56,6 +59,8 @@ def combine(full):
     import zhongyun_stair
     output['zhongyun_stair']=zhongyun_stair.apply(full)
     output['east_bays']['checks']=east_bays.verify(full)
+    import badminton_section
+    output['badminton_section']=badminton_section.install(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

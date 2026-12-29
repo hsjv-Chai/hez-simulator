@@ -579,11 +579,12 @@ def verify(full):
         check(all(BAY_KEY+'仲云窗'+str(i)+'·带下平台与石窗台' not in s.objects for i in (1,2,3)),n)
         check(BAY_KEY+'仲云窗4·带下平台与石窗台' in s.objects,n)
         upper_walk.verify(n)
-    for ref in ['37']+(['36']if full else []):
-        s=scene(ref)
-        check(FIRST in s.objects and SECOND in s.objects and not any(o.name.startswith(KEY)for o in s.objects),ref)
+    original=scene('37')
+    check(FIRST in original.objects and SECOND in original.objects and
+          not any(o.name.startswith(KEY)for o in original.objects),'Original classroom')
     if full:
-        check(BACK in scene('01').objects and BLOCK in scene('36').objects,'Preserve uncut references')
+        check(BACK in scene('01').objects and BLOCK in d.collections['J5旧 · 仲云东梯打通前对照'].objects,
+              'Preserve uncut references')
     for n in ('24','31')if full else ('24',):
         for i,(label,_,_)in enumerate(VIEWS):
             time=(211 if n=='31' else 91)+10*i

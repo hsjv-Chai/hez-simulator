@@ -33,7 +33,7 @@ X,Y=33.265,83.448
 WIDTH=4.04
 DEPTH=1.88
 NORTH=(-.216206,33.025345,0.)
-REFS=('34','36','37')
+REFS=('37',)
 
 def check(ok,msg):
     if not ok:raise ValueError(msg)
@@ -432,8 +432,9 @@ def lift_tree():
     return moved
 
 def west_clearance():
-    old=activate('36').objects[TREE]
-    before=old.matrix_world.copy()
+    old=d.collections['J5旧 · 东端备份'].objects[TREE]
+    check(old.parent is None,'Unexpected parent on reference tree')
+    before=old.matrix_basis.copy()
     s=activate('31')
     ob=s.objects[CROWN]
     check(ob.data!=old.data and ob.matrix_world==before and ob.matrix_basis==old.matrix_basis and TREE not in s.objects
@@ -523,9 +524,8 @@ def verify(full):
     check(LIVE in s.objects and BASE not in s.objects,'Live porch not isolated')
     check(BASE in scene('37').objects and LIVE not in scene('37').objects,'Lost original room gallery')
     if full:
-        check(BASE in scene('36').objects and LIVE not in scene('36').objects,'Lost original joint gallery')
         for a in LEGACY:
-            check(a in scene('36').objects and all(a not in scene(n).objects for n in ('01','31','24','25')),
+            check(a in d.collections['J5旧 · 东端备份'].objects and all(a not in scene(n).objects for n in ('01','31','24','25')),
                   'Legacy entrance exposure '+a)
         for n in ('01','31','24','25'):
             for o in ('仲云·南墙石脚与无字牌','希文窗4·东窗和两侧转角','仲云窗4·东窗和两侧转角'):

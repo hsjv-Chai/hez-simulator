@@ -421,7 +421,7 @@ def verify():
         for child in children:
             assert child.name.startswith(prefix)
             assert not child.hide_render and not child.hide_viewport
-            assert all(child.name in scene(idx).objects for idx in ('31','36'))
+            assert child.name in scene('31').objects
             tree = _tree(child)
             parts[child.name] = tree
             assert not any(tree.overlap(road) for road in roads),child.name

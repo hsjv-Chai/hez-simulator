@@ -166,7 +166,7 @@ def classroom(report,full):
     c=report['classroom']
     all_new=matches(s,'J4·')
     check(set(o.name for o in all_new)==set(c['groups']['objects']),'Missing classroom mesh')
-    for n in ['25']+(['31','36']if full else []):
+    for n in ['25']+(['31']if full else []):
         check(all(o.name in scene(n).objects for o in all_new),'Unlinked classroom '+n)
     ref=scene('37')
     check(not matches(ref,'J4·') and len(matches(ref,'J4底·24 课桌 ·'))==48,'Old classroom not preserved')
@@ -354,7 +354,6 @@ def sports(report):
     for item in current['trees']:
         for sid in ['01','31','35']:
             check(item['old'] not in scene(sid).objects and item['current'] in scene(sid).objects,'Pool tree '+item['old'])
-        check(item['current'] not in scene('36').objects,'Historical pool garden')
     return dict(roof_minimum_m=round(low,5),roof_samples=rays,goal_supports=count,
                 seat_treads=len(tread),trees_checked=len(report['grove']['trees']))
 
@@ -457,14 +456,14 @@ def auditorium(report,full):
     base=activate('29')
     hall=[base.objects[k]for k in sorted(package['meshes'])]
     check(len(hall)==10 and len(package['lights'])==21,'Auditorium components')
-    for sid in (['33','31','36']if full else ['33']):
+    for sid in (['33','31']if full else ['33']):
         check(all(o.name in scene(sid).objects for o in hall),'Incomplete auditorium '+sid)
     check(all(o.name not in scene('32').objects for o in hall),'Cutaway must stay independent')
     result=dict(parts=len(hall),mesh_sha256=fingerprint(hall),windows=garden_view(au,full))
     if not full:return result
     s=activate('31')
     exterior=data['exterior']
-    for sid in ['01','27','31','36']:
+    for sid in ['01','27','31']:
         check(all(n in scene(sid).objects for n in exterior['new']),'Hall roof missing '+sid)
     sheet=tree(s.objects[au.PANEL])
     # Check full triangles too. An overlong face could meet the low line
@@ -519,17 +518,14 @@ def main(src,target):
     check(bpy.context.scene==scene(initial),'Startup scene')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(41 if full else 13),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(39 if full else 12),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         joined_scene=scene('31')
-        pool=d.collections['内景 34 · 游泳馆'].all_objects
-        check(all(o.name not in joined_scene.objects and o.name in scene('36').objects and o.name in scene('34').objects for o in pool),'Historical pool')
+        check(joined_scene.frame_current==156,'Badminton opening frame')
         check('场地基底' in joined_scene.objects and '合 · 场地基底' not in joined_scene.objects,'Slab')
         check(report['west']['camera'] in scene('35').objects and report['west']['camera'] not in scene('01').objects,'Stair alternative')
         camera(joined_scene,151,report['join']['new_view'])
-        check(any(m.frame==151 and m.camera and m.camera.name.startswith('31 67-basin')for m in scene('36').timeline_markers),'Historical camera')
-        result['historical_pool_meshes']=len(matches(scene('36'),'34 '))
         register=report['view26']
         check(all(n in scene('26').objects and n in scene('01').objects for n in register['current']),'Window view out of sync')
         check(all(n not in scene('26').objects for n in register['removed']),'Old objects in window view')
@@ -545,6 +541,8 @@ def main(src,target):
         check(not any(m.name in ('匾额·浅绿铜','号码·暖白')for m in south.data.materials),'Historical plaque')
         result['envelope']=joined()
         result['hall_survey']=survey(report)
+    import badminton_section
+    result['badminton_section']=badminton_section.verify(full,fingerprint)
     result['auditorium']=auditorium(report,full)
     result['classroom']=classroom(report,full)
     if full:

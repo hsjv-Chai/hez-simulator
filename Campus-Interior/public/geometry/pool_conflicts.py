@@ -223,7 +223,7 @@ def _trim(source,mode,name):
 
 
 def clear_equipment():
-    """执行于 01 两个外景主集合。原有 26、34、36 独立收藏不改动。"""
+    """执行于 01 两个外景主集合。此阶段保持输入的 26、34 集合不变。"""
     scene = bpy.context.scene
     if not scene.name.startswith('01 '):
         raise RuntimeError('请先激活 01')
@@ -232,7 +232,7 @@ def clear_equipment():
     report = inspect_conflicts()
     plan = list(_plan())
     cols = {n:bpy.data.collections[n]for n in (_APT,_POOL)}
-    protected = [s for s in (_scene('26'),_scene('34'),_scene('36')) if s is not None]
+    protected = [s for s in (_scene('26'),_scene('34')) if s is not None]
     previous = {s.name:tuple(sorted(o.name for o in s.objects))for s in protected}
     copies = []
     removed = []

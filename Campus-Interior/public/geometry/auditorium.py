@@ -241,7 +241,7 @@ def exterior():
         obj['HZ2_依据']='低空与俯斜实景交会，花园侧高于舞台侧，中间横向低折。保留上一版本扇厅平面。'
         obj['HZ2_取舍']='檐口和谷线取近似高度。金属肋按约 0.2 米排布。封边断面、厚度和被树遮挡的方饰按可见段拟合。'
     bpy.context.view_layer.update()
-    for sid in ('01','27','31','36'):
+    for sid in ('01','27','31'):
         assert all(n in scene(sid).objects for n in groups)
     return dict(base=records,new=list(groups),windows=OPENINGS,backing=SILL,window_lift_m=LIFT,
                 frame_top_m=9.00,belt_z_m=[9.62,9.85],ribs=count,seam_spacing_m=PITCH,depth_m=DEPTH,

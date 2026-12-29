@@ -96,6 +96,6 @@ def sync(r,planes,rebuilt):
         for a,b in planes:
             extra=max((o.matrix_world@v.co).dot(a)-b for v in o.data.vertices)
             if extra>.0002:raise ValueError((n,extra))
-    s['HZ2_教室剖面']='依原剖切线重算门窗、帘布、教学设施和立柜，斜面以上不显示。原游泳池仅作历史剖面。'
+    s['HZ2_教室剖面']='依原剖切线重算门窗、帘布、教学设施和立柜，斜面以上不显示。'
     activate('24')
     return dict(planes=[[list(n),cut] for n,cut in planes],restored=rows,partial=cuts)

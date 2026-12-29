@@ -166,3 +166,11 @@ __pycache__/
 !/Campus-Interior/public/geometry/zhongyun_stair.py
 !/Campus-Interior/public/geometry/door_studies.py
 !/Campus-Interior/public/geometry/upper_walk.py
+!/Campus-Interior/public/geometry/badminton.py
+!/Campus-Interior/public/geometry/badminton_air.py
+!/Campus-Interior/public/geometry/badminton_courts.py
+!/Campus-Interior/public/geometry/badminton_letters.json
+!/Campus-Interior/public/geometry/badminton_section.py
+!/Campus-Interior/public/geometry/badminton_session.py
+!/Campus-Interior/public/geometry/badminton_wall.py
+!/Campus-Interior/public/geometry/export_badminton.py

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""01 现况游泳馆。仅调整室外拱顶、南四跨和西端入口，保留独立 34 旧景。"""
+"""01 现况游泳馆。仅调整室外拱顶、南四跨和西端入口。"""
 import math
 import bpy
 from mathutils import Vector

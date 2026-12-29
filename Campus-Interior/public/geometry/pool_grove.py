@@ -155,13 +155,12 @@ def apply():
     prior = parent.children[BRANCH]
     pool = b.collections['游泳馆']
     old31 = tuple('合 · '+k if k=='槭树.015' else k for k in TREES)
-    history = [_scene(n) for n in ('26','34','36')]
+    history = [_scene(n) for n in ('26','34')]
     before = {s:{o.as_pointer() for o in s.objects} for s in history}
     if any(POOL in s.objects for s in history) or POOL not in joined.objects:
         raise RuntimeError('泳馆现况与历史引用不符')
     if any(n not in shared.objects for n in TREES) or any(n not in prior.objects for n in old31):
         raise RuntimeError('树木集合与源版本不符')
-    # The original 31 branch is also in the historical pool comparison.
     # A shallow collection copy keeps its 93 unrelated objects shared.
     current = prior.copy()
     current.name = 'J3·31 | 实验楼与生活区植被'

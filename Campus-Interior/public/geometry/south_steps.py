@@ -86,7 +86,6 @@ def apply(full):
 def _verify(s,full):
     base=s.objects[BASE]
     _check(HISTORIC in scene('37').objects and BASE not in scene('37').objects,'Original gallery lost')
-    if full:_check(HISTORIC in scene('36').objects and BASE not in scene('36').objects,'Historical comparison lost')
     expected={scene(n)for n in _live(full)}
     checks=[]
     for ft,(side,paving,z)in zip(_treads(base),LEVELS):

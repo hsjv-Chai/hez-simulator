@@ -20,14 +20,14 @@ _WEST="合 · 门厅 · 压顶与荣誉墙"
 _EAST="合 · 体育馆东门 · 退入式门厅与六根明柱"
 _EXT="东门 · 宽阶、弧形中栏与矮墙"
 _SILL="31 体育馆 · 实体墙拆除处外包面"
-_OLDS=("28","30","32","36")
+_OLDS=("28","30","32")
 _Box=namedtuple("_Box","x0 x1 y0 y1 z0 z1")
 
 
 def _scene(number):
     matches=[s for s in bpy.data.scenes if s.name.startswith(number+" ")]
     if len(matches)!=1:
-        raise RuntimeError("请先分出游泳馆历史场景，再处理体育馆。")
+        raise RuntimeError("缺少体育馆原件场景 " + number + "。")
     return matches[0]
 
 
@@ -226,7 +226,7 @@ def _apply(scene):
     rooms=scene.collection.children.get(_ROOT)
     if not rooms or any(rooms.name in sc.collection.children for sc in bpy.data.scenes
                         if sc!=scene):
-        raise RuntimeError("须在游泳馆分景后处理独立的 31 室内分支。")
+        raise RuntimeError("须在换好场馆外壳后处理独立的 31 室内分支。")
     others=[_scene(n) for n in _OLDS]
     if any(_OLD not in sc.objects or _NEW in sc.objects for sc in others):
         raise RuntimeError("原地板关联已变，请先核实室内分景。")

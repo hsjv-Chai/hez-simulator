@@ -501,7 +501,7 @@ def verify(full):
         stage=[o for o in s.objects if o.type=='MESH' and
                (o.name.startswith(PREFIX) or o.name in (FRAME,DRAPE,GRID,LAMP))]
         _require(len(stage)==11,'对象数量',len(stage))
-        for key in (('29','31','33','36') if full else ('29','33')):
+        for key in (('29','31','33') if full else ('29','33')):
             _require(all(o.name in scene(key).objects for o in stage),'舞台缺件',key)
         _require(all(o.name not in scene('32').objects for o in stage),'剖面混入新件')
         _require(all(n in scene('32').objects and n not in s.objects

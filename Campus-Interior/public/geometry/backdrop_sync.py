@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Keep the near exterior seen from Heqin in agreement with the current campus.
-This collection is separate from scenes 34 and 36. Never touch the historical pool.
 """
 from kit import d, scene, bpy
 import pool_grove
@@ -22,9 +21,8 @@ def original():
 def relink(names,report):
     window=d.collections[WINDOW]
     current=scene('01')
-    for key in ('34','36'):
-        if window.name in {c.name for c in scene(key).collection.children_recursive}:
-            raise ValueError('Historical collection')
+    if window.name in scene('34').collection.children_recursive:
+        raise ValueError('Unexpected shared near view in the input')
     new=buildings()|{d.objects[entry['current']]for entry in report['trees']}
     new={o.name for o in new if o.name in current.objects and not o.hide_viewport}
     # An intermediate shell is only registered in the near view. Keep its
@@ -43,5 +41,5 @@ def relink(names,report):
     s=scene('26')
     if any(k in s.objects for k in stale) or not all(k in s.objects for k in new):
         raise RuntimeError('Stale window view')
-    s['HZ2_窗外']='引用现况的泳馆、教师公寓与邻树。泳池旧内装仍保存在历史对照中。'
+    s['HZ2_窗外']='引用羽毛球馆的现有外形、教师公寓与邻树。'
     return dict(before=sorted(names),removed=stale,added=missing,current=sorted(new))

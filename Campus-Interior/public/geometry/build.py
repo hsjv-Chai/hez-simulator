@@ -13,7 +13,7 @@ SOURCES={
  'a7974abab171c3f9790fe474a519457fd141276f5bb7f507c707c082de58a909':'campus',
  '71a5b54a61e6f411fb618be6cbf199f644b9c6f77719a0e911f29a30a4a7a677':'rooms'
 }
-VERSION='BJ-GEO-1.2.0-r7'
+VERSION='BJ-GEO-1.2.0-r8'
 
 def sha(path):
     digest=hashlib.sha256()
@@ -24,16 +24,18 @@ def sha(path):
 def frame(full):
     from kit import d,activate,scene
     initial=activate('31' if full else '24')
-    initial.frame_set(1 if full else 41)
+    initial.frame_set(156 if full else 41)
     T=Vector((29.,104.,1.))if full else Vector((-3.38,87.38,6.21))
     origin=Vector((295.,-224.,308.))if full else Vector((4.32,86.22,6.16))
-    # A geometry workspace, no generated preview or lighting override.
+    # Show the new interior on open without modifying the campus render format.
     for area in bpy.context.window.screen.areas:
         if area.type!='VIEW_3D':continue
         space=area.spaces.active
         space.shading.type='SOLID'
         space.shading.color_type='MATERIAL'
         space.shading.light='STUDIO'
+        space.shading.show_shadows=False
+        space.overlay.show_overlays=False
         space.overlay.show_relationship_lines=False
         space.overlay.show_extras=False
         space.overlay.show_floor=False
@@ -43,19 +45,22 @@ def frame(full):
         space.clip_end=2500
         space.lens=34 if full else 28
         region=space.region_3d
-        region.view_perspective='PERSP' if full else 'CAMERA'
+        region.view_perspective='CAMERA'
         region.view_rotation=(T-origin).to_track_quat('-Z','Y')
         region.view_distance=(origin-T).length
         region.view_location=T
-        if not full:
-            space.camera=initial.camera
-            region.view_camera_zoom=2.
+        space.camera=initial.camera
+        region.view_camera_zoom=0. if full else 2.
+        if full:
+            region.view_rotation=initial.camera.matrix_world.to_quaternion()
+            region.view_distance=14.
+            region.view_location=initial.camera.matrix_world@Vector((0.,0.,-14.))
     for s in d.scenes:
         # Newly copied reference scenes can have zero users in background Blender.
         # Explicit retention is required so they survive save, close and reopen.
-        if s.name.startswith(('35 ','36 ','37 ','38 ','39 ','40 ','41 ')):s.use_fake_user=True
+        if s.name.startswith(('35 ','37 ','38 ','39 ','40 ','41 ')):s.use_fake_user=True
         s['HZ2_版本']=VERSION
-    for n in ('24','25','27','32','34','37'):
+    for n in ('24','25','27','32','37'):
         scene(n)['HZ2_基线']='由 v1.2.0 原件生成的工作副本。实拍校正和尺寸估计请分别核查。'
     for obj in list(bpy.context.selected_objects):obj.select_set(False)
     bpy.context.view_layer.objects.active=None
@@ -80,9 +85,13 @@ def run(src,out):
     import compose
     result=compose.combine(full)
     frame(full)
+    # Drop unreferenced release-only meshes and lights after retaining live scenes.
+    bpy.data.orphans_purge(do_recursive=True)
+    import badminton_section
+    badminton_section.check_clean()
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     if bpy.data.libraries:raise RuntimeError('New external library')
-    assert len(bpy.data.scenes)==(41 if full else 13)
+    assert len(bpy.data.scenes)==(39 if full else 12)
     assert not result['metric_uv']['skipped_noneditable']
     temp=out.with_name('.'+out.stem+'.'+uuid.uuid4().hex+'.blend')
     if temp.exists():raise FileExistsError(temp)

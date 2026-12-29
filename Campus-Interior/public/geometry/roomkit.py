@@ -188,7 +188,7 @@ class Room:
         bpy.context.view_layer.update()
         assert len(self.frozen.objects)==len(self.before)
         assert all(o.name not in self.s.objects for o in (d.objects[n] for n in self.retired))
-        for n in ['24','25','31','36']:
+        for n in ['24','25','31']:
             match=next((s for s in d.scenes if s.name.startswith(n+' ')),None)
             if match:
                 assert all(o.name in match.objects for o in self.items),n
