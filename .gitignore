@@ -62,7 +62,7 @@ __pycache__/
 !/Campus-Clock/public/validation/offline-test.json
 !/Campus-Clock/public/validation/seam-views.json
 
-# Publish only the reviewed v1.2.0 index, checks and Blender previews.
+# Publish only the reviewed model index, checks and Blender previews.
 !/Campus-Interior/
 /Campus-Interior/*
 !/Campus-Interior/public/
@@ -77,6 +77,8 @@ __pycache__/
 /Campus-Interior/public/renders/*
 !/Campus-Interior/public/renders/camera-map.jpg
 !/Campus-Interior/public/renders/ten-views.jpg
+!/Campus-Interior/public/renders/badminton-courtside.png
+!/Campus-Interior/public/renders/badminton-section.png
 !/Campus-Interior/public/source/
 /Campus-Interior/public/source/*
 !/Campus-Interior/public/source/inspect_model.py
