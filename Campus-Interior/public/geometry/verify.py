@@ -577,6 +577,10 @@ def main(src,target):
     import living_walk
     result['living_walk']=living_walk.verify(full)
     check(result['living_walk']==report['living_walk']['checks'],'Residential walk readback')
+    if full:
+        import lakeside
+        result['lakeside']=lakeside.verify()
+        check(result['lakeside']==report['lakeside']['checks'],'Lakeside route readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

@@ -211,3 +211,11 @@ __pycache__/
 !/Campus-Interior/public/geometry/living_shelter.py
 !/Campus-Interior/public/geometry/living_walk.py
 !/Campus-Interior/public/geometry/dining_front.py
+!/Campus-Interior/public/geometry/gallery_cases.py
+!/Campus-Interior/public/geometry/gallery_fittings.py
+!/Campus-Interior/public/geometry/gallery_path.py
+!/Campus-Interior/public/geometry/gallery_terrace.py
+!/Campus-Interior/public/geometry/gallery_walk.py
+!/Campus-Interior/public/geometry/lake_letters.py
+!/Campus-Interior/public/geometry/lakeside.py
+!/Campus-Interior/public/geometry/render_lakeside.py

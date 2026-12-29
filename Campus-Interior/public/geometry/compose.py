@@ -85,6 +85,10 @@ def combine(full):
     activate('31' if full else '24')
     print('LIVING WALK fitting',flush=True)
     output['living_walk']=living_walk.apply(full)
+    if full:
+        import lakeside
+        print('LAKESIDE fitting',flush=True)
+        output['lakeside']=lakeside.apply(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output
