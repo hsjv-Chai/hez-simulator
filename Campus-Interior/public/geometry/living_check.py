@@ -6,6 +6,7 @@ from survey_parts import tree, check_views, require, place
 import living_parts as parts
 import living_shelter as shelter
 import living_doors as doors
+import dining_front as dining
 
 
 def sample(cast, label, path, step=.137, radius=.285):
@@ -72,7 +73,24 @@ def check_entries():
             top=cast((p.x,p.y,p.z+.054),(0,0,-1),.076)
             require(top is not None and abs(top.z-p.z)<.003,'51 stair tread '+str(p))
             steps+=1
+    front=place(*dining.ORIGIN)
     paths['measured_treads']=steps
+    # Start at the open leaf of the straight entrance and walk north to the round steps.
+    u=-3.729
+    line=[(u,-4.262,z),(u,dining.EDGE-dining.TREADS*dining.RUN-.053,z)]
+    for j in range(dining.TREADS):
+        y=dining.EDGE-(dining.TREADS-j-.5)*dining.RUN
+        p=front@Vector((u,y,z+(j+1)*dining.RISE))
+        hit=cast((p.x,p.y,p.z+.048),(0,0,-1),.075)
+        require(hit is not None and abs(hit.z-p.z)<.003,'51 straight step '+str(p))
+        line.append((u,y,p.z))
+    line.extend([(u,-1.726,dining.LEVEL),(u,.432,dining.LEVEL)])
+    exterior=[front@Vector(v) for v in reversed(line)]
+    exterior.extend([(-81.486,189.791,z),(-77.201,192.643,z),
+                     (-77.086,203.872,z),(-77.119,210.115,z),(-81.483,210.115,z)])
+    paths['between_entrances']=sample(cast,'51 two entrances',exterior,.074)
+    paths['straight_steps']=dining.TREADS
+    require(doors.WEST[1]>dining.ORIGIN[1],'51 recharge landing is north of dining hall door')
     return paths
 
 
@@ -120,10 +138,12 @@ def verify(full, views):
     result={'entries':check_entries(),'court':check_court(),'courtyard_meshes':len(yard)}
     if full:
         shared=names('31',parts.WAY)
-        require(len(shared)==11 and shared<=names('51',parts.WAY),'31 and 51 street')
+        common=shared & names('51',parts.WAY)
+        require(len(common)==13 and shared-common=={parts.WAY+'直阶玻璃横条'},'31 and 51 street')
+        require({parts.WAY+'直阶挑台栏杆',parts.WAY+'挑台南端风机'}<=common,'31 rail and fans')
         require(not names('31',parts.COURT) and not names('01',parts.KEY),'No study in 31 or 01')
         require(all(not n.endswith(('楼梯','扶手','充值处','侧门')) for n in shared),'51 door leaked')
         require(len(names('31',parts.BOOTH))==10,'31 pavilion and displays')
         result['master_samples']=check_walk()
-        result['linked_street_meshes']=len(shared)
+        result['linked_street_meshes']=len(common)
     return result

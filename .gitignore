@@ -210,3 +210,4 @@ __pycache__/
 !/Campus-Interior/public/geometry/living_parts.py
 !/Campus-Interior/public/geometry/living_shelter.py
 !/Campus-Interior/public/geometry/living_walk.py
+!/Campus-Interior/public/geometry/dining_front.py

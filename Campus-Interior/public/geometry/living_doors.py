@@ -93,8 +93,19 @@ def body(m):
         g.box(x,.448,3.644,.786,.568,5.798,m.mortar)
         blocks(g,m,x-.397,x+.397,.761,6.532,-.007)
         blocks(g,m,x-.377,x+.377,6.532,6.608,-.01)
-        for z,h in ((3.42,6.112),(.435,.149)):
-            g.box(s*4.06,3.444,z,.166,5.74,h,m.chalk if h>1 else m.black)
+        # The south return has an open bay between the corner pier and masonry.
+        # The guard height and the width of the opening are inferred.
+        g.box(s*4.06,3.444,.435,.166,5.74,.149,m.black)
+        if s>0:
+            cuboid(g,3.977,.574,.364,4.143,6.314,6.576,m.chalk)
+        else:
+            cuboid(g,-4.143,.574,.364,-3.977,6.314,UPPER+.741,m.chalk)
+            cuboid(g,-4.143,2.749,UPPER+.737,-3.977,6.314,6.572,m.chalk)
+            cuboid(g,-4.166,.571,UPPER+.716,-3.963,2.839,UPPER+.817,m.stone)
+            for z in (UPPER+.951,UPPER+1.137):
+                g.rod((-4.061,.573,z),(-4.061,2.773,z),.022,m.steel,10)
+            for y in (.629,1.69,2.74):
+                g.rod((-4.061,y,UPPER+.81),(-4.061,y,UPPER+1.155),.021,m.steel,10)
         cuboid(g,s*3.873-.057,1.13,FLOOR,s*3.873+.057,5.593,FLOOR+.104,m.black)
         # White wall spheres on short black bent arms.
         g.box(s*3.973,1.518,2.466,.043,.123,.198,m.iron)
