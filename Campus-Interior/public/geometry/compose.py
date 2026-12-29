@@ -61,6 +61,15 @@ def combine(full):
     output['east_bays']['checks']=east_bays.verify(full)
     import badminton_section
     output['badminton_section']=badminton_section.install(full)
+    import gallery_rain,dafu,tower,annual_ring
+    activate('31' if full else '24')
+    output['gallery_rain']=gallery_rain.apply(full)
+    output['dafu']=dafu.apply(full)
+    output['tower']=tower.apply(full)
+    output['annual_ring']=annual_ring.apply(full)
+    if full:
+        import east_garden
+        output['east_garden']=east_garden.apply(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

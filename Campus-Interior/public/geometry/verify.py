@@ -518,7 +518,7 @@ def main(src,target):
     check(bpy.context.scene==scene(initial),'Startup scene')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(39 if full else 12),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(42 if full else 15),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         import arbor_check
@@ -565,6 +565,10 @@ def main(src,target):
     import zhongyun_stair
     result['zhongyun_stair']=zhongyun_stair.verify(full)
     check(result['zhongyun_stair']==report['zhongyun_stair']['checks'],'Stair readback')
+    for name in ('gallery_rain','dafu','tower','annual_ring')+(('east_garden',) if full else ()):
+        print('READBACK',name,flush=True)
+        result[name]=__import__(name).verify(full)
+        check(result[name]==report[name]['checks'],name+' readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 
