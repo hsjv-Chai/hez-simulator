@@ -195,3 +195,6 @@ __pycache__/
 !/Campus-Interior/public/geometry/garden_canopy.py
 !/Campus-Interior/public/geometry/north_landing.py
 !/Campus-Interior/public/geometry/qian_link.py
+!/Campus-Interior/public/geometry/dorm_landing.py
+!/Campus-Interior/public/geometry/heqin_stair.py
+!/Campus-Interior/public/geometry/stair_detail.py
