@@ -518,7 +518,7 @@ def main(src,target):
     check(bpy.context.scene==scene(initial),'Startup scene')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(50 if full else 23),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(52 if full else 23),'Scene count mismatch')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         import arbor_check
@@ -581,6 +581,9 @@ def main(src,target):
         import lakeside
         result['lakeside']=lakeside.verify()
         check(result['lakeside']==report['lakeside']['checks'],'Lakeside route readback')
+        import porch
+        result['porch']=porch.verify()
+        check(result['porch']==report['porch']['checks'],'Porch route readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

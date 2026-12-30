@@ -7,7 +7,7 @@ Optional strict mode:
     report = metric_uv.apply(before=ids)
 
 Within the joint builder this is also usable as the last apply() module.
-Only objects and meshes with the J0· through J9· prefixes are then eligible.
+Only objects and meshes with the J0· through J10· prefixes are then eligible.
 """
 from array import array
 from math import isfinite
@@ -17,7 +17,7 @@ from mathutils import Vector
 
 
 NAME = '公制投影'
-PREFIXES = ('J0·', 'J1·', 'J2·', 'J3·', 'J4·', 'J5·', 'J6·', 'J7·', 'J8·', 'J9·')
+PREFIXES = ('J0·', 'J1·', 'J2·', 'J3·', 'J4·', 'J5·', 'J6·', 'J7·', 'J8·', 'J9·', 'J10·')
 
 
 def _uid(data):
