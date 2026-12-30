@@ -36,17 +36,21 @@ def paths():
                  (-99.882,142.92,Z),square[5]]
     cases = [(-73.878,140.886,Z),(-76.974,141.32,HIGH),(-77.343,141.365,HIGH)]
     outside = [drive[0],(-74.475,136.014,LOW)]
-    outside += [arc.pos(i*.5,1.424,ROAD) for i in range(-1,83)]
-    outside += [(-44.237,112.528,ROAD),(-43.495,112.528,ROAD),(-43.14,112.528,.376),
+    from gallery_bay import advance
+    outside += [arc.pos(i*.5,1.346+advance(i*.5)*.893,ROAD) for i in range(-1,82)]
+    outside += [(-45.198,112.528,ROAD),(-44.237,112.528,ROAD),(-43.495,112.528,ROAD),(-43.14,112.528,.376),
                 (-42.804,112.528,.551),(-42.466,112.528,.726),(-42.031,112.528,.901),
                 gallery[0]]
     west = [(-74.394,128.507,.195),(-74.733,130.103,.195),(-75.052,131.573,.195),
             (-75.423,133.069,.195),(-75.789,134.056,.195),(-76.166,135.341,LOW),
             (-76.179,135.85,LOW)]+ramp(-76.179)[1:]
-    spur = [(-44.292,111.568,ROAD),(-45.389,111.568,ROAD)]
-    spur += [(-45.561-.35*i,111.568+.108*i,.277) for i in range(9)]
+    from gallery_drive import path_point
+    spur = [(-44.16,107.85,ROAD),(-45.93,107.93,ROAD)]
+    spur += [path_point(.093+.231*i) for i in range(41)]
+    spur += [(-55.04,103.04,.195),(-55.60,102.9,.195)]
+    arc_end = [(-44.46,112.528,ROAD),(-44.81,109.,ROAD),(-44.45,103.53,ROAD)]
     return dict(gallery=gallery,square=square,stairs=stairs,drive=drive,
-                west_path=west,side_path=spur,
+                west_path=west,side_path=spur,lower_end=arc_end,
                 colonnade=colonnade,cases=cases,outside=outside)
 
 
@@ -73,13 +77,13 @@ def array(values,key,dtype):
     return buf
 
 
-def surface():
+def surface(bounds=None):
     """Build a small BVH from every visible mesh crossing the route bounds.
 
     Select intersecting triangle *bounds*, not just points inside the box.
     This includes the large campus slabs and any foliage or soffit in the way.
     """
-    lo,hi = np.array([-104.,107.,-.58]),np.array([-38.,148.,6.])
+    lo,hi = map(np.asarray,bounds or ((-104.,99.,-.58),(-38.,148.,6.)))
     sc = scene('31')
     deps = bpy.context.evaluated_depsgraph_get()
     vs,ts,keys = [],[],[]
@@ -150,10 +154,36 @@ def verify():
     cast = surface()
     ways = paths()
     ways['loop'] = loop()
+    # Walk the run-out as well as the old central approach. Source x is
+    # read at the actual start of each tread before the correction.
+    from gallery_nosing import FAN,foot
+    fan = scene('31').objects[FAN]
+    vs = [foot(fan,i) for i in range(6,35)]
+    for j,y in enumerate((103.976,105.151,106.751,108.23,111.21,113.58,114.304)):
+        x = float(np.interp(y,[p.y for p in vs[::-1]],[p.x for p in vs[::-1]]))
+        if y>113.8:
+            x -= .095
+        ways['teaching_%d'%j] = [(x-.804,y,ROAD),(x-.113,y,ROAD),
+            (x+.148,y,.376),(x+.464,y,.551),(x+.788,y,.726),(x+1.146,y,.901),
+            (-40.472,y,.901)]
+    ways['bench'] = [(-43.63,119.48,.885),(-42.43,119.61,.885),
+                     (-41.967,120.39,.885),(-41.548,122.894,.884),
+                     (-40.074,122.903,.884),(-40.076,119.033,.884)]
     ways.update({'fan_%02d'%i:ramp(x) for i,x in enumerate(np.linspace(WEST+.52,EAST-.52,23))})
+    from gallery_return import world, START, RUN, STEPS, joins
+    low,high,end,_ = joins(fan)
+    rise = (high-low)/STEPS
+    # The older platform ends diagonally at the foot of the stair. Enter
+    # through the wider outside half and return to centre on the low pad.
+    flight = [(.427,.066),(.773,(.066+low)/2),(1.044,low),(1.378,low)]
+    flight += [(START+(i+.5)*RUN,low+(i+1)*rise) for i in range(STEPS)]
+    flight.append((end+.178,high))
+    ways['return'] = [world(s,.853 if i<3 else .603,z) for i,(s,z) in enumerate(flight)]
     records = {}
     errors = []
     for name,path in ways.items():
+        if name=='return':
+            cast = surface(((-51.,80.,-.3),(-44.,87.,4.)))
         count,jump,failed = run(cast,path)
         records[name] = (count,round(jump,4))
         if failed:

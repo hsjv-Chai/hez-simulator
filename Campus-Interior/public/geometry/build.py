@@ -13,7 +13,7 @@ SOURCES={
  'a7974abab171c3f9790fe474a519457fd141276f5bb7f507c707c082de58a909':'campus',
  '71a5b54a61e6f411fb618be6cbf199f644b9c6f77719a0e911f29a30a4a7a677':'rooms'
 }
-VERSION='BJ-GEO-1.2.0-r14.1'
+VERSION='BJ-GEO-1.2.0-r15'
 
 def sha(path):
     digest=hashlib.sha256()
@@ -91,6 +91,11 @@ def run(src,out):
         # Grow on the edited silhouettes, after the bridge, roof and stair edits.
         import arbor
         result['trees']=arbor.apply()
+        import gallery_hedge,gallery_detail,gallery_spur
+        gallery_spur.bind()
+        detail=result['lakeside']['detail']
+        detail['atlas']=gallery_hedge.bind()
+        detail['checks']=gallery_detail.verify()
         bpy.data.orphans_purge(do_recursive=True)
     import badminton_section
     badminton_section.check_clean()

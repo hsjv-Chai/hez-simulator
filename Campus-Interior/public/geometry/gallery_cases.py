@@ -266,27 +266,49 @@ def medals(put,m):
         letter(g,ch,1.086+j*.17,3.767,.164,.031,.022,m.gold)
     year(g,m,1998,.22,2.708)
     year(g,m,2025,4.194,2.708)
-    for j in range(1,20):
-        disc(g,.219+j*.196,2.706,.011,.057,.066,m.gold,10)
+    # The centre band includes several repeated years. Only transcribe
+    # the clear date groups. Use brass ticks in the illegible sections.
+    for j in range(1,15):
+        disc(g,.219+j*.196,2.706,.009,.057,.066,m.gold,10)
         if j%2:
             g.box(.219+j*.196,-.061,2.659,.004,.011,.046,m.gold)
+    for j,v in enumerate((2022,2022,2023,2024,2025)):
+        year(g,m,v,3.244+.19*j,2.708)
+        g.box(3.389+.19*j,-.061,2.708,.025,.005,.004,m.brass)
     put('奖牌墙','奥林匹克金牌之路',g)
     g = Shape()
-    hues = [m.iron,m.blue,m.red,m.green,m.chalk,m.brass]
+    hues = [m.iron,m.blue,m.brass,m.green,m.chalk,m.bronze]
+    from random import Random
+    rng = Random(1321)
+    matt = finish('金属展框底',(.361,.258,.107),.473,.53)
+    sealant = finish('展卡内边',(.042,.072,.039),.438,.29)
     for row in (0,1):
-        z = 3.153-.895*row
+        z = 3.055-.648*row
         for i in range(11-row):
             x = .359+i*.388+row*.194
-            g.box(x,-.048,z,.313,.036,.397,m.satin)
-            rim(g,x,z,.314,.397,-.065,.014,.009,m.gold)
-            # Graphic rhythm only, no images, names or inferred results.
-            g.box(x,-.069,z+.061,.284,.009,.224,m.bronze)
-            for a in (-1,1):
-                g.box(x+a*.069,-.076,z+.061,.133,.009,.203,hues[(i*5+3*row+a)%6])
-                g.box(x+a*.069,-.082,z+.013,.133,.006,.026,hues[(2*i+row+a+2)%6])
-            for j in range(2):
-                g.box(x,-.069,z-.092-j*.032,.153-j*.06,.009,.006,m.brass)
-    put('奖牌墙','两行错列的金边卡框',g,'以荷塘回望及柱牌近景定位，年带可见 1998 和 2025。卡片数量为布局近似。')
+            g.box(x,-.048,z,.313,.036,.397,matt)
+            rim(g,x,z,.314,.397,-.065,.014,.007,sealant)
+            rim(g,x,z,.302,.388,-.066,.014,.004,m.satin)
+            # Tonal blocks reproduce the density of the print, not its
+            # photographs, identifiable individuals, names or results.
+            g.box(x,-.069,z+.061,.281,.009,.216,m.iron)
+            for j in range(4):
+                g.box(x,-.075,z+.133-.05*j,.278,.006,.049,
+                      hues[rng.randrange(len(hues))] if j!=1 else m.bronze)
+            for j in range(rng.randrange(3,8)):
+                dx = rng.uniform(-.116,.116)
+                length = rng.uniform(.016,.05)
+                g.box(x+dx,-.079-j*.0006,z+rng.uniform(.018,.128),length,.0019,
+                      rng.uniform(.017,.1),rng.choice([m.green,m.chalk,m.paper,m.bronze,m.brass]))
+            if (i+row)%4==1:
+                g.box(x-.027,-.085,z+.068,.157,.002,.049,m.red)
+                for j in range(7):
+                    g.box(x-.086+j*.019,-.086,z+.069,.01,.002,.006,m.paper)
+            for j in range(3):
+                g.box(x,-.069,z-.082-j*.029,.173-j*.033,.007,.006,m.bronze)
+            for dx in (-.139,.139):
+                disc(g,x+dx,z-.177,.004,.073,.078,m.gold,8)
+    put('奖牌墙','两行错列的金边卡框',g,'按近景调整两排卡片的间距与短边比例，年份为可辨片段，卡面只留疏密色块。')
 
 def corner_seat(put,m):
     g = Shape()
@@ -323,7 +345,8 @@ def arcs(g,span,m):
 def easel(g,w,m,white,k):
     """One self-supporting folding leaf, with a pitched display surface."""
     rim_mat = m.bronze if white else m.green
-    paper = m.white if white else m.green
+    paper = (finish('临展乳白板',(.855,.855,.84),.79,glow=.054) if white
+             else finish('青绿喷绘',(.043,.241,.202),.77))
     edge = m.red if white else m.chalk
     y,z = .173,2.156
     # The page leans in along with its frame. A real back leg reaches the deck.
@@ -349,7 +372,7 @@ def easel(g,w,m,white,k):
         for j in range(5):
             box(-.017*(j%2),.018,.226-.069*j,w*.61-.035*(j%2),.012,m.iron)
         for j in (-1,1):
-            box(j*w*.176,.018,-.223,w*.301,.169,m.chalk if j==1 else m.brass)
+            box(j*w*.176,.018,-.223,w*.232,.125,m.chalk if j==1 else m.satin)
         box(0,.018,-.382,.326,.022,m.red)
     else:
         for j in range(2):
@@ -374,13 +397,17 @@ def splice(g,part):
 
 def temporary(put,arc,m):
     from math import atan2
-    for first,count,w,white,label in ((4.32,9,.767,True,'白底红边'),(11.48,9,.775,False,'青绿展面')):
+    from gallery_bay import advance
+    for first,last,count,white,label in ((8.22,14.95,10,True,'白底红边'),(14.95,26.87,14,False,'青绿展面')):
+        pitch = (last-first)/count
         g = Shape()
         for j in range(count):
-            s = first+(w+.02)*j
-            u = Vector(arc.pos(s,-3.012,.0))
-            v = Vector(arc.pos(s+.01,-3.012,.0))-u
+            s = first+pitch*(j+.5)
+            def centre(at):
+                return Vector(arc.pos(at,advance(at)-3.17,.0))
+            a,b = centre(s-pitch/2),centre(s+pitch/2)
+            u,v = centre(s),b-a
             leaf = Shape()
-            easel(leaf,w*1.073,m,white,j)
+            easel(leaf,v.length-.028,m,white,j)
             splice(g,transform(leaf,place(u.x,u.y,0,atan2(v.y,v.x))))
-        put('临展可隐藏',label,g,'两色落地折架属阶段性布展，单独成组。沿弧廊排列，版面只示意颜色与分栏。')
+        put('临展可隐藏',label,g,'临时折架，按内外两张实景中的换色处估定范围。数量与图文简化，无原图与姓名。')

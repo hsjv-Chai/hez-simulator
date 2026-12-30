@@ -580,6 +580,9 @@ def main(src,target):
     if full:
         import lakeside
         result['lakeside']=lakeside.verify()
+        import gallery_detail
+        result['gallery_detail']=gallery_detail.verify()
+        check(result['gallery_detail']==report['lakeside']['detail']['checks'],'Gallery detail readback')
         check(result['lakeside']==report['lakeside']['checks'],'Lakeside route readback')
         import porch
         result['porch']=porch.verify()

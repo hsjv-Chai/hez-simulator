@@ -57,8 +57,8 @@ def relocate(arc):
                               @ Matrix.Translation(-pivot) @ source.matrix_world)
         swaps[source.name] = plant
     # The fan is visibly paved with the same light stone as the steps.
-    # Make the single substitution on the 31 object, keeping the shared
-    # surface, its UV, diamond inlays and original material list intact.
+    # Start with the classroom surface in 01. Scene 31 later forks the mesh
+    # to adjust the arc, with the source UV and diamond inlays retained.
     fan = sc.objects['面湖石阶 · 扇形收边与方块拼花']
     require(len(fan.data.vertices)==4416 and
             fan.material_slots[2].material.name=='院侧·浅釉瓦' and
@@ -129,10 +129,6 @@ def stone_verges(g,grass):
                                           (c-1.,z-.006),(c+1.,z-.006),(c+1.47,z),
                                           (-72.156,z*.839),(-71.045,-.09))])
     lawn(g,lines,grass)
-    # Match the straight lawn to the terrain beyond the four steps.
-    lawn(g,[[(x,y,h if i in (1,2) else -.091)
-             for i,x in enumerate((-50.09,-48.996,-42.984,-42.73))]
-            for y,h in ((102.9,-.09),(104.38,.126),(106.42,.237),(107.16,.262))],grass)
 
 
 def drive_edge(g,stone,grass):
@@ -163,52 +159,6 @@ def drive_edge(g,stone,grass):
     stone_verges(g,grass)
 
 
-def paving(put,arc):
-    g = Shape()
-    drive = finish('园路',(.263,.249,.214),.82)
-    curb = finish('花境侧石',(.311,.296,.252),.79)
-    joint = finish('板缝',(.226,.183,.155),.83)
-    grass = scene('31').objects['草缝汀步 · 湖畔坐像小广场'].data.materials[0]
-    # Cover the old speculative stepping stones by 8 mm at the highest joint.
-    # Preserve the base mesh and all stones outside this strip.
-    arc.course(g,-.438,40.81,WIDTH,-.055,-.091,ROAD,drive)
-    for i in range(1,9):
-        s = i*4.612
-        arc.course(g,s-.006,s+.006,WIDTH-.008,.018,ROAD-.004,ROAD+.001,joint)
-    # Fillet where the straight edges of the original four steps meet this turn.
-    s = 40.81
-    lane = arc.pos(s,WIDTH,0.)[:2]
-    base = arc.pos(s,-.055,0.)[:2]
-    end = 109.798
-    section(g,[lane,(-45.394,112.24),(-45.733,end),(-42.977,end),
-               (-42.68,113.69),base],-.09,ROAD-.001,drive)
-    put('园路','贴廊弧路与东阶接面',g,'混凝土面紧贴栏基，与西端台阶和东端教学平台相通。路宽、缝距依柱径估。')
-    g = Shape()
-    arc.course(g,-.408,40.81,CURB,WIDTH-.008,-.092,ROAD+.084,curb)
-    for i in range(1,35):
-        s = -.41+1.192*i
-        arc.course(g,s-.005,s+.005,CURB+.001,WIDTH-.009,ROAD-.001,ROAD+.085,joint)
-    grass_bank(g,arc,grass)
-    drive_edge(g,curb,grass)
-    put('园路','花栏外侧石和草沿',g,'照片可见草坪紧贴路缘。沿原种植带缓降，不改湖岸。')
-    g = Shape()
-    edge = [lane,(-45.394,112.24),(-45.733,end),(-42.977,end)]
-    rim = [arc.pos(s,CURB,0.)[:2],(-45.527,112.241),(-45.873,end-.135),(-42.977,end-.135)]
-    section(g,edge+rim[::-1],-.09,ROAD+.084,curb)
-    section(g,rim+[(-42.977,107.117),(-48.887,107.117),(-49.035,113.27),
-                  (-47.521,113.36),arc.pos(s,3.746,0.)[:2]],-.09,TURF-.002,grass)
-    put('园路','东阶前收口和草地',g,'路沿在四级弧阶前转直，然后折回阶边。折点按现场照片及原草木位置估计。')
-    g = Shape()
-    stone = scene('31').objects['草缝汀步 · 湖畔坐像小广场'].data.materials[2]
-    for i in range(9):
-        x = -45.561-.35*i
-        y = 111.568+.108*i
-        split = 0.183 if i%2 else -.167
-        for a,b in ((-.533,split-.016),(split+.016,.533)):
-            section(g,[(x,y+a),(x-.329,y+.101+a),(x-.329,y+.101+b),(x,y+b)],.204,.277,stone)
-    put('园路','草缝汀步小径',g,'水泥路侧的拼石小径，只做图中明确的草坪段。宽、长及折向均为估计。')
-
-
 def teaching(put,m):
     """Raise the visible plinth band from the level of the stepped landing."""
     wall = scene('31').objects['五开间砖柱 · 主体凹进']
@@ -236,43 +186,7 @@ def teaching(put,m):
     put('园路','教学廊柱脚和落水管',g,'按原五开间柱距补石座、挑边和端柱边明管。以平台地面为准估计高度。')
 
 
-def fittings(put,arc,m):
-    iron = finish('铸铁',(.078,.068,.054),.47,.52)
-    patch = finish('补灰',(.3,.281,.248),.92)
-    shade = finish('深缝',(.032,.028,.027),.9)
-    g = Shape()
-    for s in (6.96,39.508):
-        bay = Shape()
-        bay.box(0,-.447,.001,.934,1.769,.003,patch)
-        for x in (-.448,.448):
-            bay.box(x,-.447,.002,.012,1.754,.003,iron)
-        # Grating with a dark recess by the kerb. The square access cover
-        # alongside has two lifting holes among a grid of raised panels.
-        bay.box(0,-1.057,.004,.434,.32,.006,shade)
-        for i in range(10):
-            bay.box((i-4.5)*.046,-1.057,.008,.016,.315,.006,iron)
-        for j in (-1,0,1):
-            bay.box(0,-1.057+j*.153,.008,.434,.014,.006,iron)
-        bay.box(0,0,.004,.465,.465,.005,iron)
-        for i in range(5):
-            for j in range(5):
-                hole = i in (1,3) and j==2
-                bay.box((i-2)*.088,(j-2)*.088,.009,.078,.078,.006,shade if hole else patch)
-        append_at(g,bay,arc,s,1.364,ROAD)
-    put('园路','泄水篦与双孔方盖',g,'沿栏可见路缘铁篦、带双孔的方盖和补缝，沿线间距为估计。')
-    g = Shape()
-    for s in (2.31,9.47,16.57,23.48,30.52,37.132,None):
-        lamp = Shape()
-        lamp.box(0,0,.036,.159,.159,.094,m.green)
-        lamp.box(0,0,.249,.115,.115,.407,m.green)
-        lamp.box(0,0,.447,.12,.12,.081,m.lamp)
-        lamp.box(0,0,.53,.138,.138,.1,m.green)
-        for dx in (-.055,.055):
-            for dy in (-.055,.055):
-                lamp.box(dx,dy,.449,.017,.017,.108,m.green)
-        lamp.box(0,0,.582,.151,.151,.018,m.green)
-        if s is None:
-            splice(g,transform(lamp,place(-46.119,110.547,TURF-.002)))
-        else:
-            append_at(g,lamp,arc,s,3.373,TURF)
-    put('园路','绿漆矮灯',g,'多张反向视角均见方形绿灯。灯身细部及节距为估计。')
+def fittings(put,arc):
+    from gallery_iron import drains, lamps
+    put('园路','泄水篦与双孔方盖',drains(arc),'双列铁篦、中脊和同一横排的双孔，靠音乐厅一组沿用估计位置。')
+    put('园路','绿漆矮灯',lamps(arc),'有锥盖和浅色花纹的绿灯。图案与间距按照片近似。')

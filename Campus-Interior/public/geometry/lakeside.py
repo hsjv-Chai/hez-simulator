@@ -9,7 +9,7 @@ from math import atan2, pi
 from mathutils import Matrix, Vector
 
 from kit import Shape, scene, activate
-from lake_details import _Arc, _DECK, _glyph
+from lake_details import _Arc, _DECK
 from survey_parts import (Study, ball, check_views, clone, cut_components,
                           grain, on_master, place, require, section, transform)
 import gallery_terrace as terrace
@@ -197,14 +197,9 @@ def gallery(st,m):
         g = Shape()
         cases.arcs(g,(q-p).length-.045,m)
         cases.splice(braces,transform(g,place(mid.x,mid.y,0,atan2(u.y,u.x))))
-    st.add('柱廊','七跨座下弧形钢托',braces)
-    g = Shape()
-    g.box(0,-.224,2.723,.26,.049,1.232,m.bronze)
-    for z in (2.213,3.233):
-        g.box(0,-.177,z,.127,.089,.037,m.brass)
-    for j,key in enumerate('竺可桢长廊'):
-        _glyph(g,key,.182,.182,.006,
-               lambda x,z,d:(x,-.248-d,3.16-.219*j+z),m.paper)
+    st.add('柱廊','五跨座下弧形钢托',braces)
+    import gallery_plaque
+    g = gallery_plaque.make(m)
     mark = writer(st,place(-42.477,114.346,0,-.62))
     mark('柱廊','竺可桢长廊柱牌',g,'圆柱上的独立竖牌，与外檐五块金字牌并存。朝向按进廊视线估计。')
 
@@ -221,8 +216,9 @@ def apply(full):
     before = on_master(changes,local_roots=(OUTER,))
     terrace.build(writer(st,Matrix.Identity(4)))
     m = cases.Enamel()
-    path.paving(writer(st,Matrix.Identity(4)),arc)
-    path.fittings(writer(st,Matrix.Identity(4)),arc,m)
+    import gallery_drive
+    gallery_drive.paving(writer(st,Matrix.Identity(4)),arc)
+    path.fittings(writer(st,Matrix.Identity(4)),arc)
     path.teaching(writer(st,Matrix.Identity(4)),m)
     gallery(st,m)
     beams(st,m)
@@ -236,6 +232,8 @@ def apply(full):
         st.view(label,None,eye,aim,lens,frame)
     out = st.record()
     out['retained_in_01'] = before
+    import gallery_detail
+    out['detail'] = gallery_detail.apply()
     out['checks'] = verify()
     return out
 
@@ -254,13 +252,11 @@ def verify():
     require(len(sc.objects[TAG+'直廊与展窗端柱'].data.vertices)==288,'Straight gallery posts')
     for name in ('东端面砖与纪年带','两扇深柜与上亮窗','翻书与分叉树干','竺可桢长廊柱牌',
                  '教学廊柱脚和落水管','化学基地铜牌和门右导览',
-                 '七跨座下弧形钢托','五级弧形石阶与压边','展墙左端红筒','梯脚至旧石坪补面',
+                 '五跨座下弧形钢托','五级弧形石阶与压边','展墙左端红筒','梯脚至旧石坪补面',
                  '直廊上窗短竖梃','廊口双盏半碗灯','贴廊弧路与东阶接面','草缝汀步小径','泄水篦与双孔方盖','绿漆矮灯'):
         require(TAG+name in sc.objects,'Gallery part missing '+name)
-    fan = sc.objects[TAG+'浅石扇形拼花平台']
-    base = scene('01').objects[fan['HZ2_基准']]
-    require(fan.data==base.data and fan.material_slots[2].material==base.material_slots[0].material
-            and base.material_slots[2].material.name=='院侧·浅釉瓦','Fan stone override')
+    import gallery_nosing
+    gallery_nosing.verify()
     import gallery_walk
     return dict(meshes=len(own),views=len(VIEWS),paths=gallery_walk.verify(),
                 enamel=sc.objects[TAG+'彩釉校徽树冠']['示意圆章数'])
