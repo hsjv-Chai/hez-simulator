@@ -10,7 +10,7 @@ import random
 import bpy
 import numpy as np
 from mathutils import Vector
-from gallery_bark import PREFIX,surface,winter_bark
+from gallery_bark import surface
 from gallery_boughs import UP,Mesh,unit,right,skin
 
 # At yaw ~2.11 the local +X branch runs towards the lake in photo 01347.
@@ -41,6 +41,47 @@ PLANS=(
 )
 
 
+GRAIN='柳干顺纹'
+
+
+def grain_space(v,paths):
+    """Continuous local metres around each branch. At a fork, interpolate
+    projections from the neighbouring limbs rather than cutting a UV seam.
+    """
+    total=np.zeros((len(v),1))
+    grain=np.zeros_like(v)
+    normal=np.zeros_like(v)
+    for path in paths[:1+len(PLANS)]:
+        for a,b in zip(path,path[1:]):
+            d=b[:3]-a[:3]
+            t=np.clip((v-a[:3])@d/(d@d),0.,1.)
+            radius=a[3]+(b[3]-a[3])*t
+            radial=v-a[:3]-t[:,None]*d
+            w=np.exp(-(np.linalg.norm(radial,axis=1)-radius)/.023)[:,None]
+            # Orthogonal projection into a frame with Z along this limb.
+            axis=d/np.linalg.norm(d)
+            ex=np.array((1.,0.,0.))-axis[0]/(1.+axis[2])*(axis+(0.,0.,1.))
+            ey=np.cross(axis,ex)
+            rel=v-a[:3]
+            uvw=np.column_stack((rel@ex,rel@ey,a[2]+rel@axis))
+            grain+=w*uvw
+            normal+=w*radial
+            total+=w
+    grain/=total
+    normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1.e-7)
+    u,vv,h=grain.T
+    a=np.arctan2(vv,u)
+    r=np.hypot(u,vv)
+    # A few long, raised ridges and a slowly turning grain in the silhouette.
+    # Retain the exact lower outline against the horizontal stone and turf.
+    z=v[:,2]
+    weight=np.clip((z-.41)*3.6,0.,1.)*np.clip((r-.042)*8.1,0.,1.)
+    swell=(.0082*np.sin(8*a+h*3.7+np.sin(h*6.+3*a))+
+           .0051*np.cos(13*a-h*2.43)+.0036*np.cos(21*a+h*6.2))
+    v+=normal*(weight*swell)[:,None]
+    return grain
+
+
 def skeleton(rng,kind):
     # Weld the main wood with a continuous rounded surface. Each primary
     # endpoint stays inside the skin when upper branches begin there.
@@ -54,6 +95,13 @@ def skeleton(rng,kind):
         [(.305,.021,1.576,.112),(.435,.194,1.657,.087)],
         [(.874,.106,3.043,.07),(1.124,.041,3.14,.042)],
         [(-.73,.089,1.943,.078),(-.815,-.086,2.069,.046)]])
+    if not kind:
+        # Match the rising left shoulder and open Y in 01347. The second
+        # willow keeps its lower, swept limb visible beyond the first.
+        paths[3]=[(.24,.021,1.612,.142),(-.057,.051,1.96,.134),
+                  (-.237,.108,2.341,.121),(-.513,.172,2.923,.096),
+                  (-.879,.21,3.262,.072),(-1.46,.289,3.54,.056)]
+        paths[10]=[(-.266,.108,2.339,.078),(-.199,-.015,2.522,.036)]
     for i in range(8):
         t=tau*i/8+rr(-.15,.15)
         a,b=cos(t),sin(t)
@@ -68,7 +116,10 @@ def skeleton(rng,kind):
         return x,y,z,r
     paths=[np.array([warp(v) for v in row]) for row in paths]
     for step in (.052,.051,.053):
-        result=skin([p*.55 for p in paths],step*.55,(.482,.29,.739))
+        # Anchor the original sampling lattice at the root. Moving the
+        # raised shoulder must not shift the bark next to the low stone.
+        pad=(paths[3][-1,0]-PLANS[2][0][-1][0])/step if not kind else 0.
+        result=skin([p*.55 for p in paths],step*.55,(.482+pad,.29,.739))
         if result is not None:break
     if result is None:
         raise ValueError('Lake willow junction')
@@ -81,7 +132,10 @@ def skeleton(rng,kind):
     x+=np.cos(angle)*swell
     y+=np.sin(angle)*swell
     z[z<0]*=.433
-    return Mesh(v,f),paths[1:1+len(PLANS)]
+    grain=grain_space(v,paths)
+    tree=Mesh(v,f)
+    tree.grain=grain
+    return tree,paths[1:1+len(PLANS)]
 
 
 def axis(mesh,rng,a,b,d,r0,r1,segments,sides,slot):
@@ -138,7 +192,7 @@ def shorten(path,origins,phase):
             if z+s*p.z>3.6:break
             h=walk_height(x+c*p.x-b*p.y,y+c*p.y+b*p.x)
             if h is not None:
-                floor=max(floor,(h-z+2.19)/s+.252+.151*(1+sin(phase)))
+                floor=max(floor,(h-z+2.294)/s+.252+.151*(1+sin(phase)))
     if floor>bottom:
         start=path[0].z
         scale=max(.146,(start-floor)/(start-bottom))
@@ -158,6 +212,9 @@ def frond(mesh,rng,p,aim,target,colour,shoots):
     phase=rr(0,tau)
     bend=rr(.016,.079)
     sway=Vector((.037,-.105,0.))*rr(.48,1.61)
+    # Airflow separates the curtains on either side of the thick leaders.
+    if not mesh.kind:
+        sway+=Vector((.119,0.,0.)) if p.y>0 else Vector((-.02,-.07,0.))
     path=[p]
     rad=[rr(.0042,.0085)]
     for j in range(1,segments+1):
@@ -183,6 +240,14 @@ def frond(mesh,rng,p,aim,target,colour,shoots):
     shoots.append((path,colour,rr(.82,1.19)))
 
 
+def bank_turn(p):
+    # Only the second crown. Deflect the leaders growing towards the first
+    # willow before the flexible tips and walkway cuts are evaluated.
+    t=max(0.,.55*p.x-.837*p.y-1.576)
+    p.x-=.2487*t
+    p.y+=.1961*t
+
+
 def framework(mesh,paths,kind,rng):
     rr=rng.uniform
     shoots=[]
@@ -194,6 +259,7 @@ def framework(mesh,paths,kind,rng):
             if kind:
                 q=Vector((q.x*.93+.435+q.y*.135,q.y*.943-.504,q.z*.982))
             q+=Vector((rr(-.212,.212),rr(-.187,.187),rr(-.16,.19)))
+            if kind:bank_turn(q)
             w=arm[-1][3]
             branch=axis(mesh,rng,p,q,d,w*rr(.459,.778),.012,9,6,0)
             radial=unit(Vector((q.x,q.y,0.)))
@@ -210,6 +276,7 @@ def framework(mesh,paths,kind,rng):
                 if radius>3.64:
                     b.x*=3.64/radius
                     b.y*=3.64/radius
+                if kind:bank_turn(b)
                 b.z+=rr(.334,.948) if a.z<7.65 else rr(.145,.483)
                 b.z=min(b.z,rr(8.744,9.027))
                 span=axis(mesh,rng,a,b,branch[idx]-branch[idx-1],
@@ -257,9 +324,59 @@ def framework(mesh,paths,kind,rng):
     return shoots
 
 
+def spurwood(mesh,paths,kind,shoots):
+    """Short woody forks and failed shoots weathered back to the old wood."""
+    rng=random.Random(531+71*kind)
+    rr=rng.uniform
+    for arm,at,dx,dy,h in ((0,2,-.165,-.168,.42),(0,3,.23,.153,.289),
+                            (1,3,.24,-.098,.217),(2,2,.164,-.073,.381),
+                            (2,4,-.035,-.217,.28),(3,2,.121,-.25,.38),
+                            (3,3,-.124,-.196,.217),(5,3,-.075,.267,.361)):
+        a=Vector(paths[arm][at,:3])
+        d=Vector((dx,dy,h))
+        bend=right(unit(d))
+        pts=[a+d*t+bend*(.026*sin(8*t)) for t in (0.,.385,.681,.91,1.)]
+        mesh.tube(pts,(.036,.025,.016,.012,.0094),6,1)
+        if arm in (0,2,5) and pts[-1].z>3.11:
+            for k in (0,1,2):
+                stem=pts[-1-k]
+                aim=unit(Vector((dx+rr(-.13,.13),dy+rr(-.21,.21),0.)))
+                frond(mesh,rng,stem,aim,max(1.63,stem.z-rr(1.14,1.98)),
+                      rng.choice((3,4,5,5,6)),shoots)
+        for k in (1,2):
+            u=unit(d+bend*((1 if k==1 else -1)*rr(.18,.49)))*rr(.246,.51)
+            pts2=[pts[k]+u*t+bend*(.019*sin(8.3*t)) for t in (0.,.25,.61,.83,1.)]
+            mesh.tube(pts2,(.010,.006,.004,.002,.001),4,1)
+            if rng.random()<.66:
+                v=u*.46+right(unit(u))*rr(-.126,.167)
+                mesh.tube([pts2[2],pts2[2]+v*.41+bend*.019,pts2[2]+v],
+                          (.0035,.002,.00084),3,1)
+
+
+# The closest blades have a real bend and a second pair of shoulders.
+# Distant leaves keep the two-triangle silhouette used across the canopy.
+SIMPLE_UV=((.5,0.),(0.,.383),(.5,1.),(.5,0.),(.5,1.),(1.,.421))
+FOLD_UV=((.5,0.),(0.,.383),(.5,.402),(1.,.421),
+         (.17,.702),(.5,.702),(.83,.702),(.5,1.))
+FOLD_FACES=((0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),(4,7,5),(5,7,6))
+FOLD_MAP=tuple(FOLD_UV[i] for face in FOLD_FACES for i in face)
+
+
+def fold(mesh,root,a,b,c,along,back,width,slot):
+    n=len(mesh.v)
+    rib=(a+b)*.5+back*(width*.124)
+    end=rib.lerp(c,.514)+back*(width*.214)
+    wing=(along+back*.16)*(.679*width)
+    pts=(root,a-along*width,rib,b+along*width,end-wing,end,end+wing,c)
+    mesh.v.extend(tuple(p) for p in pts)
+    for i,j,k in FOLD_FACES:mesh.face((n+i,n+j,n+k),slot)
+    mesh.veins.extend(FOLD_MAP)
+    mesh.folded+=1
+
+
 def leaves(mesh,rng,shoots):
-    # Four vertices describe a narrow, folded blade. Its midrib is a real
-    # edge. Material UV runs from the small petiole to the pointed tip.
+    # Narrow blades carry UVs from the petiole to the tip. Reserve the
+    # extra shoulder loops for leaves within arm’s reach at each trunk.
     rr=rng.uniform
     remain=(MAX_TRIS-sum(len(f)-2 for f in mesh.f))//2
     lengths=[]
@@ -268,7 +385,15 @@ def leaves(mesh,rng,shoots):
         lengths.append((parts,sum(parts),density))
     step=max(.0255,sum(l*d for _,l,d in lengths)/max(1,remain))
     mesh.leaf_start=len(mesh.f)
+    mesh.veins=[]
+    mesh.folded=0
+    variance=random.Random(53195)
     for (path,shade,_),(dist,length,density) in zip(shoots,lengths):
+        sparse=variance.random()<.126
+        leaf_end=variance.uniform(.731,.971) if sparse else 1.
+        gap=variance.random()
+        tone=variance.choice((3,3,4,4,5,5,6))
+        if variance.random()<.46:shade=tone
         count=int(length*density/step)
         phi=rr(0,tau)
         size=rr(.857,1.144)
@@ -296,11 +421,16 @@ def leaves(mesh,rng,shoots):
             b=a+direction*(blade*rr(-.072,.126))
             c=root+direction*blade-UP*blade*curl+along*(width*rr(-.74,.74))
             n=len(mesh.v)
-            mesh.v.extend([tuple(root),tuple(a-along*width),tuple(b+along*width),tuple(c)])
             r=rng.random()
             slot=shade if r<.733 else (3+rng.randrange(4) if r<.971 else 7)
-            mesh.face((n,n+1,n+3),slot)
-            mesh.face((n,n+3,n+2),slot)
+            if t>leaf_end or (abs(t-gap)<.057 and variance.random()<.42):continue
+            if mesh.folded<1370 and root.z<2.8 and root.x**2+root.y**2<3.1:
+                fold(mesh,root,a,b,c,along,back,width,slot)
+            else:
+                mesh.v.extend([tuple(root),tuple(a-along*width),tuple(b+along*width),tuple(c)])
+                mesh.face((n,n+1,n+3),slot)
+                mesh.face((n,n+3,n+2),slot)
+                mesh.veins.extend(SIMPLE_UV)
             mesh.leaves+=1
 
 
@@ -326,7 +456,7 @@ def leaf_material(title,rgb):
             el.color=(*[c*s for c in rgb],1.)
         return n.outputs[0]
     base=ramp(channels.outputs['X'],-864,456,
-              [(0.,.65),(.412,1.),(.5,1.46),(.588,1.),(1.,.61)])
+              [(0.,.65),(.412,1.),(.5,1.56),(.588,1.),(1.,.61)])
     tips=node('MixRGB',-567,182)
     tips.blend_type='MULTIPLY'
     link(channels.outputs['Y'],tips.inputs[0])
@@ -338,7 +468,7 @@ def leaf_material(title,rgb):
     trans=node('BsdfTranslucent',-206,-166)
     link(tips.outputs[0],trans.inputs[0])
     mix=node('MixShader',139,232)
-    mix.inputs[0].default_value=.347
+    mix.inputs[0].default_value=.394
     link(bs.outputs[0],mix.inputs[1])
     link(trans.outputs[0],mix.inputs[2])
     out=next(n for n in nt.nodes if n.type=='OUTPUT_MATERIAL')
@@ -347,14 +477,132 @@ def leaf_material(title,rgb):
     return m
 
 
+def willow_bark():
+    """Split, dark bark on thick limbs. The two image maps are already
+    packed in the campus master. No changes to the winter-tree materials.
+    """
+    mat,bs=surface('岸柳·风化干与涂白',(.056,.034,.019),.87)
+    nt=mat.node_tree
+    link=nt.links.new
+    def node(kind,title,x,y):
+        n=nt.nodes.new('ShaderNode'+kind)
+        n.location=(x,y)
+        n.label=title
+        return n
+    def feed(socket,value):
+        if hasattr(value,'node'):link(value,socket)
+        else:socket.default_value=value
+    def vec(op,a,b,x,y):
+        n=node('VectorMath','',x,y)
+        n.operation=op
+        feed(n.inputs[0],a)
+        feed(n.inputs[1],b)
+        return n.outputs[0]
+    def calc(op,a,b,x,y):
+        n=node('Math','',x,y)
+        n.operation=op
+        feed(n.inputs[0],a)
+        feed(n.inputs[1],b)
+        return n.outputs[0]
+    def mix(op,w,a,b,x,y,title=''):
+        n=node('MixRGB',title,x,y)
+        n.blend_type=op
+        for socket,value in zip(n.inputs,(w,a,b)):feed(socket,value)
+        return n.outputs[0]
+    def ramp(src,x,y,title,stops):
+        n=node('ValToRGB',title,x,y)
+        link(src,n.inputs[0])
+        for i,(p,c) in enumerate(stops):
+            el=n.color_ramp.elements[i] if i<2 else n.color_ramp.elements.new(p)
+            el.position=p
+            el.color=(*((c,)*3 if type(c)==float else c),1.)
+        return n.outputs[0]
+    def noise(src,freq,detail,x,y):
+        n=node('TexNoise','',x,y)
+        n.inputs['Scale'].default_value=freq
+        n.inputs['Detail'].default_value=detail
+        n.inputs['Roughness'].default_value=.62
+        link(src,n.inputs['Vector'])
+        return n
+    p=node('TexCoord','局部米',-2610,1030).outputs['Object']
+    tex=vec('MULTIPLY',p,(1.53,1.53,.95),-2380,1300)
+    def packed(layer,y):
+        n=node('TexImage','原件树皮',-2120,y)
+        n.image=bpy.data.images['japanese_camphor_bark_'+layer+'.jpg']
+        if not n.image.packed_file:raise ValueError('Expected embedded bark')
+        n.projection='BOX'
+        n.projection_blend=.39
+        link(tex,n.inputs['Vector'])
+        return n.outputs['Color']
+    base=packed('color',1240)
+    rough=packed('rough',1590)
+
+    grain=node('Attribute','树杈顺纹',-2620,427)
+    grain.attribute_name=GRAIN
+    warp=noise(p,5.7,4.,-2370,863).outputs['Color']
+    warp=vec('MULTIPLY',warp,(.068,.068,.066),-2140,711)
+    grain=vec('ADD',grain.outputs['Vector'],warp,-1914,519)
+    space=vec('MULTIPLY',grain,(1.,1.,.191),-1710,517)
+    vor=node('TexVoronoi','纵向裂板',-1483,687)
+    vor.feature='DISTANCE_TO_EDGE'
+    vor.inputs['Scale'].default_value=31.
+    link(space,vor.inputs['Vector'])
+    ridge=ramp(vor.outputs['Distance'],-1223,683,'裂谷与翘边',
+               [(0.,.04),(.022,.277),(.059,.887),(.123,1.),(.38,.83)])
+    flake=noise(space,47.,3.5,-1455,173).outputs['Fac']
+    grain=ramp(flake,-1223,155,'浮皮',[(.25,.16),(.46,.68),(.62,1.)])
+    fine=noise(p,127.,3.,-1730,-1089).outputs['Fac']
+    relief=mix('MULTIPLY',.54,ridge,grain,-941,559,'顺纹起伏')
+    relief=mix('MIX',.231,relief,fine,-865,294,'风蚀')
+    scab=ramp(fine,-1220,-1066,'鳞片断痕',[(.387,.0),(.622,.63)])
+    relief=mix('MIX',scab,relief,grain,-638,129)
+    shade=ramp(relief,-432,571,'片状老皮',
+               [(0.,(.008,.005,.004)),(.36,(.019,.013,.009)),
+                (.65,(.035,.024,.017)),(.93,(.077,.053,.036))])
+    dark=mix('MULTIPLY',.975,base,(.132,.145,.133,1.),-937,1040)
+    bark=mix('MIX',.588,dark,shade,-407,983)
+    patches=noise(p,6.,4.,-2080,-193).outputs['Fac']
+    chips=noise(p,79.,3.,-2080,-646).outputs['Fac']
+    mark=mix('MIX',.28,patches,chips,-1729,-646)
+    dry=ramp(mark,-1382,-785,'剥蚀边缘',[(.574,0.),(.68,.583)])
+    skin=mix('MIX',dry,bark,(.145,.138,.125,1.),-140,989,'灰斑')
+    z=node('SeparateXYZ','根颈',-2090,-1162)
+    link(p,z.inputs[0])
+    height=calc('MULTIPLY',patches,.65,-1816,-183)
+    edge=calc('SUBTRACT',height,z.outputs['Z'],-1564,-211)
+    edge=calc('ADD',edge,.866,-1294,-240)
+    margin=ramp(edge,-1060,-228,'斑驳边缘',[(.414,0.),(.566,1.)])
+    wear=ramp(mark,-1110,-675,'涂白脱落',[(.351,.01),(.531,.92)])
+    wash=calc('MULTIPLY',wear,margin,-722,-356)
+    wash=calc('MULTIPLY',wash,relief,-468,-388)
+    paint=mix('MIX',wash,skin,(.295,.315,.311,1.),127,963,'残留石灰')
+    foot=ramp(z.outputs['Z'],-1100,-1122,'泥迹',[(.054,.147),(.254,1.)])
+    body=mix('MIX',foot,(.017,.011,.006,1.),paint,392,970)
+    link(body,bs.inputs['Base Color'])
+    link(rough,bs.inputs['Roughness'])
+    bs.inputs['Specular IOR Level'].default_value=.227
+    # Derive the surface normals from full-scale relief, never from the
+    # low-albedo display colour, so the dark grooves keep their side light.
+    high=mix('ADD',.351,relief,base,-182,385)
+    high=mix('ADD',.357,high,chips,46,369)
+    high=mix('ADD',.237,high,wash,263,364)
+    bump=node('Bump','裂隙与翘皮',518,379)
+    bump.inputs['Distance'].default_value=.0147
+    bump.inputs['Strength'].default_value=.72
+    link(high,bump.inputs['Height'])
+    link(bump.outputs[0],bs.inputs['Normal'])
+    bs.location=(774,973)
+    next(n for n in nt.nodes if n.type=='OUTPUT_MATERIAL').location=(1112,979)
+    return mat
+
+
 def palette():
-    bark=winter_bark()
-    bark.name=PREFIX+'岸柳·风化干与涂白'
-    mats=[bark,surface('岸柳·栗色枝',(.054,.035,.021),.8)[0],
+    bark=willow_bark()
+    mats=[bark,surface('岸柳·栗色枝',(.029,.016,.008),.8)[0],
           surface('岸柳·嫩条',(.133,.117,.035),.75)[0]]
-    for title,rgb in (('深绿',(.068,.127,.029)),('青绿',(.083,.179,.041)),
-                      ('浅绿',(.139,.226,.052)),('银绿',(.173,.255,.076)),
-                      ('残黄',(.299,.249,.059))):
+    for title,rgb in (('深绿',(.045,.106,.036)),('青绿',(.084,.182,.056)),
+                      ('浅绿',(.138,.254,.089)),('银绿',(.216,.31,.124)),
+                      ('残黄',(.326,.267,.083))):
         mats.append(leaf_material(title,rgb))
     return mats
 
@@ -362,8 +610,10 @@ def palette():
 def build(st,label,kind,mats,sites):
     rng=random.Random(17561+kind*413)
     tree,paths=skeleton(rng,kind)
+    tree.kind=kind
     tree.origins=[(x,y,z,s,s*cos(a),s*sin(a)) for x,y,z,s,a in sites]
     shoots=framework(tree,paths,kind,rng)
+    spurwood(tree,paths,kind,shoots)
     leaves(tree,rng,shoots)
     tree.verts,tree.faces,tree.indices,tree.mats=tree.v,tree.f,tree.mi,mats
     ob=st.add('岸柳',label,tree,(0.,0.,0.),
@@ -371,12 +621,17 @@ def build(st,label,kind,mats,sites):
     ob['HZ2_连续树干面数']=tree.core[1]
     ob['HZ2_垂枝数']=len(shoots)
     ob['HZ2_叶片数']=tree.leaves
+    ob['HZ2_近景弧叶数']=tree.folded
     ob['HZ2_最低条梢']=min(path[-1].z for path,_,_ in shoots)
     me=ob.data
+    grain=me.attributes.new(GRAIN,'FLOAT_VECTOR','POINT')
+    vec=np.zeros((len(me.vertices),3),dtype='f')
+    vec[:tree.core[0]]=tree.grain
+    grain.data.foreach_set('vector',vec.ravel())
     uv=me.uv_layers.new(name=VEIN)
     coords=np.zeros((len(me.loops),2),dtype='f')
     start=me.polygons[tree.leaf_start].loop_start
-    coords[start:].reshape(-1,6,2)[:]=((.5,0.),(0.,.383),(.5,1.),(.5,0.),(.5,1.),(1.,.421))
+    coords[start:]=np.asarray(tree.veins,dtype='f')
     uv.data.foreach_set('uv',coords.ravel())
     me.update()
     if len(me.loop_triangles)>MAX_TRIS:raise ValueError('Willow budget')

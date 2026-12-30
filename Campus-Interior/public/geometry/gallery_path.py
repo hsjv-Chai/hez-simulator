@@ -189,4 +189,4 @@ def teaching(put,m):
 def fittings(put,arc):
     from gallery_iron import drains, lamps
     put('园路','泄水篦与双孔方盖',drains(arc),'双列铁篦、中脊和同一横排的双孔，靠音乐厅一组沿用估计位置。')
-    put('园路','绿漆矮灯',lamps(arc),'有锥盖和浅色花纹的绿灯。图案与间距按照片近似。')
+    put('园路','绿漆矮灯',lamps(arc),'薄平圆盖与筒身透光花，汀步侧兰草与弧道侧字根据近照区分。另一面与灯距为估计。')

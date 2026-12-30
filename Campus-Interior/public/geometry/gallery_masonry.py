@@ -13,15 +13,17 @@ from gallery_bay import COLUMNS
 
 
 def aggregate():
-    f = Finish('廊下暖灰火烧面',(.342,.33,.282),.725)
+    f = Finish('廊下暖灰火烧面',(.364,.351,.291),.693)
     val,scale,rough = f.tile('granite_tile',2.37,.122,.273)
     haze = f.noise(.697,5.)
     grit = f.noise(121.,3.)
     mica = f.noise(517.,1.75)
     level = f.mul(scale,f.ramp(haze,.31,.72,.685,1.187),f.ramp(grit,.26,.693,.767,1.216),
                   f.ramp(mica,.31,.69,.445,1.519))
-    f.set('Base Color',f.mix(f.tint,level))
-    f.set('Roughness',f.add(f.ramp(rough,.16,.87,.346,.622),f.mul(grit,.137)))
+    fleck = f.noise(22.3,4.3)
+    tint = f.mix(f.tint,(.225,.206,.156,1.),f.ramp(fleck,.563,.742,.0,.427),'MIX')
+    f.set('Base Color',f.mix(tint,level))
+    f.set('Roughness',f.add(f.ramp(rough,.16,.87,.309,.571),f.mul(grit,.121)))
     f.relief(f.add(f.mul(val,.713),f.mul(grit,.55)),.0021,.53)
     return f.ready()
 
@@ -48,6 +50,12 @@ def coping(st,deck,base):
     norms.append(ns[-1])
 
     def edge(s,e=0.):
+        # At the corner the new lower flight comes up to the apron.
+        # Taper the cap and bedding back to a 26 mm projection at the mitre.
+        # Leave the vertical granite and the seams on the deck intact.
+        if e>.014:
+            weight = max(0.,1.-abs(s-spans[-2])/.44)
+            e -= weight*min(.024,.76*(e-.014))
         j = max(0,min(len(pts)-2,bisect_right(spans,s)-1))
         k = (s-spans[j])/(spans[j+1]-spans[j])
         return pts[j].lerp(pts[j+1],k)+norms[j].lerp(norms[j+1],k)*e

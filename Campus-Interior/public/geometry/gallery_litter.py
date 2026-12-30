@@ -144,5 +144,16 @@ def install(st,arc,bank,roots):
     for x,y in ((-47.253,113.82),(-47.191,113.733),(-46.18,114.44),
                 (-46.08,114.079),(-46.504,114.19),(-46.194,113.985)):
         drop(x,y)
+    # A few accumulations at the foot of the fork by the stepping stones.
+    # Add these last: retain the seeded distribution on the original road.
+    for cx,cy,count_here in ((-47.76,109.56,47),(-48.64,108.99,25),
+                             (-47.17,110.51,53),(-48.17,108.96,21)):
+        for j in range(count_here):
+            x,y = rng.gauss(cx,.258),rng.gauss(cy,.264)
+            if (x+48.39)**2+(y-109.67)**2<.069:
+                continue
+            if any(abs(x-a)<.072 and abs(y-b)<.06 for a,b in loc):
+                continue
+            drop(x,y,'lawn')
     leaves.finish(st)
     return dict(berm=count[0],kerb=count[1],walk=count[2])

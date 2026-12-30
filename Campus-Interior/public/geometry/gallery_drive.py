@@ -149,11 +149,8 @@ def land(g,pts,ns,grass):
                       point(2.53+1.91*w,-.084+.289*w),point(2.67+2.33*w,-.102)])
     lawn(g,lines,grass)
     # Grass south of the end curb, under the two smaller whitewashed trees.
-    lawn(g,[[(x,y+.15*max(0.,x-TURN[0])*max(0.,(y-99.41)/3.64),
-              h if i not in (0,6) else -.09)
-             for i,x in enumerate((-52.34,-50.34,-48.46,-46.31,-45.23,-42.139,-42.015))]
-            for y,h in ((96.55,-.097),(97.76,.139),(99.41,.244),(102.39,.264),
-                        (102.886,.265),(103.055,.205))],grass)
+    from gallery_grade import bed
+    lawn(g,bed(),grass)
 
     # Taper down gently to the old path visible behind the pair of shrubs.
     lawn(g,[[(x,y,h) for x,h in row] for y,row in (
@@ -201,22 +198,28 @@ def pavers(g):
                     tile='granite_tile',avg=.122) for j,b in enumerate((.909,1.,1.054,.963))]
     # The near photograph shows one diagonal entrance cut, then alternate
     # long and short stones with grass-filled joints instead of a square grid.
-    rows = [0.,.341,.798,1.249,1.687,2.151,2.578,3.044,3.487,3.96,4.402]
+    rows = [0.,.305,.768,1.249,1.687,2.151,2.578,3.044,3.487,3.96,4.402]
     rows.extend([4.402+.46*i for i in range(1,12)])
-    for i,(a,b) in enumerate(zip(rows,rows[1:])):
+    splits = (.314,-.25,.24,-.43,.49,-.36,.31,-.346,.259,-.27,
+              .351,-.314,.226,-.408,.34,-.25,.286,-.338,.311,-.294)
+    # Both views of the entrance show a skewed joint and a short wedge.
+    # A and B are the kerb cut and the far boundary of the first course.
+    def A(v):
+        return .026-.365*v,v
+    def B(v):
+        return .286-.038*v,v
+    def piece(points):
+        poly = [Vector(path_point(s,v-.018)) for s,v in points]
+        slab(g,poly,rng.choice(stones),rng)
+    piece([A(-.546),B(-.462),B(.547),A(.447)])
+    piece([A(.489),B(.589),B(.692),A(.779)])
+    require(len(splits)==len(rows)-2,'Check the garden paver courses')
+    for a,b,split in zip(rows[1:],rows[2:],splits):
         w = .734+.043*max(0.,1.-a/2.22)
-        split = (.469,.324,-.329,.345,-.277,.415,-.409,.341)[i%8]
+        def near(v):
+            return (a+.018-.038*v if a==rows[1] else a+.018),v
         for l,r in ((-w,split-.021),(split+.021,w)):
-            poly = []
-            for u,v in ((a+.018,l),(b-.019,l),(b-.019,r),(a+.018,r)):
-                s = u
-                if i==0 and u<b-.025:
-                    # A triangular entrance infill dies out at the south corner.
-                    s = .026-.365*v
-                elif u<.65:
-                    s -= .072*v
-                poly.append(Vector(path_point(s,v-.018)))
-            slab(g,poly,rng.choice(stones),rng)
+            piece([near(l),(b-.019,l),(b-.019,r),near(r)])
 
 
 def paving(put,arc):
@@ -249,4 +252,4 @@ def paving(put,arc):
     put('园路','东阶前收口和草地',g,'草地位于弧阶外侧，东边的两盏矮灯与汀步同向校核。')
     g = Shape()
     pavers(g)
-    put('园路','草缝汀步小径',g,'斜切入路缘的错缝拼石，延至原桥头小径。石数与近桥连接处按透视估算。')
+    put('园路','草缝汀步小径',g,'双向照片对齐首排斜楔与前八排错缝。石数与近桥连接处按透视估算。')

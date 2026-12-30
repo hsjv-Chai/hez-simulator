@@ -119,47 +119,172 @@ def drains(arc):
     return g
 
 
-def light_body():
+def _blade(a,b,lean,width,n=7,rounding=.18):
+    """Two cubic arcs meeting at the tips of one aperture."""
+    x,y = a
+    u,v = b
+    dx,dy = u-x,v-y
+    length = (dx*dx+dy*dy)**.5
+
+    def side(k,sign):
+        t = k/n
+        f = t+rounding*(t*t*(3.-2.*t)-t)
+        e = 4.*t*(1.-t)*(lean+width*sign*(1.18-.36*t))/length
+        return x+dx*f-dy*e,y+dy*f+dx*e
+    return [side(k,1) for k in range(n)] + [side(k,-1) for k in range(n,0,-1)]
+
+
+def _date():
+    """Sideways stencil, 01327 and 01328. No font file."""
+    def loop(x,y,w,h,angle):
+        start = angle+.24
+        ts = [start+k*(tau-.48)/18 for k in range(19)]
+        return [(x+(w-r)*cos(t),y+(h-r)*sin(t))
+                for r,T in ((0.,ts),(.044,ts[::-1])) for t in T]
+
+    yield [(-.54,.106),(-.478,.171),(-.432,.171),(-.432,-.171),
+           (-.486,-.171),(-.486,.106),(-.512,.081)]
+    yield loop(-.157,.090,.091,.078,pi/2)
+    yield loop(-.157,-.091,.103,.087,-pi/2)
+    for x in (.134,.434):
+        yield loop(x,.063,.108,.108,pi)
+        yield _blade((x+.106,.003),(x-.076,-.166),.033,.024,6)
+
+
+def _piercing(h,dated):
+    # Unroll the sleeve in diameter units. Four repeats of the trefoil
+    # with three smaller cuts in the gaps (01335, 01344, 01347).
+    for i in (-2,-1,0,1):
+        x = i*pi/4
+        z = h-.655
+        yield _blade((x,z+.036),(x,z+.397),0.,.139,10,.71)
+        yield _blade((x-.017,z-.041),(x+.023,z-.124),-.012,.029,5)
+        for side in (-1,1):
+            yield _blade((x+.045*side,z+.006),(x+.343*side,z-.045),-.061*side,.088,8,.56)
+            yield _blade((x+.096*side,z+.045),(x+.223*side,z+.177),-.019*side,.034,6,.46)
+
+    # Thin curved blades and a drooping bud on the front of the path light.
+    # Lower outlines are estimates; the grass hides their ends.
+    for start,end,lean,w in (
+        ((.115,.165),(-.426,.341),.039,.025),
+        ((-.463,.737),(-.063,.614),.023,.024),
+        ((-.211,.565),(-.044,.605),-.032,.055),
+        ((-.248,.642),(-.196,.600),.016,.020),
+        ((-.116,.257),(-.008,.558),.078,.041),
+        ((-.008,.233),(.058,.446),.052,.033),
+        ((.112,.506),(.423,.640),-.044,.040),
+        ((.229,.570),(.176,.645),.009,.031),
+        ((.054,.524),(.200,.307),.025,.035),
+        ((.226,.350),(.281,.404),-.002,.026),
+        ((.248,.460),(.430,.514),.032,.026),
+        ((.314,.443),(.570,.487),-.024,.029),
+        ((.138,.132),(.486,.393),-.052,.044),
+    ):
+        yield _blade((start[0],start[1]*h),(end[0],end[1]*h),lean,w)
+    if dated:
+        # Only the leading ends of these strokes appear on the arc-side photos.
+        yield _blade((-.959,.736*h),(-.563,.697*h),.034,.015)
+        yield _blade((-1.061,.293*h),(-.555,.259*h),.045,.021)
+        yield _blade((-.783,.494*h),(-.631,.525*h),.009,.026)
+        yield _blade((-.763,.469*h),(-.603,.474*h),-.012,.022)
+        for glyph in _date():
+            yield [(v-pi/2+.043,.418*h-u) for u,v in glyph]
+
+
+def _sheath(g,diameter,top,turn,dated,enamel):
+    """Wrap a perforated metal sleeve. Weld one seam and close all cut edges."""
+    from mathutils import Vector
+    from mathutils.geometry import delaunay_2d_cdt
+    h = top/diameter
+    left = -5*pi/8
+    low,high = .016/diameter, h-.014/diameter
+    m,n = 36,11
+    points = [Vector((left+pi*i/m,low+(high-low)*j/n))
+              for i in range(m+1) for j in range(n+1)]
+    holes = []
+    for poly in _piercing(h,dated):
+        if sum(x*v-u*z for (x,z),(u,v) in zip(poly,poly[1:]+poly[:1]))<0.:
+            poly.reverse()
+        holes.append(list(range(len(points),len(points)+len(poly))))
+        points.extend(Vector(p) for p in poly)
+    xy,_,tri,_,_,inside = delaunay_2d_cdt(points,[],holes,0,1.e-6)
+    assert len({k for ids in inside for k in ids})==len(holes)
+    # Split any chord long enough for the opal liner to show through a flat
+    # triangle. Share midpoint indices across both sides of every split.
+    corners = list(xy)
+    mids,flat = {},[]
+    todo = [tuple(f) for f,label in zip(tri,inside) if not label]
+    while todo:
+        f = todo.pop()
+        i = max(range(3),key=lambda k: abs(corners[f[k]].x-corners[f[k-1]].x))
+        a,b,c = f[i-1],f[i],f[(i+1)%3]
+        if abs(corners[a].x-corners[b].x)<=.135:
+            flat.append(f)
+            continue
+        key = min(a,b),max(a,b)
+        if key not in mids:
+            mids[key] = len(corners)
+            corners.append((corners[a]+corners[b])*.5)
+        j = mids[key]
+        todo.extend(((a,j,c),(j,b,c)))
+
+    seam,profile,index = {},[],[]
+    for x,z in corners:
+        if min(abs(x-left),abs(x-left-pi))<1.e-5:
+            row = round((z-low)*n/(high-low))
+            if row in seam:
+                index.append(seam[row])
+                continue
+            seam[row] = len(profile)
+            x = left
+        index.append(len(profile))
+        profile.append((turn+2*x,z*diameter))
+    faces,edges = [],set()
+    for f in flat:
+        face = tuple(index[i] for i in f)
+        faces.append(face)
+        for a,b in zip(face,face[1:]+face[:1]):
+            if (b,a) in edges:
+                edges.remove((b,a))
+            else:
+                edges.add((a,b))
+
+    # Omit unused grid points inside openings, then form both sides of the wall.
+    ids = sorted({i for face in faces for i in face})
+    key = dict(zip(ids,range(len(ids))))
+    count = len(ids)
+    verts = [(r*cos(a),r*sin(a),z) for r in (diameter/2,diameter/2-.0016)
+             for i in ids for a,z in (profile[i],)]
+    skin = [tuple(key[i] for i in f) for f in faces]
+    back = [tuple(i+count for i in reversed(f)) for f in skin]
+    cuts = [(key[b],key[a],key[a]+count,key[b]+count) for a,b in sorted(edges)]
+    g.solid(verts,skin+back+cuts,enamel,range(len(skin)+len(back)))
+
+
+def light_body(extension=0.,turn=1.15):
     g = Shape()
-    enamel = stone('矮灯蓝绿烤漆',(.025,.079,.072),.59,.142,.00051,.28,.39)
-    brass = material(PREFIX+'矮灯旧白花纹',(.435,.441,.358),.51,.29)
-    opal = material(PREFIX+'磨砂乳白灯罩',(.622,.675,.621),.35,.03)
+    enamel = stone('矮灯蓝绿烤漆',(.015,.055,.054),.59,.068,.00017,.31,.39)
+    opal = material(PREFIX+'磨砂乳白灯罩',(.715,.754,.698),.45,.02)
     base = stone('灯脚',(.124,.122,.095),.57,.18,.0013)
-    # Slightly eased corners on the sheath and stepped lid.
-    section(g,rounded(0,0,.201,.201,.023),-.052,.009,base)
-    for z0,z1,dim in ((.008,.033,.166),(.032,.527,.142),(.525,.538,.15),
-                      (.607,.619,.151),(.619,.65,.159),(.65,.659,.166)):
-        section(g,rounded(0,0,dim,dim,.012),z0,z1,enamel)
-    edge(g,rounded(0,0,.165,.165,.014),.659,.014,.15,enamel)
-    g.rod((0,0,.53),(0,0,.614),.0625,opal,24)
-    for i in range(4):
-        a = i*pi/2
-        panel = Shape()
-        for u in (-.059,.059):
-            panel.rod((u,.059,.529),(u,.059,.612),.0064,enamel,7)
-        # The lamp photographs show leaf cut-outs; do not infer tiny text.
-        for j in range(3):
-            x = (j-1)*.034
-            panel.rod((x,.061,.577),(x,.063,.577),.0116,opal,12)
-            for sg in (-1,1):
-                beam(panel,(x,.064,.57),(x+.013*sg,.064,.553),.005,.004,enamel,(0,1,0))
-        if i in (0,1,3):
-            for x,z,h,v in ((-.039,.064,.267,.058),(-.029,.139,.249,-.017),
-                            (.025,.114,.134,-.006)):
-                panel.rod((x,.071,z),(x+v,.071,z+h),.0023,brass,6,.0011)
-                for j in range(3):
-                    k = .38+.21*j
-                    p,q = x+v*k,z+h*k
-                    sg = (-1)**j
-                    tip = p+.027*sg
-                    if abs(tip)>.062:
-                        continue
-                    outline = [(p,q),(p+.006*sg,q+.022),(tip,q+.044),
-                               (p+.016*sg,q+.013)]
-                    panel.shell([(l,.071,m) for l,m in outline],
-                                [(l,.0722,m) for l,m in outline],brass)
-        splice(g,transform(panel,place(0,0,0,a)))
-    g.verts = [(x*.874,y*.874,z*.798) for x,y,z in g.verts]
+    gasket = material(PREFIX+'灯盖压缝',(.008,.022,.020),.56,.09)
+    # Diameter estimated against the same top and foot centres. The three
+    # longer grass-strip lights show only the plant side in the plates.
+    top = .673*.798+extension
+    diameter = .155 if extension else .142
+    r = diameter/2
+
+    def band(lo,hi,r0,mat,r1=None):
+        g.rod((0.,0.,lo),(0.,0.,hi),r0,mat,48,r1)
+
+    band(-.052*.798,.004,.08784,base)
+    band(.004,.011,.08784,enamel)
+    band(.011,.0125,.08784,enamel,.0854)
+    band(.0125,.018,r+.003,enamel,r+.001)
+    band(.018,top-.015,r-.0025,opal)
+    _sheath(g,diameter,top,turn,not extension,enamel)
+    band(top-.015,top-.0125,r-.0007,gasket)
+    band(top-.0125,top-.0012,r+.001,enamel)
+    band(top-.0012,top,r+.001,enamel,r-.0006)
     return g
 
 
@@ -171,10 +296,8 @@ def lamps(arc):
                         (-61.45,130.94,.266,.552),
                         (-46.72,106.093,.271,-.13),(-46.194,98.074,.209,.31),
                         (-56.48,101.11,.19,.54)):
-        item = light_body()
-        if y<107.:
-            # The front strip has a longer sleeve. Keep the base seated in turf.
-            item.verts = [(u,v,z+max(0.,min(1.,(z-.035)/.34))*(.104 if y>104 else .167))
-                          for u,v,z in item.verts]
-        splice(out,transform(item,place(x,y,h,angle)))
+        # The two close views of the path light constrain the same printed face.
+        extension = (.104 if y>104 else .167) if y<107. else 0.
+        turn = 1.018 if extension else (1.14 if y<122. else 1.32)
+        splice(out,transform(light_body(extension,turn),place(x,y,h,angle)))
     return out

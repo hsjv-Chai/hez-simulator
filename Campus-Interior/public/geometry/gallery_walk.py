@@ -38,9 +38,15 @@ def paths():
     outside = [drive[0],(-74.475,136.014,LOW)]
     from gallery_bay import advance
     outside += [arc.pos(i*.5,1.346+advance(i*.5)*.893,ROAD) for i in range(-1,82)]
-    outside += [(-45.198,112.528,ROAD),(-44.237,112.528,ROAD),(-43.495,112.528,ROAD),(-43.14,112.528,.376),
-                (-42.804,112.528,.551),(-42.466,112.528,.726),(-42.031,112.528,.901),
-                gallery[0]]
+    # The start and upper aisle stay fixed. Locate the intermediate gait
+    # points on the same physical courses as before the north turn.
+    from gallery_nosing import north_turn
+    y = 112.528
+    outside.append((-45.198,y,ROAD))
+    outside.extend((x+north_turn(y),y,z) for x,z in (
+        (-44.237,ROAD),(-43.495,ROAD),(-43.14,.376),(-42.804,.551),
+        (-42.466,.726),(-42.031,.901)))
+    outside.append(gallery[0])
     west = [(-74.394,128.507,.195),(-74.733,130.103,.195),(-75.052,131.573,.195),
             (-75.423,133.069,.195),(-75.789,134.056,.195),(-76.166,135.341,LOW),
             (-76.179,135.85,LOW)]+ramp(-76.179)[1:]
@@ -159,10 +165,14 @@ def verify():
     from gallery_nosing import FAN,foot
     fan = scene('31').objects[FAN]
     vs = [foot(fan,i) for i in range(6,35)]
-    for j,y in enumerate((103.976,105.151,106.751,108.23,111.21,113.58,114.304)):
+    for j,y in enumerate((103.976,105.151,106.751,108.23,111.21,113.58,114.304,
+                          111.92,112.528,113.15)):
         x = float(np.interp(y,[p.y for p in vs[::-1]],[p.x for p in vs[::-1]]))
         if y>113.8:
-            x -= .095
+            from gallery_surface import PREFIX
+            shoulder = scene('31').objects[PREFIX+'廊口接弧阶的扇面收口']
+            a,b = [foot(shoulder,i) for i in (4,7)]
+            x = a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)
         ways['teaching_%d'%j] = [(x-.804,y,ROAD),(x-.113,y,ROAD),
             (x+.148,y,.376),(x+.464,y,.551),(x+.788,y,.726),(x+1.146,y,.901),
             (-40.472,y,.901)]

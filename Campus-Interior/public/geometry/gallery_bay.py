@@ -10,6 +10,7 @@ from lake_details import _DECK, _PREFIX, _RED, _WHITE
 from survey_parts import clone, cut_components, place, require, section, beam
 from gallery_fittings import TAG
 from gallery_surface import PREFIX, stone
+import gallery_banner
 
 POSTS = '圆柱 · 柱脚、环槽与檐梁'
 IRON = 'J1·湖廊 · 柱间铁艺与三叶花饰'
@@ -120,7 +121,7 @@ def columns(arc,changes):
     post = changes[POSTS]
     rail = changes[IRON]
     chairs = changes[SEAT]
-    brace = scene('31').objects[TAG+'五跨座下弧形钢托']
+    brace = scene('31').objects[TAG+'四跨座下弧形钢托']
     vs = post.data.vertices
     require(len(vs)==6880 and len(rail.data.vertices)==29016,'Bay sources changed')
     require(len(chairs.data.vertices)==10698 and len(brace.data.vertices)%7==0,'Seat sources')
@@ -144,19 +145,19 @@ def columns(arc,changes):
             oc,oe = old[i-1]
             xform = between(oc,oa,c,a)
             move(rail,(i-1)*3224,i*3224,xform)
-            if 2<=i<=6:
+            if 2<=i<=5:
                 k = 190+(i-2)*1474
                 seat_map = between(oe,ob,e,b)
                 move(chairs,k+190,k+1474,seat_map)
                 move(brace,(i-2)*n,(i-1)*n,seat_map)
     # Last back bench is transverse to the gallery. That separate bench
     # replaces a longitudinal one and the exterior bay here really is open.
-    # Preserve the five wooden benches. Bowls run on a separate pitch,
+    # Keep four benches up to the last screen. Bowls run on a separate pitch,
     # recovered from both sides of the same row of lights.
-    old_lights = [0]+[190+1474*i for i in range(6)]
+    old_lights = [0]+[190+1474*i for i in range(4)]
     cut_components(chairs,[j for k in old_lights for j in range(k,k+190)]+
-                   list(range(7750,10698)),10698)
-    cut_components(brace,range(5*n,7*n),7*n)
+                   list(range(6086,10698)),10698)
+    cut_components(brace,range(4*n,7*n),7*n)
     cut_components(post,range(5504,6880),6880)
     cut_components(rail,range(22568,29016),29016)
     petal_profile(rail)
@@ -176,7 +177,7 @@ def furniture(sc):
     shift(sc,'竺可桢长廊柱牌',place(u,v,2.61,-.068)@
           Matrix.Diagonal((.817,1.,.754,1.))@place(-42.477,114.346,2.723,-.62).inverted())
     shift(sc,'东端木长椅与弧托',place(-41.955,123.725,0,.037)@
-          Matrix.Diagonal((1.75,1.,1.,1.))@place(42.039,-119.493,0))
+          place(42.039,-119.493,0))
     # The slot and label face the walkway, not the edge of the bench.
     shift(sc,'展墙左端红筒',place(-39.505,123.393,0.,1.113)@
           Matrix.Diagonal((1.057,1.155,1.,1.))@place(40.491,-119.47685,0.))
@@ -190,13 +191,19 @@ def install(st,arc):
     changes = {src:clone(src,PREFIX+label) for src,label in (
         (_DECK,'东口弧顶与台基'),(POSTS,'八对廊柱与横梁'),(IRON,'湖侧七跨三叶栏'),
         (SEAT,'临廊木连椅'),(_RED,'红幅前段'),(_WHITE,'前段白字'),
-        (FLY,'红幅续段与檐线'),(WORDS,'续段白字'))}
+        (FLY,'红幅续段与檐线'),(WORDS,'续段白字'),(gallery_banner.CREST,'横幅校徽'))}
+    for key in (_WHITE,WORDS,gallery_banner.CREST):
+        gallery_banner.fit(arc,changes[key],key)
     for name in (_DECK,_RED,_WHITE,FLY,WORDS):
         stretch(arc,changes[name],name==_DECK)
     deck = changes[_DECK]
     cut_components(deck,range(9420,10164),11024)
     sites = columns(arc,changes)
-    furniture(scene('31'))
+    sc = scene('31')
+    furniture(sc)
+    import gallery_seat
+    gallery_seat.bind(changes[SEAT],sc.objects[TAG+'四跨座下弧形钢托'],
+                      sc.objects[TAG+'东端木长椅与弧托'],sites)
     for ob in changes.values():
         ob['HZ2_依据'] = '西端接缝不动，东端三跨以柱脚、展墙、弧路与反向视线复核。中段柱距为过渡估计。'
     return changes,sites

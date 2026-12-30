@@ -249,3 +249,6 @@ __pycache__/
 !/Campus-Interior/public/geometry/gallery_willow.py
 !/Campus-Interior/public/geometry/gallery_yard.py
 !/Campus-Interior/public/geometry/render_lake_pilot.py
+!/Campus-Interior/public/geometry/gallery_banner.py
+!/Campus-Interior/public/geometry/gallery_grade.py
+!/Campus-Interior/public/geometry/gallery_seat.py

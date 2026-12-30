@@ -179,7 +179,7 @@ def scatter(st,bank):
     up = Vector((0,0,1))
     count,blades = 0,0
 
-    def place(hit,n,size,margin):
+    def place(hit,n,size,margin,width=1.018):
         nonlocal count,blades
         x,y,z = hit
         angle = rng.randrange(4)*pi/2+u(-.084,.084)
@@ -194,13 +194,15 @@ def scatter(st,bank):
         blades += len(me.vertices)//5
         m = up.rotation_difference(n).to_matrix()@Matrix.Rotation(angle,3,'Z')
         sz = size*h*u(.797,1.15)
-        points.setdefault(me,[]).append((hit,tuple(m.to_euler()),(1.018,1.018,sz)))
+        points.setdefault(me,[]).append((hit,tuple(m.to_euler()),(width,width,sz)))
 
     # Use a small tile at the edges, or where a full patch would bridge
     # a change in grade. All stones and the entire kerb participate in clipping.
     grid = ((0,0),(-1,-1),(1,-1),(-1,1),(1,1),(0,1),(0,-1),(1,0),(-1,0))
-    for i in range(83):
-        for j in range(140):
+    # Continue downhill into the western bend. Keep the original template
+    # order and cover margin even when the overhanging willow is hidden.
+    for i in (*range(87),*range(-1,-33,-1)):
+        for j in range(-28 if i>=68 else 0,140):
             x,y = -66.01+i*STEP,96.82+j*STEP
             q = bank.turf(x,y)[0]
             if q is None or q.z<.068:
@@ -222,6 +224,25 @@ def scatter(st,bank):
                     if point:
                         cover = bank.stones(m+.046,k)[0] or bank.stones(m-.046,k)[0]
                         place(*point,.69 if cover else .93,True)
+    # Short overhang at the slab edges. Follow the actual cuts, including
+    # the wedge. Keep plant centres off stone and cluster only part of each gap.
+    from gallery_drive import path_point
+    for i in range(306):
+        for j in range(-28,29):
+            x,y,_ = path_point(.031*i+u(-.013,.013),.031*j+u(-.011,.011))
+            test = bank.plant(x,y)
+            if not test:
+                continue
+            hit,n = test
+            if not any(bank.stones(x+.032*a,y+.032*b)[0] for a,b in grid[5:]):
+                continue
+            if any(bank.stones(x+.011*a,y+.011*b)[0] for a,b in grid[5:]):
+                continue
+            density = .62+.256*sin(8.51*x+3.3*y)+.171*sin(12.7*y)
+            if rng.random()>density:
+                continue
+            # Narrow the patch, retaining the reach of the highest leaf tips.
+            place(hit,n,u(.926,1.432),True,u(.375,.568))
     tree = grouped()
     for mesh,pts in points.items():
         populate(st,col,tree,mesh,pts)

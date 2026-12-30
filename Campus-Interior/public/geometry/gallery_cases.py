@@ -4,6 +4,7 @@ from math import pi, sin, cos, tau
 from mathutils import Matrix, Vector
 
 from kit import Shape
+from gallery_seat import corner_seat
 from survey_parts import beam, ball, grain, place, transform
 from gallery_fittings import disc, finish, letter, masonry, seal
 
@@ -242,11 +243,14 @@ def medals(put,m):
     w = 4.792
     g = Shape()
     g.box(w/2,.119,2.535,w,.247,3.303,m.stone)
-    g.box(w/2,-.022,1.317,w,.076,.861,m.stone)
+    skirt = finish('展墙石腰',(.474,.449,.378),.68)
+    joint = finish('展墙石腰细缝',(.319,.301,.251),.74)
+    grain(skirt,scale=167.,strength=.23,depth=.0007)
+    g.box(w/2,-.022,1.317,w,.076,.861,skirt)
     for j in range(3):
-        g.box(w/2,-.06,1.113+.216*j,w,.005,.006,m.brass)
+        g.box(w/2,-.06,1.113+.216*j,w,.0012,.002,joint)
     for j in range(4):
-        g.box(.626+1.132*j,-.06,1.314,.005,.004,.834,m.brass)
+        g.box(.626+1.132*j,-.06,1.314,.002,.0012,.834,joint)
     for y,z,d,h in ((-.038,1.732,.128,.032),(-.034,1.77,.175,.043)):
         g.box(w/2,y,z,w+.021,d,h,m.stone)
     for j in range(96):
@@ -309,29 +313,6 @@ def medals(put,m):
             for dx in (-.139,.139):
                 disc(g,x+dx,z-.177,.004,.073,.078,m.gold,8)
     put('奖牌墙','两行错列的金边卡框',g,'按近景调整两排卡片的间距与短边比例，年份为可辨片段，卡面只留疏密色块。')
-
-def corner_seat(put,m):
-    g = Shape()
-    # Arm-free seat spanning the end of the planting gap.
-    for j in range(5):
-        g.box(0,(j-2)*.096,1.353,2.459,.089,.043,m.wood)
-    for j in range(4):
-        g.box(0,.204+j*.014,1.457+j*.102,2.456,.035,.082,m.wood)
-    for x in (-1.127,0,1.127):
-        g.rod((x,.23,1.),(x,.281,1.842),.027,m.green)
-        g.rod((x,-.204,1.32),(x,.262,1.32),.025,m.green)
-        for y in (-.179,.212):
-            g.box(x,y,.895,.094,.09,.02,m.green)
-            g.rod((x,y,.91),(x,y,1.331),.022,m.green)
-        for j in range(4):
-            disc(g,x,1.457+j*.102,.007,-.194-j*.014,-.18-j*.014,m.brass,8)
-    g.rod((-1.194,.278,1.827),(1.194,.278,1.827),.025,m.green)
-    g.box(0,.166,1.638,.402,.033,.087,m.brass)
-    for i in (-1,1):
-        g.box(0,.145,1.634+.014*i,.27,.011,.004,m.gold)
-    arcs(g,2.442,m)
-    put('柱廊','东端木长椅与弧托',g,'红筒左侧、绿化前有带靠背的木长椅，中央小牌内容留空。')
-
 
 def arcs(g,span,m):
     for y in (-.182,.189):
@@ -398,16 +379,19 @@ def splice(g,part):
 def temporary(put,arc,m):
     from math import atan2
     from gallery_bay import advance
-    for first,last,count,white,label in ((8.22,14.95,10,True,'白底红边'),(14.95,26.87,14,False,'青绿展面')):
+    for first,last,count,white,label in ((8.22,14.95,10,True,'白底红边'),(14.95,26.10,14,False,'青绿展面')):
         pitch = (last-first)/count
         g = Shape()
         for j in range(count):
             s = first+pitch*(j+.5)
             def centre(at):
-                return Vector(arc.pos(at,advance(at)-3.17,.0))
+                # Keep the first three bays clear. The last feet are nearer
+                # the bench as seen from the drain and from under the board.
+                inset = .30 * (max(0.,at-16.9)/9.20)**2
+                return Vector(arc.pos(at,advance(at)-3.17-inset,.0))
             a,b = centre(s-pitch/2),centre(s+pitch/2)
             u,v = centre(s),b-a
             leaf = Shape()
             easel(leaf,v.length-.028,m,white,j)
             splice(g,transform(leaf,place(u.x,u.y,0,atan2(v.y,v.x))))
-        put('临展可隐藏',label,g,'临时折架，按内外两张实景中的换色处估定范围。数量与图文简化，无原图与姓名。')
+        put('临展可隐藏',label,g,'按正反两边可数的立边布置白板十面、青板十四面。端点与板宽为估计，图文用简化色块表示。')

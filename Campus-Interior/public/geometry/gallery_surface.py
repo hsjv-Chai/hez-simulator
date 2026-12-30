@@ -122,6 +122,66 @@ class Finish:
         return self.mat
 
 
+def wear_finish(f,name):
+    """Cast iron, wet edges and worn mortar run at different scales."""
+    def feed(k):
+        return f.bs.inputs[k].links[0].from_socket
+    base = feed('Base Color')
+    rough = feed('Roughness')
+    normal = feed('Normal')
+    lot = f.noise(.933,4.7,.75)
+    dirt = f.noise(5.63,4.76,.715)
+    grain = f.noise(54.,2.24,.561)
+    sand = f.noise(286.,1.05)
+    crevice = f.add(dirt,f.mul(grain,.665))
+    bits = f.add(grain,f.mul(sand,.875))
+    freckles = f.mul(f.ramp(bits,1.074,1.184,0.,1.),f.ramp(dirt,.46,.677,0.,1.))
+    mottled = f.mul(f.ramp(lot,.317,.686,.821,1.19),f.ramp(crevice,.58,1.042,.763,1.189))
+    if name=='顺坡拉毛水泥':
+        lane = f.node('Attribute')
+        lane.attribute_name = LANE
+        edge = f.node('SeparateXYZ',lane.outputs['Vector']).outputs[2]
+        curb = f.ramp(f.add(edge,f.mul(grain,.078)),.083,.438,.995,.0)
+        shoulder = f.ramp(f.add(edge,f.mul(dirt,.16)),.13,.291,.639,.0)
+        rain = f.ramp(f.add(dirt,f.mul(lot,.516)),.604,.825,.911,.24)
+        residue = f.mul(curb,rain)
+        bloom = f.mul(f.ramp(f.add(lot,f.mul(grain,.16)),.631,.731,0.,1.),
+                      f.ramp(crevice,.852,1.06,0.,1.))
+        stain = f.ramp(f.add(crevice,f.mul(sand,.285)),.983,1.17,.886,1.162)
+        factor = f.mul(stain,mottled,f.ramp(shoulder,0.,.78,1.,.677))
+        stain = f.mix(base,(1.05,1.063,.961,1.))
+        stain = f.mix(stain,factor,.736)
+        stain = f.mix(stain,(.378,.358,.304,1.),f.mul(bloom,.76),'MIX')
+        stain = f.mix(stain,(.069,.068,.043,1.),f.mul(.529,residue),'MIX')
+        stain = f.mix(stain,(.492,.465,.389,1.),f.mul(freckles,.425),'MIX')
+        rough = f.mul(rough,f.ramp(curb,.057,.892,1.055,.892))
+        f.set('Specular IOR Level',.319)
+        amp = .00118
+    elif name.startswith(('检查井回填','水泥方块')):
+        is_tile = name.startswith('水泥方块')
+        chip = f.ramp(f.add(crevice,f.mul(sand,.478)),.919,1.167,.556,1.14)
+        stain = f.mix(base,(.907,.941,.821,1.))
+        stain = f.mix(stain,f.mul(chip,mottled),.627 if is_tile else .727)
+        stain = f.mix(stain,(.073,.047,.019,1.),
+                      f.mul(f.ramp(lot,.476,.727,0.,.401),f.ramp(grain,.34,.69,0.,.818)),'MIX')
+        stain = f.mix(stain,(.386,.363,.32,1.),f.mul(freckles,.521),'MIX')
+        f.set('Specular IOR Level',.315)
+        amp = .00153
+    else:
+        # Dark ribs and a rubbed crown with irregular retained oxide.
+        patina = f.ramp(f.add(dirt,f.mul(sand,.228)),.46,.719,.29,1.)
+        tint = (.49,.485,.464,1.) if name=='篦顶磨光' else (.594,.567,.51,1.)
+        warm = f.ramp(bits,.861,1.188,0.,1.)
+        stain = f.mix(f.mix(base,tint),mottled)
+        stain = f.mix(stain,(.158,.058,.022,1.),f.mul(warm,patina,.752),'MIX')
+        rough = f.add(f.mul(rough,.781),f.mul(patina,.267))
+        f.set('Metallic',f.ramp(patina,.239,.907,.77,.33))
+        amp = .000741
+    f.set('Base Color',stain)
+    f.set('Roughness',rough)
+    f.relief(bits,amp,.662,normal)
+
+
 def pavement():
     """Faded brushed cement with patches of aggregate and damp edges."""
     f = Finish('顺坡拉毛水泥',(.159,.155,.133),.82)
@@ -156,7 +216,35 @@ def pavement():
     f.set('Roughness',f.add(f.ramp(rough,.1,.85,.525,.764),f.mul(grit,.125)))
     normal = f.relief(f.add(value,f.mul(grit,.39)),.0031,.71)
     f.relief(f.add(f.mul(groove,-1.),f.mul(f.noise(351.,2),.35)),.00144,.83,normal)
+    wear_finish(f,'顺坡拉毛水泥')
     return f.ready()
+
+
+def aggregate(f, name):
+    """Two mineral sizes with separate masking and relief in metric space."""
+    flags = name.startswith('汀步花岗石')
+    curb = name.startswith('园路缘石')
+    slab = flags or curb
+    def input_value(key):
+        return f.bs.inputs[key].links[0].from_socket
+    albedo,bump = input_value('Base Color'),input_value('Normal')
+    # Chip boundaries broken along the edges by a finer high contrast mask.
+    fleck = f.noise(69. if flags else 92.,1.6,.56)
+    grain = f.noise(238.,1.26,.54)
+    shift = f.add(fleck,f.mul(grain,.36))
+    coal = f.ramp(shift,.49,.642,.178 if flags else .249,1.)
+    salt = f.ramp(shift,.722,.875,1.,2.096 if slab else 1.62)
+    dist = f.node('CameraData').outputs['View Distance']
+    weight = f.ramp(dist,2.5,9.5,.99 if flags else (.733 if curb else .549),.18 if flags else .051)
+    grit = f.mul(coal,salt,f.ramp(grain,.315,.74,.464,1.527))
+    washed = f.ramp(f.noise(.683,5),.313,.713,.941,1.13)
+    base = f.mix(albedo,grit,weight)
+    chalk = f.mul(f.ramp(shift,.778,.967,0.,1.),f.ramp(grain,.367,.63,.24,1.),weight)
+    hue = (1.061,1.068,1.018,1.) if slab else (1.011,.957,.884,1.)
+    base = f.mix(f.mix(base,hue),washed)
+    f.set('Base Color',f.mix(base,(.586,.558,.513,1.),chalk,'MIX'))
+    f.relief(f.mul(weight,shift),.00218 if flags else .00124,.87,bump)
+    f.set('Specular IOR Level',.298 if flags else .387)
 
 
 def stone(name, rgb, period=1.66, var=.2, grain=.0012, metal=0., roughness=.73,
@@ -192,6 +280,10 @@ def stone(name, rgb, period=1.66, var=.2, grain=.0012, metal=0., roughness=.73,
                             f.mul(b,.096)))
     normal = f.relief(f.add(image,f.mul(b,.45)),grain*1.72,.72)
     f.relief(micro,grain*.62,.58,normal)
+    if name.startswith(('汀步花岗石','园路缘石','台基芝麻灰','压顶米石','柱脚磨石')):
+        aggregate(f,name)
+    elif name.startswith(('检查井回填','水泥方块','井圈旧铁','篦顶磨光')):
+        wear_finish(f,name)
     return f.ready()
 
 

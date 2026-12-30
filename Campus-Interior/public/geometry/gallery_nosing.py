@@ -15,11 +15,18 @@ FAN = TAG+'浅石扇形拼花平台'
 LIPS = (6,665,1785,2905)
 
 
+def north_turn(y):
+    """Additional westward setback of each lip within the north approach."""
+    turn = max(0.,y-107.5)
+    return -.016*turn*turn
+
+
 def ease(y):
-    # Fit the tangent at the curb and at the two visible door bays. Endpoints
-    # ease into the older stair on the south and remain fixed to the north.
+    # The classroom return and lawn corner retain their old tie-ins. The
+    # lower lip turns back towards the lake at the north approach. Keep the
+    # same horizontal displacement at every rise, including the inlays.
     f = (y-102.48)/(10.03 if y>102.48 else 12.3)
-    return .716*(.5+.5*cos(pi*min(1.,abs(f))))
+    return .716*(.5+.5*cos(pi*min(1.,abs(f))))+north_turn(y)
 
 
 def bend(ob):
@@ -35,13 +42,70 @@ def bend(ob):
             p.x += ease(p.y)
             v.co = inv@p
     ob.data.update()
-    ob['HZ2_依据'] = '从园路折角反望教室，结合廊下反向照片估算弧阶走向，保留四级原踏面及上层拼花。'
+    ob['HZ2_依据'] = '根据教室廊口、园路折角及长廊三个方向估计弧阶曲线，保留四级踏面标高及上层拼花。'
     for i,slot in enumerate(ob.material_slots):
         if i<3:
             slot.link = 'OBJECT'
             slot.material = stone('阶面温灰',(.324,.302,.252),1.899,.193,.00164,
                                   tile='granite_tile',avg=.122) if i!=1 else stone(
                                       '阶边磨石',(.266,.245,.201),1.673,.193,.0017)
+
+
+def refit_caps(ob):
+    """Reuse each tread and trim outline after bending it. Flat triangles
+    inherited from straight runs can overlap on the new concave profile.
+    Preserve the separate trim holes, vertex order and material. Reproject
+    the horizontal metric UVs on the bent coordinates like metric_uv.
+    """
+    import bmesh
+    from mathutils.geometry import tessellate_polygon
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        bm.verts.index_update()
+        layers = list(bm.loops.layers.uv.values())
+        require(all(layer.name=='公制投影' for layer in layers),'Unknown stair UV')
+        require(len(bm.verts)==4352,'Trimmed stair required')
+        for start,outer,inner in ((0,55,0),(220,56,55),
+                                  (664,93,0),(1036,94,93),
+                                  (1784,93,0),(2156,94,93),
+                                  (2904,93,0),(3276,94,93)):
+            count = outer+inner
+            for bottom in (False,True):
+                first = start+bottom*count
+                vs = [bm.verts[j] for j in range(first,first+count)]
+                fs = {f for v in vs for f in v.link_faces}
+                need = count if inner else count-2
+                require(len(fs)==need and all(len(f.verts)==3 for f in fs) and
+                        {v for f in fs for v in f.verts}==set(vs),'Stair cap outline')
+                mats = {f.material_index for f in fs}
+                require(len(mats)==1,'Cap material')
+                pts = [(ob.matrix_world@v.co).xy for v in vs]
+                rings = [pts[:outer]]+([pts[outer:]] if inner else [])
+                triangles = tessellate_polygon(rings)
+                require(len(triangles)==need,'Cap triangulation')
+                edges = {e for f in fs for e in f.edges}
+                for f in sorted(fs,key=lambda f:tuple(v.index for v in f.verts)):
+                    bm.faces.remove(f)
+                for e in sorted(edges,key=lambda e:tuple(v.index for v in e.verts)):
+                    if e.is_valid and not e.link_faces:
+                        bm.edges.remove(e)
+                for i,j,k in triangles:
+                    cross = (pts[j]-pts[i]).cross(pts[k]-pts[i])
+                    require(abs(cross)>1.e-8,'Flat stair sliver')
+                    if (cross>0)==bottom:
+                        j,k = k,j
+                    f = bm.faces.new((vs[i],vs[j],vs[k]))
+                    f.material_index = next(iter(mats))
+                    for p in f.loops:
+                        x,y = pts[p.vert.index-first]
+                        for layer in layers:
+                            p[layer].uv = x,-y if bottom else y
+        bm.to_mesh(ob.data)
+    finally:
+        bm.free()
+    ob.data.update()
 
 
 def foot(ob,idx):
@@ -57,7 +121,10 @@ def shoulder(st,ob,deck):
     def edge(x):
         v = a.lerp(b,(x-a.x)/(b.x-a.x))
         return Vector((v.x,v.y+.047))
-    end = list(map(edge,(-43.567,-43.17,-42.766,-42.359,-39.576)))
+    # Continue each lip towards the exposed apron before turning into the
+    # deck. The fourth edge meets the end of the granite cap. Its inner end
+    # stays put against the teaching wing.
+    end = list(map(edge,(-44.304,-43.977,-43.65,-43.323,-39.576)))
     g = Shape()
     trim = ob.material_slots[1].material
     surface = ob.material_slots[0].material
@@ -68,15 +135,21 @@ def shoulder(st,ob,deck):
         p = u.xy+Vector((.0005,-.009))
         q = v.xy+Vector((-.01,-.009))
         extent = u.z
-        section(g,[tuple(p),tuple(q),tuple(end[-1]),tuple(end[k])],
-                extent-.207 if k else -.078,extent,surface)
+        # At the top course take up the 16 mm change in grade across the
+        # apron, instead of leaving a vertical edge at the old deck.
+        ramp = extent-(foot(deck,101).z+.0008) if k==3 else 0.
+        plate = [p,q,end[-1],end[k]]
+        g.shell([(*x,extent-.207 if k else -.078) for x in plate],
+                [(*x,extent-(ramp if j>1 else 0.)) for j,x in enumerate(plate)],surface)
         edgevec = (end[k]-p).normalized()
         d = Vector((-edgevec.y,edgevec.x))
         a1,b1 = p+tang*.012,end[k]-edgevec*.039
-        section(g,[tuple(a1+d*.024),tuple(b1+d*.024),tuple(b1-d*.035),
-                   tuple(a1-d*.035)],extent-.028,extent+.0058,trim)
+        band = [a1-d*.035,b1-d*.035,b1+d*.024,a1+d*.024]
+        g.shell([(*x,extent-.028) for x in band],
+                [(*x,extent+.0058-(ramp if j in (1,2) else 0.))
+                 for j,x in enumerate(band)],trim)
     st.add('廊道','廊口接弧阶的扇面收口',g,
-           note='原台基延伸至教学楼梯端，逐级从可见弧边接到廊面。被遮住的角为插值。')
+           note='北端各级沿可见弧边接到廊面，按廊柱和台基边缘约束，遮挡处为插值。')
 
 
 def front(st,ob):
@@ -137,8 +210,10 @@ def front(st,ob):
             segment(lo,hi,((-.009,bottom),(.018,bottom),(.018,-.011),(-.009,-.011)),joint)
             segment(lo+.0018,hi-.0018,((-.012,bottom),(.018,bottom),(.018,-.017),
                                       (-.012,-.017)),rng.choice(risers))
-            segment(lo+.0018,hi-.0018,((-.028,-.036),(.048,-.036),(.048,.0076),
-                     (-.019,.0076),(-.028,.001)),rng.choice(lip))
+            # Keep the round front edge. The back feather sits almost flush
+            # with the tread in the reverse view from the end of the gallery.
+            segment(lo+.0018,hi-.0018,((-.028,-.036),(.054,-.036),(.054,.00065),
+                     (.018,.0076),(-.019,.0076),(-.028,.001)),rng.choice(lip))
     st.add('廊道','弧阶分石与倒角',g,note='沿四条踏步边逐块分石，收口厚度、石长及纹理为估计。')
 
 
@@ -150,6 +225,7 @@ def install(st,deck):
     shoulder(st,ob,deck)
     front(st,ob)
     gallery_return.install(st,ob)
+    refit_caps(ob)
     footing = sc.objects[TAG+'教学廊柱脚和落水管']
     for i,m in enumerate(footing.data.materials):
         if m.name==TAG+'米灰墙裙':

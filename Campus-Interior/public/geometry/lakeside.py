@@ -197,7 +197,7 @@ def gallery(st,m):
         g = Shape()
         cases.arcs(g,(q-p).length-.045,m)
         cases.splice(braces,transform(g,place(mid.x,mid.y,0,atan2(u.y,u.x))))
-    st.add('柱廊','五跨座下弧形钢托',braces)
+    st.add('柱廊','四跨座下弧形钢托',braces)
     import gallery_plaque
     g = gallery_plaque.make(m)
     mark = writer(st,place(-42.477,114.346,0,-.62))
@@ -252,7 +252,7 @@ def verify():
     require(len(sc.objects[TAG+'直廊与展窗端柱'].data.vertices)==288,'Straight gallery posts')
     for name in ('东端面砖与纪年带','两扇深柜与上亮窗','翻书与分叉树干','竺可桢长廊柱牌',
                  '教学廊柱脚和落水管','化学基地铜牌和门右导览',
-                 '五跨座下弧形钢托','五级弧形石阶与压边','展墙左端红筒','梯脚至旧石坪补面',
+                 '四跨座下弧形钢托','五级弧形石阶与压边','展墙左端红筒','梯脚至旧石坪补面',
                  '直廊上窗短竖梃','廊口双盏半碗灯','贴廊弧路与东阶接面','草缝汀步小径','泄水篦与双孔方盖','绿漆矮灯'):
         require(TAG+name in sc.objects,'Gallery part missing '+name)
     import gallery_nosing

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Pruned broadleaf shrubs local to the lakeside walk in 31.
 
-Keep the roots and clipped envelope surveyable. The individual forks, leaves
-and sparse young tips are deterministic variations, not measured specimens.
+The outdoor hedge has curved blades and a packed cuticle map. Close leaves
+rotate on their shoots to avoid other blades within the same shrub. Forks,
+leaves and sparse young tips are deterministic estimates.
 """
 from math import cos, sin, tau, pi
 from random import Random
@@ -57,22 +58,143 @@ _TIP = _model(((0.,0.), (.164,-.692), (.463,-.978), (.776,-.727),
                (1.,0.), (.744,.747), (.471,.982), (.192,.691)))
 
 
+# Margins pass through additional points between the sections carrying a
+# midrib. A shared rim closes both sides, with no opaque or transparent card.
+def _strip(distances,knots):
+    stations = []
+    top = []
+    under = {}
+    def add(t,w=0,depth=0):
+        stations.append((t,w,depth))
+        return len(stations)-1
+    def triangle(i,j,k,flip):
+        if i!=k and j!=k and i!=j:
+            top.append((k,j,i) if flip else (i,j,k))
+    centre = add(0.)
+    margins = [[centre],[centre]]
+    for index,t in enumerate((*distances,1.)):
+        if t<1.:
+            for line,w in zip(margins,(-1,1)):
+                line.append(add(t,w))
+            if index not in knots:
+                continue
+            end = add(t,0,1)
+            under[end] = add(t,0,-1)
+        else:
+            end = add(1.)
+            for line in margins:
+                line.append(end)
+        for side,line in enumerate(margins):
+            middle = line[1]
+            triangle(line[0],middle,centre,side)
+            triangle(middle,end,centre,side)
+            if len(line)>2:
+                triangle(middle,line[2],end,side)
+            margins[side] = line[-1:]
+        centre = end
+    bottom = [tuple(under.get(k,k) for k in reversed(face)) for face in top]
+    return stations,tuple(top+bottom)
+
+
+_SHORT = _strip((.135,.291,.508,.742,.888),(1,3))
+_OVAL = _strip((.122,.247,.422,.591,.748,.89),(1,3,4))
+_NEW = _strip((.109,.211,.342,.537,.703,.836,.931),(1,3,5))
+
+
 def _radial(a):
     return Vector((cos(a),sin(a),0.))
 
 
 class _Hedge:
-    def __init__(self, seed, kind, leaves, wood):
+    def __init__(self, seed, kind, leaves, wood, *, close=False):
         self.kind = kind
         self.rng = Random(seed)
         self.leaves, self.wood = leaves, wood
         self.g = Shape()
         self.uv = []
+        self.pending = []
+        self.close = close
         self.count = self.red = 0
 
     def stem(self, start, end, r, tip, sides=3):
+        start_face = len(self.g.faces)
         self.g.rod(start,end,r,self.wood,sides,tip)
+        self.attachment = range(start_face,len(self.g.faces))
         self.uv.extend([(0.,0.)]*(2*sides))
+
+    def broadleaf(self,p,u,side,normal,length,half,bend,roll,twist,cup,colour,model):
+        stations,faces = _SHORT if model is _SMALL else (_OVAL if model is _BASIC else _NEW)
+        points,uv = [],[]
+        phase = twist*14.+roll*6.73
+        curve = (.58+5.15*bend)*.417
+        for t,w,depth in stations:
+            tilt = roll+twist*t+.04*sin(5.*t+phase)
+            v = cos(tilt)*side+sin(tilt)*normal
+            n = u.cross(v)
+            drift = .17*sin(phase)*sin(3.74*t)
+            arc = length*curve*t*(.79-t)
+            centre = p+length*t*u+half*drift*v+arc*normal
+            width = sin(pi*t)**(.637+.08*cos(phase))*(.875+.237*t)
+            reach = half*width*w*(1.+w*.063*sin(8.5*t+phase))
+            rise = abs(reach)*(.79*cup+.069*sin(11.2*t+phase+w))
+            rise += depth*.000173*(1.-.43*t)*width
+            points.append(centre+reach*v+rise*n)
+            uv.append((.5+.456*w*width,t))
+        self.pending.append((points,faces,uv,colour,self.attachment))
+
+    def space_leaves(self):
+        """Place the outer buds first. Rotate blades at the petiole if pierced."""
+        from mathutils.bvhtree import BVHTree
+        keep = []
+        pending,self.pending = self.pending,[]
+        stems = BVHTree.FromPolygons(self.g.verts,self.g.faces)
+        for step,(yaw,pitch,shrink) in enumerate(((0.,0.,1.),(.79,.37,1.),
+                          (-.86,-.23,.986),(.37,-.391,.967),(-.38,.42,.952),
+                          (1.292,-.244,.92),(-1.31,.147,.904),(1.72,.20,.862))):
+            if not pending:
+                break
+            vertices,faces,owner,blades,distal = [],[],[],[],set()
+            for j,(points,polys,uv,colour,_) in enumerate(pending):
+                if step:
+                    p = points[0]
+                    side = _Z.cross(points[-1]-p).normalized()
+                    v = Matrix.Rotation(yaw,3,'Z') @ Matrix.Rotation(pitch,3,side)
+                    points = [p+shrink*(v@(q-p)) for q in points]
+                start = len(vertices)
+                vertices.extend(points)
+                distal.update(len(faces)+i for i,triangle in enumerate(polys) if 0 not in triangle)
+                faces.extend((a+start,b+start,c+start) for a,b,c in polys)
+                owner.extend([j]*len(polys))
+                blades.append(points)
+            tree = BVHTree.FromPolygons(vertices,faces,all_triangles=True)
+            blocked = {owner[i] for fixed in keep for i,k in tree.overlap(fixed)}
+            # Allow the stem to enter only its own petiole.
+            for i,k in tree.overlap(stems):
+                j = owner[i]
+                if k not in pending[j][4] or i in distal:
+                    blocked.add(j)
+            adjacent = [set() for _ in pending]
+            for i,k in tree.overlap(tree):
+                a,b = owner[i],owner[k]
+                if a!=b and a not in blocked and b not in blocked:
+                    adjacent[a].add(b)
+                    adjacent[b].add(a)
+            # Prefer new red tips, then choose a sparse independent set.
+            order = sorted(range(len(pending)),key=lambda i:(pending[i][3]<7,len(adjacent[i])))
+            for j in order:
+                if j not in blocked:
+                    blocked.update(adjacent[j])
+            for j,(_,polys,uv,colour,_) in enumerate(pending):
+                if j in blocked:
+                    continue
+                self.g.solid(blades[j],polys,self.leaves[colour],range(len(polys)))
+                self.uv.extend(uv)
+                self.count += 1
+                self.red += colour>=7
+            accepted = [f for f,j in zip(faces,owner) if j not in blocked]
+            if accepted:
+                keep.append(BVHTree.FromPolygons(vertices,accepted,all_triangles=True))
+            pending = [b for j,b in enumerate(pending) if j in blocked]
 
     def blade(self, p, angle, pitch, colour, model=_BASIC):
         points,faces,uv = model
@@ -94,6 +216,9 @@ class _Hedge:
         u = cos(pitch)*_radial(angle)+sin(pitch)*_Z
         side = _radial(angle+pi/2)
         normal = u.cross(side)
+        if self.close:
+            self.broadleaf(p,u,side,normal,length,half,bend,roll,twist,cupping,colour,model)
+            return
         pts = []
         for i,(t,w) in enumerate(points):
             tilt = roll+(t-.5)*twist
@@ -126,7 +251,8 @@ class _Hedge:
         lean = pitch*.38+rand(-.46,.079)
         flush = pitch>.05 and self.rng.random()<.054
         for j in range(n):
-            t = .665+.335*(j+rand(.05,.98))/n
+            t = (j+rand(.05,.98))/n
+            t = .51+.49*t if self.close else .665+.335*t
             a = angle+sin(2.39996*j+phase)*rand(.96,1.98)
             colour = self.rng.choice((0,1,1,2,2,2,3,3,4))+tint
             if self.kind=='紫叶':
@@ -169,6 +295,8 @@ class _Hedge:
                 elif self.kind=='紫叶':
                     reach *= .922+.089*sin(pi*h)
                 z = .1+2*rz*h+.019*sin(7*a)+rand(-.039,.041)
+                if self.close:
+                    z += .033*sin(4.*a+row*.84)*sin(pi*h)
                 centre = v*reach+_Z*z
                 fork = root.lerp(centre,rand(.47,.64))+tangent*rand(-.041,.043)-_Z*.035
                 self.stem(root,fork,.0063,.0038,4)
@@ -176,6 +304,11 @@ class _Hedge:
                 for k in range(n):
                     across = width*((k+.5+rand(-.26,.26))/n-.5)
                     end = centre+tangent*across+out*rand(-.048,.029)+_Z*rand(-.075,.075)
+                    if self.close:
+                        # Alternate outward and inward shoots through the middle
+                        # of each clipped flank to soften horizontal rows.
+                        swing = sin((k+.5)*2.7+3.*a+1.14*row)
+                        end += .061*sin(pi*h)*swing*_Z
                     if self.kind=='修剪' and self.rng.random()<.043:
                         end += _Z*rand(.022,.069)+out*.023
                     self.spray(fork,end,a+rand(-.46,.46),pitch)
@@ -197,6 +330,8 @@ class _Hedge:
         x,y,z,rx,ry,rz,yaw = site
         require(np.isfinite(site).all() and min(rx,ry,rz)>.18,'Invalid clipped hedge dimensions')
         self.grow(rx,ry,rz)
+        if self.pending:
+            self.space_leaves()
         self.fit(x,y,z,rx,ry,rz)
         ob = st.add('绿篱',label,self.g,origin=(x,y,z),angle=yaw)
         me = ob.data
@@ -231,7 +366,7 @@ def install(st,arc,sites,purple_sites=(),narrow_sites=()):
             label = kind+'绿篱%02d'%(i+1)
             if i==0 or (kind=='修剪' and i==1):
                 seed = {'修剪':41,'紫叶':46,'细叶':48}[kind]+198*i
-                data = _Hedge(seed,kind,leaves,wood).add(st,label,site)
+                data = _Hedge(seed,kind,leaves,wood,close=kind=='修剪').add(st,label,site)
                 prototype = d.objects[data['name']]
                 _,_,_,width,depth,height,_ = site
                 reports.append(data)
@@ -249,15 +384,63 @@ def install(st,arc,sites,purple_sites=(),narrow_sites=()):
     return reports
 
 
+def _cuticle():
+    """Generate a packed lamina map. Channels hold tint, relief and roughness."""
+    width,height = 256,512
+    y,x = np.mgrid[:height,:width]
+    x,t = (x+.5)/(.5*width)-1., (y+.5)/height
+    # The central rib tapers toward the tip. Smaller veins branch out,
+    # curving toward the tip and fading before they reach the margin.
+    u = np.abs(x)
+    w = .913*np.sin(np.pi*t)**.66*(.858+.246*t)
+    radial = u/(w+.01)
+    rib = np.exp(-np.square(x/(.024-.018*t)))
+    side = np.sign(x)
+    a = t*9.07+.163*side-.243*np.sin(7.*t)
+    v = a-1.77*u-.66*u*u-.084*np.sin(6.*u+a)
+    end = np.clip(1.7-1.51*radial,0.,1.)
+    strength = end*(.68+.31*np.cos(14.3*t))
+    lateral = np.exp(-np.square((v-np.rint(v))/(.023+.022*end)))*strength
+    forks = 17.5*t+9.5*u+.83*np.cos(v*4.)+.43*np.sin(22.*u)
+    net = np.exp(-180.*np.square(forks-np.rint(forks)))*end
+    grain = np.random.default_rng(1273)
+    def noise(cols,rows):
+        base = grain.standard_normal((rows+1,cols+1))
+        x0,y0 = (x+1.)*(cols*.499), t*rows
+        i,j = x0.astype(int),y0.astype(int)
+        p,q = x0-i,y0-j
+        p,q = p*p*(3.-2.*p),q*q*(3.-2.*q)
+        return ((1.-q)*(base[j,i]*(1.-p)+base[j,i+1]*p)
+                  +q*(base[j+1,i]*(1.-p)+base[j+1,i+1]*p))
+    field = .59*noise(8,17)+.28*noise(18,36)+.13*noise(38,75)
+    pores = .61*noise(71,143)+.39*noise(107,212)
+    fine = .43*net+.95*pores
+    margin = np.clip((radial-.868)*5.41,0.,1.)
+    shade = .448+.14*t+.018*side+.096*field+.046*fine+.043*margin
+    shade += (.571-.22*t)*rib+.273*lateral
+    bump = .422+.133*field+.089*fine+.472*rib+.248*lateral+.129*margin
+    rough = .306+.041*field+.057*pores+.041*margin+.088*rib
+    name = TAG+'常绿叶脉与蜡质'
+    require(name not in d.images,'Hedge texture collision')
+    img = d.images.new(name,width=width,height=height,alpha=False,float_buffer=False)
+    img.colorspace_settings.name = 'Non-Color'
+    rgba = np.stack((shade,bump,rough,np.ones_like(shade)),axis=-1)
+    img.pixels.foreach_set(np.clip(rgba,0.,1.).astype('f').ravel())
+    img.update()
+    img.pack()
+    return img
+
+
 def bind():
-    """Share arbor's packed relief after arbor.apply without editing its materials."""
+    """Use arbor's relief for small and narrow leaves. Pack the cuticle once."""
     atlas = d.images[RELIEF]
     require(atlas.packed_file and tuple(atlas.size)==(128,256),'Missing packed leaf relief')
+    wax = _cuticle() if d.materials.get(_LEAF+'修剪0') else None
     for kind,(tones,_) in _PALETTES.items():
         for i,rgb in enumerate(tones):
             m = d.materials.get(_LEAF+kind+str(i))
             if m:
-                _bind_leaf(m,rgb,atlas)
+                _bind_leaf(m,rgb,wax if kind=='修剪' else atlas)
     return dict(relief=atlas.name,uv=UV)
 
 
@@ -268,7 +451,11 @@ def _bind_leaf(m, rgb, atlas):
     surface = next(n for n in nodes if n.type=='BSDF_PRINCIPLED')
     require(not surface.inputs[0].is_linked,'Hedge already bound')
     surface.inputs['IOR'].default_value = 1.37
-    surface.inputs['Specular IOR Level'].default_value = .271 if '细叶' in m.name else .127
+    surface.inputs['Specular IOR Level'].default_value = .184 if '细叶' in m.name else .093
+    broad = '修剪' in m.name
+    if broad:
+        surface.inputs['IOR'].default_value = 1.445
+        surface.inputs['Specular IOR Level'].default_value = .212
     uv = nodes.new('ShaderNodeUVMap')
     uv.uv_map = UV
     uv.location = (-1670,400)
@@ -280,11 +467,20 @@ def _bind_leaf(m, rgb, atlas):
     tint = nodes.new('ShaderNodeMixRGB')
     tint.blend_type = 'MULTIPLY'
     tint.inputs[0].default_value = .95
-    broad = '修剪' in m.name
     narrow = '细叶' in m.name
-    tint.inputs[1].default_value = tuple(c*1.83 for c in rgb)+(1.,)
+    cast = (.764,.848,.809) if narrow else ((1.,1.,1.) if broad else (1.13,.966,.936))
+    tint.inputs[1].default_value = tuple(c*1.83*k for c,k in zip(rgb,cast))+(1.,)
     tint.location = (-1110,400)
-    link(tex.outputs['Color'],tint.inputs[2])
+    shade = relief = tex.outputs['Color']
+    if broad:
+        layer = nodes.new('ShaderNodeSeparateColor')
+        layer.location = (-1318,465)
+        tex.location = (-1616,430)
+        uv.location = (-1824,451)
+        link(shade,layer.inputs[0])
+        shade,relief = layer.outputs[0],layer.outputs[1]
+        link(layer.outputs[2],surface.inputs['Roughness'])
+    link(shade,tint.inputs[2])
     # Lower shoots show paler undersides. Smooth the transition into
     # the darker, waxy upper leaves in each shrub's own coordinates.
     coords = nodes.new('ShaderNodeTexCoord')
@@ -298,7 +494,7 @@ def _bind_leaf(m, rgb, atlas):
     link(xyz.outputs[2],value.inputs[0])
     value.inputs[1].default_value = .30
     value.inputs[2].default_value = .84 if broad else .892
-    lighter,upper = (3.13,.356) if broad else ((.69,1.20) if narrow else (2.52,.768))
+    lighter,upper = (3.13,.356) if broad else ((.925,.81) if narrow else (2.384,.629))
     value.inputs[3].default_value = lighter
     value.inputs[4].default_value = upper
     variation = nodes.new('ShaderNodeVectorMath')
@@ -311,7 +507,10 @@ def _bind_leaf(m, rgb, atlas):
     bump.inputs['Strength'].default_value = .16
     bump.inputs['Distance'].default_value = .00059
     bump.location = (-1110,20)
-    link(tex.outputs['Color'],bump.inputs['Height'])
+    if broad:
+        bump.inputs['Strength'].default_value = .51
+        bump.inputs['Distance'].default_value = .000586
+    link(relief,bump.inputs['Height'])
     link(bump.outputs['Normal'],surface.inputs['Normal'])
     # The closed rim has two skins. Let transmitted rays leave through the
     # reverse face without shading the leaf twice.
@@ -319,7 +518,7 @@ def _bind_leaf(m, rgb, atlas):
     through.blend_type = 'MULTIPLY'
     through.inputs[0].default_value = 1.
     through.use_clamp = True
-    through.inputs[2].default_value = (1.75,1.90,1.78,1.) if broad else (1.73,1.89,1.8,1.)
+    through.inputs[2].default_value = (1.73,1.94,1.62,1.) if broad else (1.73,1.89,1.8,1.)
     link(variation.outputs[0],through.inputs[1])
     scatter = nodes.new('ShaderNodeBsdfTranslucent')
     link(through.outputs[0],scatter.inputs['Color'])
