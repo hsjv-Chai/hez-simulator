@@ -523,6 +523,9 @@ def main(src,target):
     if full:
         import arbor_check
         result['trees']=arbor_check.verify(report['trees'])
+        import summit_crown
+        result['summit_crown']=summit_crown.verify()
+        check(result['summit_crown']==report['summit_crown'],'Summit branch readback')
         joined_scene=scene('31')
         check(joined_scene.frame_current==156,'Badminton opening frame')
         check('场地基底' in joined_scene.objects and '合 · 场地基底' not in joined_scene.objects,'Slab')
