@@ -128,6 +128,7 @@ __pycache__/
 !/Campus-Interior/public/geometry/heqin.py
 !/Campus-Interior/public/geometry/heqin_base.py
 !/Campus-Interior/public/geometry/heqin_supports.py
+!/Campus-Interior/public/geometry/international_reference.py
 !/Campus-Interior/public/geometry/joinery.py
 !/Campus-Interior/public/geometry/kit.py
 !/Campus-Interior/public/geometry/lockers.py

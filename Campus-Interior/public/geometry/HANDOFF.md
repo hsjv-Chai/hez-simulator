@@ -1,6 +1,22 @@
 # 滨江合模交接
 
-[当前建模 PR](https://github.com/hsjv-Chai/hez-simulator/pulls?q=is%3Apr+is%3Aopen+author%3ALoughshinny102) · [r12 交接](https://github.com/hsjv-Chai/hez-simulator/pull/2) · [分区与验收](README.md) · [查看新消息](team_inbox.py)
+[国际部 PR](https://github.com/hsjv-Chai/hez-simulator/pulls?q=is%3Apr+head%3Amodel%2Finternational-department) · [协作方建模 PR](https://github.com/hsjv-Chai/hez-simulator/pulls?q=is%3Apr+is%3Aopen+author%3ALoughshinny102) · [r13–r16.2 交接](https://github.com/hsjv-Chai/hez-simulator/pull/3) · [r12 交接](https://github.com/hsjv-Chai/hez-simulator/pull/2) · [分区与验收](README.md) · [查看新消息](team_inbox.py)
+
+## 国际部 · 待补充素材
+
+以合入 PR #3 的 `main`（`d23256e`）为起点。以下记录 r16.2 整校工程里的现有机位。等补充素材到位，再核对现场布局、尺寸和接入位置。
+
+| 场景 | 机位 | 可对照的内容 |
+| --- | --- | --- |
+| 15 | 第 1 帧 | 前庭、折角门厅与门廊 |
+| 17 | 第 5、6 帧 | 拱梁、拉杆和北侧屋顶 |
+| 35 | 活动相机 | 西区大阶备选，单独与原前庭比对 |
+
+场景 01、15、17、31 共用部分构件。按[构建说明](README.md#生成和复验)生成整校工程后，可用[只读检查脚本](international_reference.py)列出相机，核对六个共用构件及场景 35 的备选状态。脚本不会切换机位或保存工程。
+
+```sh
+blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 campus.blend --python geometry/international_reference.py
+```
 
 ## 二中之巅钢梯口 `BJ-GEO-1.2.0-r16.2`
 
