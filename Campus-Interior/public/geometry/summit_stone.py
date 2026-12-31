@@ -392,32 +392,45 @@ def back(st,p,ink):
     # Charcoal skirting rises on the far cheek beside the second tread.
     g.box(-1.652,3.058,BASE+.245,.348,.046,.478,p['plinth'])
     g.box(-1.662,3.051,BASE+.488,.384,.058,.029,p['inlay'])
-    # Beam grid and returns bound the aperture. No slab across the stair.
-    for x in (-2.761,2.764):
-        cuboid(g,x-.085,-3.109,TOP-.367,x+.085,NY,TOP-.165,p['plaster'])
-    for y in (-2.823,.989):
-        cuboid(g,-NX,y-.083,TOP-.347,NX,y+.083,TOP-.161,p['plaster'])
+    # The transverse beam meets the deep return next to the white riser.
+    # The underside lines were fitted jointly from three views. Leave
+    # open space behind the web and between the two stair cheeks.
+    from summit_parts import W,E,N,S
+    near,far,low=2.346,2.659,TOP-1.
+    cuboid(g,near,-3.109,low,far,NY,TOP-.169,p['plaster'])
+    for left,right in ((-NX,near),(far,NX)):
+        cuboid(g,left,-2.524,low,right,-2.212,TOP-.169,p['plaster'])
+    # Short wall return and inset under the landing.
+    cuboid(g,3.004,-3.109,TOP-1.10,NX+.011,NY,TOP-.168,p['plaster'])
+    cuboid(g,-2.846,-3.109,TOP-.367,-2.676,NY,TOP-.165,p['plaster'])
+    # Level ceiling adjacent to the opening. The short painted header
+    # continues over the lock. It does not cross the open stair.
+    cuboid(g,-2.676,-2.212,TOP-.358,near,1.095,TOP-.164,p['plaster'])
+    cuboid(g,-2.676,1.095,TOP-.588,-.786,NY,TOP-.164,p['plaster'])
+    cuboid(g,-.786,1.095,TOP-.333,W,NY,TOP-.164,p['plaster'])
     cuboid(g,-NX,1.052,TOP-.184,-2.644,NY,TOP-.129,p['lime'])
     for x,X,y,Y in ((-NX,-2.64,-3.143,NY),(2.64,NX,-3.143,NY),
                     (-2.64,2.64,-3.143,-2.722),(-2.64,2.64,2.722,NY)):
         cuboid(g,x,y,TOP-.178,X,Y,TOP-.038,p['lime'])
-    # Short cheeks hung from the soffit at the final treads. They meet
-    # the opening on the upper floor; the left return is a painted wall.
-    from summit_parts import W,E,N,S
     cuboid(g,W,N-.007,TOP-.895,E,N+.105,TOP-.173,p['plaster'])
     ink.patch((W,N-.008,TOP-.895),(1,0,0),UPRIGHT,E-W,.681,'tile',801)
-    cuboid(g,W,N-.027,TOP-.91,E,N-.005,TOP-.879,p['plinth'])
-    # Reverse views locate the joint on the opposite face just past the
-    # second bolt. Stop short of both the vertical gate and the tube rail.
+    # The back face is painted all the way to the underside.
+    cuboid(g,W,N-.027,TOP-.91,E,N-.005,TOP-.879,p['plaster'])
+    # The two panels stop just short of the gate and its tubular rail.
     x0,x1,seam=W+.033,E-.025,.535
     front,bottom=1.308,TOP-.604
-    cuboid(g,x0,S-.078,TOP-.731,x1,front-.024,TOP-.184,p['plaster'])
     cuboid(g,x0,S+.021,TOP-.185,x1,front-.024,TOP-.011,p['plaster'])
     cuboid(g,x0,S+.02,TOP-.012,x1,front+.002,TOP+.0063,p['iron'])
     for l,(left,right) in enumerate(((seam+.004,x1),(x0,seam-.004))):
         _panel(g,p,ink,(right,front,bottom),(-1,0,0),right-left,.589,'opal',809+l)
-    cuboid(g,x0,front-.025,TOP-.731,x1,front-.003,bottom-.003,p['plaster'])
-    cuboid(g,x0,S-.08,TOP-.745,x1,front-.002,TOP-.72,p['plinth'])
+    # The narrow dark strip is on the stair side, below the glass.
+    # It does not wrap underneath the light return seen from the landing.
+    outer,base=1.078,TOP-.736
+    cuboid(g,x0,outer,base,near,front-.003,bottom-.003,p['plaster'])
+    cuboid(g,x0,outer,bottom-.003,near,front-.024,TOP-.168,p['plaster'])
+    cuboid(g,x1,front-.024,bottom-.003,near,front-.003,TOP-.165,p['plaster'])
+    cuboid(g,x0,front-.004,base+.001,x1,front+.005,base+.040,p['plinth'])
+    ink.patch((-.189,front+.0057,base+.006),(-1,0,0),UPRIGHT,.348,.028,'rail',817)
     st.add('五层过道','后墙白砖',detail)
     st.add('五层过道','后角板带与顶梁',g)
 

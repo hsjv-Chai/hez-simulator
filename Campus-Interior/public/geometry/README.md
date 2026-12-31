@@ -1,6 +1,6 @@
 # 杭州二中滨江校区 · 室外轮廓和室内接缝
 
-版本 `BJ-GEO-1.2.0-r16.1`。[二中之巅](#二中之巅实拍校正)按连续实拍重做楼梯、休息区和玻璃顶层，保留[竺可桢长廊八个对照机位](#湖廊近景试点)。这组 Blender 脚本从 [v1.2.0 原件](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip) 构建两份可编辑的本地副本。沿用原工程的米制坐标和室内分区，按近期实景和几何检查结果调整局部。构建与复验无需网络素材，不运行工程内嵌脚本。出图可单独执行。
+版本 `BJ-GEO-1.2.0-r16.2`。[二中之巅](#二中之巅实拍校正)按连续实拍重做楼梯、休息区和玻璃顶层，保留[竺可桢长廊八个对照机位](#湖廊近景试点)。这组 Blender 脚本从 [v1.2.0 原件](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip) 构建两份可编辑的本地副本。沿用原工程的米制坐标和室内分区，按近期实景和几何检查结果调整局部。构建与复验无需网络素材，不运行工程内嵌脚本。出图可单独执行。
 
 ## 生成和复验
 
@@ -72,7 +72,8 @@ blender --background --factory-startup --disable-autoexec --offline-mode --threa
 - [休息区](summit_lounge.py)保留橙色双人位、两张单人位和木茶几。[长廊](summit_hall.py)按日常空置状态处理，柜列远端沿用旧开间推排。[留言层](summit_ink.py)只模拟线条的颜色、疏密和走向，纹理在构建时生成并打包。出口活动网片的形态键「放下」默认为 0，便于试走，设为 1 可看拍摄时横在出口的状态。实际收束方式待核。
 - [整校衔接](summit_shell.py)只替换 31 中与现场冲突的旧墙衬和楼板等分支，保留 01。三层至四层没有连续参照，接梯位置和半层平台作暂定处理。门外只校正局部落脚面。窗外加了一支可拆的[近窗树冠](summit_crown.py)，枝条路径和树种借用附近原树推定。
 - [通行复验](summit_walk.py)覆盖转角、前后踏沿、头顶和横向障碍，按网片收起状态检查。模型内的探测值只用于找穿插和断路。
-- [对照出图](render_summit.py)在渲染进程中使用同工程的周边建筑、同一个阴天天空和固定的每机曝光，临时放下网片。建议分目录对照 r15.1 与 r16.1。旧版部分机位被近墙或楼板挡住，可对两版都加 `--probe` 单独看近处遮挡。另用 `--pano --width 8192` 可在网片收起时输出 12 张等距柱状全景。两种模式不可混用，均不回写工程。
+- r16.2 结合钢梯两侧的视线校正了[梁底与墙面](summit_stone.py)、[门架到扶手间的横档](summit_flight.py)和[白管的绕梁段](summit_gate.py)。在整校 31 的 1401 帧看浅色梁底，461 帧看玻璃留言板下方的侧边。横梁高度和走管方向由多帧估计，隐藏部分仍是试配。
+- [对照出图](render_summit.py)在渲染进程中使用同工程的周边建筑、同一个阴天天空和固定的每机曝光，临时放下网片。建议分目录对照 r15.1 与 r16.2。旧版部分机位被近墙或楼板挡住，可对两版都加 `--probe` 单独看近处遮挡。另用 `--pano --width 8192` 可在网片收起时输出 12 张等距柱状全景。两种模式不可混用，均不回写工程。
 
 ```sh
 blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 --python geometry/render_summit.py -- campus.blend tower-images --sky sky.exr --width 3840 --samples 256 --refine

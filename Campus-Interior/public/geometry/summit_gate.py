@@ -267,14 +267,18 @@ def _water(st, p, base):
     h = base+3.673
     y = 2.68
     r = .051
-    # The lower elbow enters the tiled wall. Higher up a short offset brings
-    # the riser past the beam. The far end steps down before returning into +Y.
+    # Seen from both the stair and the gate, the offset points away
+    # from the wall. It passes BELOW the deep beam before rising,
+    # with an inspection boss facing the flight on the inner elbow.
+    bend = 2.103
+    level = base+2.842
     path = [
         (3.055,Y,z),
         *smooth((X+.087,Y,z),(X,Y,z),(X,Y,z+.087),10),
-        *smooth((X,Y,h-.602),(X,Y,h-.566),(X,Y+.061,h-.543),5),
-        *smooth((X,y-.061,h-.38),(X,y,h-.359),(X,y,h-.323),5),
-        *smooth((X,y,h-.119),(X,y,h),(X-.119,y,h),10),
+        *smooth((X,Y,level-.108),(X,Y,level),(X-.108,Y,level),10),
+        *smooth((bend+.104,Y,level),(bend,Y,level),(bend,Y,level+.104),10),
+        *smooth((bend,Y,h-.119),(bend,Y,h),(bend,Y+.119,h),10),
+        *smooth((bend,y-.119,h),(bend,y,h),(bend-.119,y,h),10),
         *smooth((.839,y,h),(.720,y,h),(.720,y+.119,h),10),
         *smooth((.720,y+.127,h),(.720,y+.165,h),(.720,y+.197,h-.031),5),
         *smooth((.720,y+.265,h-.099),(.720,y+.297,h-.13),(.720,y+.335,h-.13),5),
@@ -290,22 +294,36 @@ def _water(st, p, base):
         collars.rod(a-u*.003,a,r+.0005,p[key],32,radius)
         collars.rod(b,b+u*.003,radius,p[key],32,r+.0005)
         collars.rod(a+u*.004,a+u*.008,radius+.0009,p['resin'],32)
-    for height in (z+.116, base+1.684, h-.648):
+    for height in (z+.116, base+1.684, level-.143):
         band((X,Y,height),(0,0,1))
-    band((X,y,h-.281),(0,0,1))
-    band((X,y,h-.161),(0,0,1),.064,.083)
-    band((X-.166,y,h),(1,0,0))
+    band((bend,Y,level+.177),(0,0,1))
+    band((bend,Y,level+.324),(0,0,1),.064,.083)
+    for x in (bend+.151,X-.159):
+        band((x,Y,level),(1,0,0))
+    band((bend-.166,y,h),(1,0,0))
     band((.891,y,h),(1,0,0))
     band((.720,3.046,h-.130),(0,1,0))
+    # Support above the offset, with a narrow, darker strip along the
+    # horizontal barrel. The fastening details are estimated.
+    anchor = 2.519
+    band((anchor,Y,level),(1,0,0),.056,.027)
+    collars.box(anchor,Y,19.586,.081,.07,.015,p['cuff'])
+    collars.rod((anchor,Y,level+.047),(anchor,Y,19.582),.008,p['edge'],10)
+    collars.rod((bend+.081,Y,level+.052),(X-.067,Y,level+.052),.0044,p['ash'],8)
+    # A second, smaller return can be seen beside the upper collar.
+    lift = level+.334
+    collars.box(2.342,Y,lift,.016,.097,.084,p['resin'])
+    collars.rod((bend+.052,Y,lift),(2.338,Y,lift),.013,p['cuff'],12)
+    collars.rod((bend+.061,Y,lift-.012),(2.332,Y,lift-.012),.004,p['ash'],8)
     for center,axis in [((3.055,Y,z),(-1,0,0)),((.720,WALL,h-.13),(0,-1,0))]:
         c, u = Vector(center), Vector(axis)
         collars.rod(c,c+u*.007,.076,p['cuff'],36,.073)
         collars.rod(c+u*.007,c+u*.013,.062,p['resin'],36,.060)
     # Inspection boss faces the stair, together with a concentric recessed plug.
-    k = h-.161
-    for d0,d1,radius,key in ((.034,.072,.037,'resin'),(.072,.075,.033,'cuff'),
+    k = level+.026
+    for d0,d1,radius,key in ((-.044,.072,.037,'resin'),(.072,.075,.033,'cuff'),
                               (.075,.078,.028,'edge'),(.078,.080,.021,'cuff')):
-        collars.rod((X-d0,y,k),(X-d1,y,k),radius,p[key],24)
+        collars.rod((bend-d0,Y,k),(bend-d1,Y,k),radius,p[key],24)
     # One painted saddle is backed by a wall anchor. The two small retaining
     # screws are offset from the pipe, clear of the glass panel above.
     k = base+1.089
@@ -330,7 +348,7 @@ def _water(st, p, base):
                 stroke.append((X+.0511*cos(t),Y+.0511*sin(t),h1+q*dh))
             if abs(da)+abs(dh)*20>.104 and abs(dh)>.003:
                 pipe(g,stroke,rng.uniform(.00085,.00145),p['ash'],5)
-    st.add(GROUP,'白管与错弯',g,note='V26 约 118、137、149 秒。弯位和走管长度估建，笔迹为合成短线。')
+    st.add(GROUP,'白管与错弯',g,note='V26 约 119、123、137、149 秒。梁下横弯按两侧试配，遮挡段与接头估建。')
     st.add(GROUP,'白管接箍与管卡',collars,note='可见承插宽边和侧接头，细小五金按比例补全。')
 
 

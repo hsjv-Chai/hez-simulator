@@ -131,31 +131,40 @@ def metal(st,p,ink):
             v=Vector((0,1,0)) if not i else Vector((-sign,0,0))
             ink.patch(origin-v*.014,UPRIGHT,v,.844,.028,'rail',873+side*2+i)
     # The steel locking frame straddles the flight. Keep the padlock outside the walking line.
-    gx=-.644
-    # Raise the estimated lintel sufficiently clear of the seventh tread.
-    gz=20.238
-    for s,y in enumerate((SOUTH-.047,NORTH+.057)):
+    # Lower and upper views show three diminishing bars between the
+    # rust-coloured jamb and the round grip. Keep the grip continuous.
+    gx=-.805
+    gz=19.986
+    jamb=SOUTH+.039
+    hinge=NORTH+.038
+    for s,y in enumerate((jamb,hinge)):
         h=run(gx)-.17
-        cuboid(grating,gx-.019,y-.021,h,gx+.019,y+.021,gz,p['old'])
-        beam(grating,(gx,y,h+.168),(gx,y+(.05 if not s else -.059),h+.168),.04,.045,p['iron'])
-    grating.box(gx,Y0,gz,.041,NORTH-SOUTH+.16,.039,p['old'])
-    # Five vertical strips, alternating ties and two latch tabs on the high side.
-    xg0,xg1=-1.198,-.592
-    for i in range(6):
-        x=xg0+(xg1-xg0)*i/5
+        cuboid(grating,gx-.018,y-.016,h,gx+.018,y+.016,gz,p['old'])
+        out=NORTH if s else SOUTH
+        beam(grating,(gx,y,h+.168),(gx,out,h+.168),.04,.045,p['iron'])
+    grating.box(gx,(jamb+hinge)*.5,gz,.041,hinge-jamb+.036,.039,p['old'])
+    for tip in (-.549,-.402,-.237):
+        height=rail(tip)
+        beam(grating,(gx+.006,jamb,height),(tip,SOUTH+.011,height),
+             .024,.026,p['lower'],across=(0,0,1))
+        grating.rod((gx+.016,jamb,height),(gx+.024,jamb,height),.017,p['weld'],10)
+    # Fixed grating and latch on the opposite side of the run.
+    xg0,xg1=-1.198,gx
+    for i in range(5):
+        x=xg0+(xg1-xg0)*i/4
         z0=run(x)-.141
-        cuboid(grating,x-.015,NORTH+.047,z0,x+.015,NORTH+.082,gz+.057,p['lower'])
+        cuboid(grating,x-.013,NORTH+.026,z0,x+.013,NORTH+.053,gz+.015,p['lower'])
         if i:
             for z in (BASE+1.425,BASE+2.235+.269*(i%2),gz-.022):
                 if z>z0+.035:
-                    grating.box(x-(xg1-xg0)/10,NORTH+.065,z,(xg1-xg0)/5,.027,.026,p['iron'])
+                    grating.box(x-(xg1-xg0)/8,NORTH+.039,z,(xg1-xg0)/4,.027,.026,p['iron'])
     for z in (BASE+1.53,BASE+2.31,BASE+2.779):
-        grating.rod((gx,NORTH+.046,z),(gx,NORTH+.108,z),.029,p['weld'],12)
+        grating.rod((gx,NORTH+.022,z),(gx,NORTH+.069,z),.026,p['weld'],12)
     for z in (BASE+.708,BASE+1.352):
         grating.box(X0+.171,NORTH+.026,z,.104,.018,.034,p['iron'])
         grating.rod((X0+.19,NORTH,z),(X0+.19,NORTH+.041,z),.032,p['weld'],16)
         fastener(grating,(X0+.125,NORTH+.017,z),(0,-1,0),p,.015)
-    y=NORTH+.065
+    y=NORTH+.039
     z=18.948
     lock.box(xg0-.017,y,z,.093,.022,.032,p['old'])
     k=xg0-.041
