@@ -72,7 +72,7 @@ def _chips(m,mortar):
     cells.feature='F1'
     cells.distance='EUCLIDEAN'
     s.bind(s.p,cells.inputs['Vector'])
-    cells.inputs['Scale'].default_value=105. if mortar else 144.
+    cells.inputs['Scale'].default_value=105. if mortar else 88.
     tint=s.new('SeparateColor',-3.84,-1.93)
     s.bind(cells.outputs['Color'],tint.inputs[0])
     fleck=s.ramp(tint.outputs[0],((.12,(.055,.039,.032)),(.23,(.136,.109,.074)),
@@ -84,27 +84,29 @@ def _chips(m,mortar):
     bits=s.ramp(value,((.307,.962),(.382,0.)),-2.88,-3.04)
     s.layer(bits,fleck,1.23,-1.44)
     rough=s.noise(3.7,-2.35,-4.07)
-    polish=((.24,.146),(.53,.259),(.81,.347)) if mortar else ((.24,.082),(.53,.151),(.81,.217))
+    polish=((.24,.146),(.53,.259),(.81,.347)) if mortar else ((.24,.119),(.53,.18),(.81,.232))
     s.bind(s.ramp(rough,polish,.12,-3.18),
            s.b['Roughness'])
     if not mortar:
         s.b['Coat Weight'].default_value=.51
         s.b['Coat Roughness'].default_value=.114
 
-def _grime(m,clear):
+def _grime(m,clear,tinted):
     s=Surface(m)
     # Hand smears and vertical water tracks remain visible against the skyline.
     track=s.noise(5.6,-5,-2.05,(2.4,2.4,.33),detail=5.,distort=.32)
     grain=s.noise(176.,-5,-4.22,detail=1.8)
     broken=s.mix(.36,track,grain,-3.7,-3.)
-    mask=s.ramp(broken,((.34,.0),(.48,.094),(.576,.217),(.692,.731)),-2.26,-2.38)
+    patina=((.34,.0),(.48,.037),(.576,.103),(.692,.451)) if tinted else (
+        (.34,.0),(.48,.094),(.576,.217),(.692,.731))
+    mask=s.ramp(broken,patina,-2.26,-2.38)
     s.layer(mask,(.50,.409,.343,1.),1.32,1.25)
     s.bind(s.ramp(broken,((.303,.121),(.457,.247),(.655,.518)),.14,-1.82),s.b['Roughness'])
     if clear:
         s.bind(s.ramp(broken,((.298,.094),(.459,.161),(.586,.238),(.713,.56)),.14,-3.06),
                s.b['Alpha'])
     else:
-        s.b['Coat Weight'].default_value=.196
+        s.b['Coat Weight'].default_value=.119 if tinted else .196
         s.b['Coat Roughness'].default_value=.14
 
 def _metal(m,iron):
@@ -124,7 +126,7 @@ def install(p):
     for k in ('step','granite','ivory','wax','wax2','tile','light','worn'):
         _chips(p[k],k not in ('wax','wax2','ivory'))
     for k in ('band','jade','river','opal','wave','glass'):
-        _grime(p[k],k=='glass')
+        _grime(p[k],k=='glass',k in ('band','jade','wave','river'))
     for k in ('iron','lower','rod','steel','bridge'):
         _metal(p[k],k not in ('steel','bridge'))
     # Paler chips interrupt the dark, thin band of polished stone.
@@ -149,7 +151,9 @@ def install(p):
         dirt=s.noise(9.6 if k!='sky' else 1.42,-5,-2.59,detail=5.)
         n=s.noise(131.,-5,-4.44,detail=1.5)
         d=s.mix(.42,dirt,n,-3.77,-2.58)
-        spots=s.ramp(d,((.525,.0),(.591,.081),(.678,.74),(.755,.88)),-2.5,-2.61)
+        dust_curve=((.525,.0),(.591,.022),(.678,.12),(.755,.19)) if k=='porcelain' else (
+            (.525,.0),(.591,.081),(.678,.74),(.755,.88))
+        spots=s.ramp(d,dust_curve,-2.5,-2.61)
         s.layer(spots,(.091,.062,.041,1.),1.4,-1.6)
         if k in ('lamp','frost','plastic','sky'):
             # Dust clusters collect on panes, pipe and globe diffuser.
@@ -159,7 +163,7 @@ def install(p):
             s.layer(dust,(.152,.107,.082,1.),2.33,-.8)
         if k=='porcelain':
             s.b['Coat Weight'].default_value=.677
-            s.b['Coat Roughness'].default_value=.091
+            s.b['Coat Roughness'].default_value=.06
         if k=='sky':
             # The roof behind the upper panes shades one edge. Use a
             # metre-space falloff rather than nine copies of the same noise.

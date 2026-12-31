@@ -1,6 +1,6 @@
 # 杭州二中滨江校区 · 室外轮廓和室内接缝
 
-版本 `BJ-GEO-1.2.0-r16`。[二中之巅](#二中之巅实拍校正)按连续实拍重做楼梯、休息区和玻璃顶层，保留[竺可桢长廊八个对照机位](#湖廊近景试点)。这组 Blender 脚本从 [v1.2.0 原件](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip) 构建两份可编辑的本地副本。沿用原工程的米制坐标和室内分区，按近期实景和几何检查结果调整局部。构建与复验无需网络素材，不运行工程内嵌脚本。出图可单独执行。
+版本 `BJ-GEO-1.2.0-r16.1`。[二中之巅](#二中之巅实拍校正)按连续实拍重做楼梯、休息区和玻璃顶层，保留[竺可桢长廊八个对照机位](#湖廊近景试点)。这组 Blender 脚本从 [v1.2.0 原件](https://github.com/hsjv-Chai/hez-simulator/releases/download/v1.2.0/Campus-Interior.zip) 构建两份可编辑的本地副本。沿用原工程的米制坐标和室内分区，按近期实景和几何检查结果调整局部。构建与复验无需网络素材，不运行工程内嵌脚本。出图可单独执行。
 
 ## 生成和复验
 
@@ -67,17 +67,18 @@ blender --background --factory-startup --disable-autoexec --offline-mode --threa
 | 461、1341、1351 | 41、121、131 | 花纹踏板、楼板开口和斜板 |
 | 471、481、491、1361、1371 | 51、61、71、141、151 | 护网、球灯、九格顶窗、青玻留言面及立管 |
 
+- r16.1 沿用这 20 个机位。[木栏剖面](summit_joinery.py)在转角处共用同一组顶点，窗边和内侧两根木帽分别贯通。整校和室内都检查两根木帽、每面高窗四道横框和下部清玻中缝。场景 01 仍保留旧檐口。四层按平时状态摆放，不放考试期间临时留在走廊和座位上的物品。
 - [石梯](summit_stone.py)从四层折两次上到木栏尽头。[小门](summit_gate.py)前另有两级。[黑钢梯](summit_flight.py)沿一侧直上，17 块独立花纹板加楼口收边。四层、钢梯起点和顶层标高分别沿用约 12.57、16.57 和 20.59 米。7＋12＋7 的石阶分配以及宽度、坡度和门槛高度按多视角试配。
 - [休息区](summit_lounge.py)保留橙色双人位、两张单人位和木茶几。[长廊](summit_hall.py)按日常空置状态处理，柜列远端沿用旧开间推排。[留言层](summit_ink.py)只模拟线条的颜色、疏密和走向，纹理在构建时生成并打包。出口活动网片的形态键「放下」默认为 0，便于试走，设为 1 可看拍摄时横在出口的状态。实际收束方式待核。
 - [整校衔接](summit_shell.py)只替换 31 中与现场冲突的旧墙衬和楼板等分支，保留 01。三层至四层没有连续参照，接梯位置和半层平台作暂定处理。门外只校正局部落脚面。窗外加了一支可拆的[近窗树冠](summit_crown.py)，枝条路径和树种借用附近原树推定。
 - [通行复验](summit_walk.py)覆盖转角、前后踏沿、头顶和横向障碍，按网片收起状态检查。模型内的探测值只用于找穿插和断路。
-- [对照出图](render_summit.py)在渲染进程中使用同工程的周边建筑、同一个阴天天空和固定的每机曝光，临时放下网片。建议分目录对照 r15.1 与 r16。旧版部分机位被近墙或楼板挡住，可对两版都加 `--probe` 单独看近处遮挡。另用 `--pano --width 8192` 可在网片收起时输出 12 张等距柱状全景。两种模式不可混用，均不回写工程。
+- [对照出图](render_summit.py)在渲染进程中使用同工程的周边建筑、同一个阴天天空和固定的每机曝光，临时放下网片。建议分目录对照 r15.1 与 r16.1。旧版部分机位被近墙或楼板挡住，可对两版都加 `--probe` 单独看近处遮挡。另用 `--pano --width 8192` 可在网片收起时输出 12 张等距柱状全景。两种模式不可混用，均不回写工程。
 
 ```sh
-blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 --python geometry/render_summit.py -- campus.blend tower-images --sky sky.exr --width 3840 --samples 96
+blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 --python geometry/render_summit.py -- campus.blend tower-images --sky sky.exr --width 3840 --samples 256 --refine
 ```
 
-天空文件使用下节的 2K EXR。选项 `--ids 73096 155525` 仅渲染两个视角，`--device OPTIX` 启用对应显卡，`--resume` 核验原设置和图像摘要后续算。
+`--refine` 在暗部保留更多采样，不调曝光和光源。透视图最低 96 次，全景最低 72 次，均受 `--samples` 上限约束。去掉该参数可按 r16 的速度预览。天空文件使用下节的 2K EXR。选项 `--ids 73096 155525` 仅渲染两个视角，`--device OPTIX` 启用对应显卡，`--resume` 核验原设置和图像摘要后续算。
 
 ## 湖廊近景试点
 

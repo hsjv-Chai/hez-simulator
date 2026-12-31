@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Single exposed tread flight and the rope guard, from the field traverse."""
-from math import sin, cos, tau, pi, hypot, sqrt
+from math import sin, cos, tau, pi, hypot, sqrt, exp
 from random import Random
 from mathutils import Vector
 from kit import Shape
@@ -209,16 +209,29 @@ def guard(st,p):
             _lace(net,length,1.14,lower,p,rng)
             for dx in (0,length):
                 pipe(ties,[pos(dx,i*.0285)for i in range(41)],.0072,p['cord'],7)
-        for rail_z,updir in ((.024,-1),(1.146,1)):
-            count=round(length/.085)
+        for rail_z,updir in ((.033,-1),(1.14,1)):
+            count=round(length/.092)
+            bound=1.14 if updir>0 else 0.
+            # A cord running through the edge diamonds with individually
+            # pitched turns around the post. Keep the two ends tied in.
+            edge=[pos(length*i/(count*3),bound) for i in range(count*3+1)]
+            pipe(ties,edge,.00548,p['cord'],7)
             for i in range(count):
-                x=(i+.5)*length/count
+                x=(i+.5+.135*sin(i*2.14+k))*length/count
                 c=a+u*x+up*rail_z
-                pp=[c+n*.047-up*updir*.038]
-                pp.extend(c+n*(.037*cos(pi*j/9))+up*(updir*.038*sin(pi*j/9))+
-                          u*((j/9-.5)*.024)for j in range(10))
-                pp.append(c-n*.047-up*updir*.031)
-                pipe(ties,pp,.00475,p['twine'],6)
+                radius=(.034 if updir>0 else .024)+.0027*sin(i*5.9+k)
+                skew=.027*sin(i*3.61+k)+.019
+                near=pos(x-.022,bound)
+                far=pos(x+.022,bound)
+                pp=[near]
+                for j in range(16):
+                    angle=tau*j/15+.48
+                    pp.append(c+n*(radius*cos(angle))+up*(updir*radius*sin(angle))+
+                              u*((j/15-.5)*skew))
+                pp.append(far)
+                pipe(ties,pp,.0044+.00053*cos(i*5.11),p['twine'],7)
+                if i%4==1:
+                    ball(ties,*far,.007,.007,.008,p['twine'],6,4)
         if k!=2:
             mid=a+u*(.632 if k else .942)+up*.95+n*.09
             # Small faded pictogram on a warm backing, with tie holes. No text.
@@ -231,33 +244,51 @@ def guard(st,p):
             for j in range(3):
                 c=centre+u*.078+up*(.015-j*.014)
                 beam(tags,c-u*.021,c+u*.021,.002,.004,p['mark'],across=n)
-    # The short laced flap only spans the mouth of the flight. Store its
-    # gathered and deployed positions as editable, local-space geometry.
+    # The two thicker lines meet below a much finer suspension cord.
+    # The mesh continues out of frame in both views up the steel flight.
+    # Its unseen return and the upper fixing are approximate.
     flap=Shape()
     span=N-S
+    depth=1.294
     def arch(x,t):
         w=x/span
         f=sin(pi*w)
-        q=t/.578
-        sag=.052*sin(q*4.91)*f
-        return Vector((E-.602+t+.016*sin(t*15+x*11)*f,
-                       S+x+.032*sin(x*8+t*7)*f,
-                       TOP+1.154+.014*sin(7*t+5*w)-sag
-                       -.079*q+.257*f*q**3+.089*f))
-    _lace(flap,span,.578,arch,p,rng)
+        q=t/depth
+        peak=exp(-((x-.666)/.153)**2)
+        lip=E-.024-.128*f-.064*peak
+        fold=.012*sin(14*w+6*q)+.008*sin(8*w-15*q)
+        return Vector((lip*q+(E-.024-depth)*(1-q)+fold*f*sin(pi*q),
+                       S+x+.068*sin(7*w-2*q)*f*sin(pi*q),
+                       z+.024+.005*sin(7*t+5*w)
+                       +f*((.059+.118*peak)*q**4
+                           -.164*(1-q)**2-.084*sin(pi*q)+fold)))
+    _lace(flap,span,depth,arch,p,rng)
     for j in range(2):
-        pipe(flap,[arch(span*i/42,j*.578)for i in range(43)],.0061,p['cord'],9)
-    end=Vector((1.874,1.977,TOP+1.614))
-    pos=arch(.792,.578)
-    pipe(flap,[pos,(pos+end)*.5-Vector((0,0,.007)),end],.0043,p['twine'],7)
-    fastener(ties,end,(0,-1,0),p,.013)
+        pipe(flap,[arch(span*i/56,j*depth)for i in range(57)],.0061,p['cord'],9)
+        pipe(flap,[arch(j*span,depth*i/56)for i in range(57)],.0059,p['twine'],8)
+    fork=Vector((1.66,1.935,22.259))
+    for x in (.666,.444):
+        root=arch(x,depth)
+        pipe(flap,[root,(root+fork)*.5-Vector((.002,0.,.003)),fork],.0047,p['cord'],8)
+        ball(flap,*root,.008,.008,.009,p['twine'],8,5)
+    ball(flap,*fork,.008,.009,.011,p['twine'],9,5)
+    eye=Vector((1.511,1.975,24.212))
+    bend=Vector((1.516,1.948,23.034))
+    pipe(flap,[*smooth(fork,(1.61,1.953,22.68),bend),
+               *smooth(bend,(1.468,1.957,23.501),eye)[1:]],.00163,p['twine'],6)
+    fastener(ties,eye,(0,-1,0),p,.0076)
+    # A small white plate on the wall behind the net.
+    ties.box(2.211,1.939,22.018,.076,.016,.114,p['plastic'])
+    ties.box(2.211,1.928,22.039,.047,.01,.026,p['putty'])
+    for dx in (-.012,.012):
+        ties.box(2.211+dx,1.922,22.039,.009,.004,.012,p['lower'])
     original=list(map(Vector,flap.verts))
     # Fold to the high side when passing. Give the gathered loops enough
     # slack to clear the rail and leave both hands free.
     def gather(v):
         x,y,z=v
         t=(N-y)/span
-        w=min(1.,max(0.,(TOP+1.6-z)/.18))
+        w=min(1.,max(0.,(23.80-z)/1.53))
         return (x-.025*sin(y*9)*w,
                 y+(N-.153*t-y)*w,
                 z+.067*w*sin(27*t+.086))
@@ -271,7 +302,7 @@ def guard(st,p):
         v.co=q-Vector(origin)
     laid.value=0.
     for name,g in (('三面洞口铁栏',rails),('柔性绳网',net),('穿绳与收口',ties),('两处小吊牌',tags)):
-        st.add('洞口护网',name,g,note='白网、黑栏、吊牌和牵绳有实拍。网绳张紧与出口卷边按通行估建。')
+        st.add('洞口护网',name,g,note='白网、黑栏、吊牌和牵绳有实拍。网绳张紧、上端固定点和出口卷边为估建。')
 
 def _lace(g,width,height,fn,p,rng):
     # Continuous strands in two directions. Crop on the four sides.
@@ -283,17 +314,18 @@ def _lace(g,width,height,fn,p,rng):
             x0,x1=max(x0,0),min(x1,width)
             if x1-x0<.009:
                 continue
-            m=max(2,round((x1-x0)/pitch*2))
+            # Insert a vertex at every crossing before bending a strand.
+            begin=int(x0*2/pitch)+1
+            stop=int(x1*2/pitch)+1
+            splits=[j*pitch/2 for j in range(begin,stop) if x0+.0001<j*pitch/2<x1-.0001]
             path=[]
-            for j in range(m+1):
-                x=x0+(x1-x0)*j/m
+            for x in [x0,*splits,x1]:
                 t=c+x*direction
                 pos=fn(x,t)
                 pos+=Vector((sin(x*87+t*16),cos(x*69-t*31),sin(t*78)))*.0021
                 path.append(pos)
             pipe(g,path,.00516,p[rng.choice(('cord','twine','cord','lint'))],6)
             if direction==1:
-                for j in range(int(x0*2/pitch)+1,int(x1*2/pitch)+1):
-                    x=j*pitch/2
+                for x in splits:
                     a=fn(x,c+x)
                     ball(g,*a,.00776,.00776,.00806,p['cord'],6,3)
