@@ -1,0 +1,71 @@
+{
+  "sha256": "1b163f392a856061077ec83ffdd0e0cf53467ed80e97c3d2efab46195e7ba891",
+  "content": {
+    "scenes": 22,
+    "display": {
+      "textures": 39,
+      "images": "cc5f6edd24d7b38dcfad84af3b4ca3a7c7a38cd4b89b3cac063a380842a2f013",
+      "materials": 366,
+      "shaders": "1e1ebd2b37c0abfb7123401d92429b98ff41de283512fc01dd389ccd8f206d88",
+      "cameras": 156,
+      "intrinsics": "d400dca74478112baea538ca7adb5ff407309db4de94ed3e04d970c570d07b74"
+    },
+    "geometry": {
+      "meshes": 994,
+      "meshDigest": "40952386a893eb4e7514a6da93e063ad9c11406272a64cca958504a06bbd8209",
+      "clouds": 13,
+      "cloudDigest": "248d986b73690daac1819e825a8297ea3d33bc2325bbee85b4e29c3e7ddc4a1b",
+      "frames": {
+        "01.1": {
+          "count": 6920,
+          "sha256": "97a1f2dab8e67613e448746ee7f8907033676886531c198cc1d9b5eb6c2bef5b"
+        },
+        "02.1": {
+          "count": 9566,
+          "sha256": "22ded7007ee1fe16f7900874ca6f44c79731c42bc44b9736460058c55c611f60"
+        },
+        "08.1": {
+          "count": 80,
+          "sha256": "6c6b3ab3c62065d2bb65597e46cbe7a5cf6f8cc776e126f8fa4a6a4c2d7d397a"
+        },
+        "11.49": {
+          "count": 9516,
+          "sha256": "17093a5c4d96fa1fb965a25c6b1e07e1bcc408c724baae0c585414a10c7dc305"
+        },
+        "11.76": {
+          "count": 9516,
+          "sha256": "8398fe3fd98539e46aef2f55eda6106ca1d7f989c842f95f3a3aabb8d4e44ebd"
+        },
+        "16.1": {
+          "count": 9512,
+          "sha256": "ebd3e1fd249a9a3c8cf8cbe325fb6025cb102b475afd9e4a8c1d17f2701d9086"
+        },
+        "19.1": {
+          "count": 9513,
+          "sha256": "d030d39b1cab5324a878cf6c39ee6bcdb498643652dd4c92c18a38e2bc07f9bc"
+        },
+        "21.1": {
+          "count": 9513,
+          "sha256": "5b877ddedcb51335596ef64d1681814396e8f647ba0b9f78f4acc74fea2fb6e3"
+        },
+        "22.46": {
+          "count": 9510,
+          "sha256": "37b1f4dae9cdb6662d488958dcf286767ff6198780747ff06e7d887db1cdaf34"
+        },
+        "22.181": {
+          "count": 9510,
+          "sha256": "96647f29e43e7b26748df26ea7bf62b076d34c2891695bc2fe5b7eb1d7cfa791"
+        },
+        "22.316": {
+          "count": 9510,
+          "sha256": "5ccf6567fc0ea5eb268b23e2bab3753f656e958cbb90efdb9920a7d121109642"
+        }
+      }
+    }
+  },
+  "blender": "5.3.1",
+  "bytes": 271980751,
+  "cameraBackgrounds": 0,
+  "externalDependencies": 0,
+  "description": "Public copy matches the working model on all listed geometry buffers, inspected frame states, material graphs, packed textures, display data and camera optics. No video frames or overlay images distributed. The geometric checks measure model continuity only."
+}

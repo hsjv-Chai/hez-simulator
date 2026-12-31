@@ -1,0 +1,36 @@
+{
+  "model": "Campus-Ten-Views.blend",
+  "sha256": "4a652856d9a82a3e3d747c727948d155064494e2830745240ebc4d1eec86e297",
+  "bytes": 242124337,
+  "content": {
+    "meshes": 1196,
+    "materials": 679,
+    "clouds": 0,
+    "vertices": 6730644,
+    "mesh_polygons": 4866740,
+    "objects": 13072,
+    "camera_data": 10,
+    "lights": 1356,
+    "mesh_sha256": "85b5b9b9e9e966ec1b91f427c5896e10e15feff7766afe8de93147173c8f9a9d",
+    "cloud_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "camera_sha256": "fc2b98b503c93a9ccef7f1acf7bd507b303e4da00059d04c6135b1e122bfd340",
+    "image_sha256": "ef2c253e6a026a72e32ab8f40e77633c3cc13b2df871596c4aff11f2cd891603",
+    "display_images": 39,
+    "scene_content_sha256": "41bc9dc75685cbe1028a294a34a56d7de9990db4d41b73e7f2290f9ce49912d7"
+  },
+  "scenes": [
+    "01-跑道晨光",
+    "02-南门题字",
+    "03-涌泉广场",
+    "04-南廊窗影",
+    "05-后排课桌",
+    "06-窗边午餐",
+    "07-淳佑桥",
+    "08-场边篮球",
+    "09-教学楼暮色",
+    "10-开演之前"
+  ],
+  "background_slots": 0,
+  "packed_images": 39,
+  "linked_libraries": 0
+}
