@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { createQuality } from '../../src/quality.js'
-import { panorama } from '../../src/panorama.js'
 import { controls } from '../../src/controls.js'
 import { views, byId, featured, closest, outsideViews } from './stations.js'
+import lakeside from '../assets/lakeside.json'
 import { elevation, move, cast, nearest } from './grid.js'
 import { paths, walkGrid } from './navigation.js'
+import { adjoining } from './east-stair.js'
 import { createWorld } from './world.js'
 import { setupMap } from './map.js'
 import { $, hud, toast, thumb, failure } from './hud.js'
@@ -17,28 +18,24 @@ const canvas = $('tour')
 const camera = new T.PerspectiveCamera(54, 1, 0.104, 720)
 const pick = new T.Raycaster()
 const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), -0.1)
-const walkQuality = createQuality(compact),
-  panoQuality = createQuality(compact)
+const quality = createQuality(compact)
 const planner = paths()
-const yard = YARD
 const state = {
   p: { ...byId.spring, lens: byId.spring },
   current: 0,
   ready: false,
   hd: true,
   air: false,
-  pano: false,
   meter: false,
   loading: false,
   route: [],
-  grid: yard,
+  grid: null,
 }
-let renderer, world, input, guide, pano, map, building, terrain
+let renderer, world, input, guide, map, yard
 let version = 0,
   slow,
   roomRequest,
-  previous,
-  walkPose
+  previous
 let dirty = true,
   mapDirty = true,
   settled = false,
@@ -57,25 +54,6 @@ let arrival,
 const modal = () => $('manual').open || $('atlas').open
 const requestDraw = () => {
   dirty = true
-}
-// A direct panorama only needs the bounds to draw the map. Defer the
-// 4.2 million floor samples until walking, orbiting or picking a map point.
-function loadYard() {
-  if (yard.data) return
-  terrain ??= walkGrid('yard')
-    .then((grid) => Object.assign(yard, grid))
-    .finally(() => {
-      terrain = null
-    })
-  return terrain
-}
-async function loadWorld() {
-  if (world) return
-  building ??= createWorld(renderer, requestDraw, compact).catch((e) => {
-    building = null
-    throw e
-  })
-  ;[world] = await Promise.all([building, loadYard()])
 }
 function redraw() {
   dirty = mapDirty = true
@@ -106,7 +84,7 @@ function restore(snapshot) {
   state.p = { ...snapshot.p }
   state.current = snapshot.current
   state.grid = snapshot.grid
-  state.air = state.pano = state.loading = false
+  state.air = state.loading = false
   world.activate(state.p, state.grid)
   lastStream = -1000
   guide.update()
@@ -119,16 +97,14 @@ function stopPending(nextHouse) {
   }
   clearTimeout(slow)
   toast('')
-  if (state.loading === 'panorama') pano.cancel()
   state.loading = false
 }
-function begin(label, message, nextHouse) {
+function begin(message, nextHouse) {
   stopPending(nextHouse)
-  if (state.pano && label !== 'panorama') pano.cancel()
   input.clear()
   cancel()
-  world?.pause()
-  state.loading = label
+  world.pause()
+  state.loading = true
   slow = setTimeout(() => toast(message, 12000), 310)
   guide.update()
   return version
@@ -138,15 +114,15 @@ function finish() {
   toast('')
   state.loading = false
   lastStream = -1000
-  world?.prune()
+  world.prune()
   guide.update()
 }
 function eyeAt(grid, p) {
   const ground = elevation(grid, p)
   if (p.house) return ground + p.eyeHeight
-  // Match the panorama at its tripod, then ease back to normal standing
+  // Match the authored camera, then ease back to normal standing
   // height over the first few metres (especially on the sloping lakeshore).
-  const v = arrival && Math.hypot(p.x - arrival.x, p.y - arrival.y) < 3.5 ? arrival : byId[p.id]
+  const v = arrival && Math.hypot(p.x - arrival.x, p.y - arrival.y) < 3.5 ? arrival : p.tripod || byId[p.id]
   const d = Math.hypot(p.x - v.x, p.y - v.y)
   if (d >= 3.5) return ground + 1.71
   return ground + T.MathUtils.lerp(v.eye - elevation(grid, v), 1.71, T.MathUtils.smoothstep(d, 0.2, 3.5))
@@ -156,62 +132,20 @@ function walkAt(v, grid, position, look) {
   if (!start) throw Error('No reachable floor for ' + v.id)
   state.grid = grid
   const p = { ...v, ...start, lens: look?.lens || v }
+  if (look?.frame) p.tripod = look
   if (p.house) p.eyeHeight = v.eye - elevation(grid, start)
   p.eye = eyeAt(grid, p)
   if (look) Object.assign(p, { yaw: look.yaw, pitch: clamp(look.pitch, -79, 84), fov: clamp(look.fov, 27, 76) })
   state.current = position === v ? v.i : -1
   state.p = p
-  state.air = state.pano = false
-  world?.activate(v, grid)
+  state.air = false
+  world.activate(v, grid)
   lastMotion = -1000
 }
-function photoAt(v, look) {
-  state.p = { ...v, lens: look?.lens || v }
-  if (look) Object.assign(state.p, { yaw: look.yaw, pitch: look.pitch, fov: look.fov })
-  state.grid = yard
-  state.pano = true
-  state.air = false
-  state.current = v.i
-}
-async function choose(v, asPhoto = state.pano || state.loading === 'panorama', look = null, position = v) {
+async function choose(v, look = null, position = v) {
   if (!state.ready || !v) return
-  if (asPhoto && !PHOTOS[v.id]) {
-    if (state.pano || state.loading) resume()
-    toast('此机位的高清全景正在制作中')
-    return
-  }
-  if (asPhoto) {
-    if (!state.pano) walkPose = state.air ? previous : pose()
-    const id = begin('panorama', '正在载入全景…')
-    try {
-      const ok = await pano.load(v.id)
-      if (id !== version || !ok) return
-      photoAt(v, look)
-      finish()
-      guide.hint()
-    } catch {
-      if (id !== version) return
-      finish()
-      toast(state.pano || state.air ? '全景暂时不可用，已保留原画面' : '全景暂时不可用，已返回漫游')
-    }
-    return
-  }
-  const id = begin('walk', '正在载入' + v.name + '…', v.house)
+  const id = begin('正在载入' + v.name + '…', v.house)
   try {
-    if (position !== v && !yard.data) {
-      await loadYard()
-      if (id !== version) return
-      position = nearest(yard, position, 2.25)
-      if (!position) {
-        finish()
-        toast('这处没有可站立的地面，请选择附近道路或机位')
-        return
-      }
-    }
-    if (!world) {
-      await loadWorld()
-      if (id !== version) return
-    }
     let grid = yard
     if (v.house) {
       // Adjacent floors in the same building use the same model.
@@ -225,7 +159,6 @@ async function choose(v, asPhoto = state.pano || state.loading === 'panorama', l
       return
     }
     walkAt(v, grid, position, look)
-    pano.clear()
     finish()
     if (v.inferred) toast('此处为推定布局')
   } catch (e) {
@@ -237,66 +170,46 @@ async function choose(v, asPhoto = state.pano || state.loading === 'panorama', l
     toast('暂时无法载入该地点，已保留原视角')
   }
 }
+// The eight reference cameras share the normal outdoor collision grid.
+function lakeView(frame) {
+  $('lakeView').value = String(frame.frame)
+  return choose(closest(frame, outsideViews), { ...frame, lens: frame }, frame)
+}
 function resume() {
   if (state.loading) {
     stopPending()
-    world?.prune()
+    world.prune()
     guide.update()
     return
   }
-  if (state.air) {
-    restore(previous)
-    return
-  }
-  if (state.pano) {
-    const v = views[state.current]
-    return choose(v, false, state.p)
-  }
-}
-function showPano() {
-  if (state.loading || state.pano) return
-  const v = views[state.current] || (state.p.house ? byId[state.p.id] : closest(state.p, outsideViews))
-  choose(v, true, state.air ? null : state.p)
+  if (state.air) restore(previous)
 }
 function frameCampus() {
   const portrait = canvas.clientWidth < canvas.clientHeight
   state.p.yaw = portrait ? 90 : 0
   state.p.pitch = portrait ? -65 : -54
 }
-async function air() {
+function air() {
   if (!state.ready || state.loading) return
   if (state.air) return resume()
-  if (!world) {
-    const id = begin('air', '正在载入俯瞰模型…')
-    try {
-      await loadWorld()
-      if (id !== version) return
-      finish()
-    } catch {
-      if (id !== version) return
-      finish()
-      toast('暂时无法载入校园模型，已保留原画面')
-      return
-    }
-  }
   cancel()
   input.clear()
   world.pause()
-  previous = state.pano ? walkPose : pose()
-  pano.clear()
+  previous = pose()
   state.grid = yard
   state.p = { id: 'aerial', x: 15, y: 130, fov: 51, eye: 0 }
   autoFrame = true
   frameCampus()
   state.current = -1
   state.air = true
-  state.pano = false
   world.activate(null, null, previous.p.house)
   lastStream = -1000
   guide.update()
   guide.hint()
 }
 function updatePosition() {
+  const t = state.p.tripod
+  if (t && Math.hypot(state.p.x - t.x, state.p.y - t.y) >= 3.5) delete state.p.tripod
   if (state.current >= 0) {
     const v = views[state.current]
     if (Math.hypot(state.p.x - v.x, state.p.y - v.y) > 0.2) {
@@ -311,6 +224,7 @@ function updatePosition() {
       // Recognize the selected station without snapping heading or changing
       // the portrait field of view at the end of a continuous walk.
       const { yaw, pitch, fov, lens } = state.p
+      delete state.p.tripod
       Object.assign(state.p, arrival, { yaw, pitch, fov, lens })
       state.current = arrival.i
       arrival = null
@@ -331,7 +245,7 @@ function turn(dx, dy) {
 }
 function zoom(delta) {
   const p = state.p
-  p.fov = clamp(p.fov + delta, state.pano ? 18 : state.air ? 12 : 27, 76)
+  p.fov = clamp(p.fov + delta, state.air ? 12 : 27, 76)
   interact()
 }
 function translate(p, dx, dy) {
@@ -340,10 +254,24 @@ function translate(p, dx, dy) {
     p.y = clamp(p.y + dy, 19, 243)
     return true
   }
-  return move(state.grid, p, dx, dy, state.route.length === 0)
+  const moved = move(state.grid, p, dx, dy, state.route.length === 0)
+  if (moved && state.grid.level) {
+    const next = adjoining(state.grid, p)
+    if (next) {
+      state.grid = next
+      const floor = byId[next.level]
+      // Keep the current position, standing height and lens. Only the
+      // active station and the floor shown in the HUD change.
+      if (floor) Object.assign(p, { id: floor.id, i: floor.i, name: floor.name })
+      state.current = -1
+      world.activate(p, next)
+      guide.update()
+    }
+  }
+  return moved
 }
 function startRoute(target, face = false, station = null) {
-  if (state.pano || state.air || state.loading) return
+  if (state.air || state.loading) return
   cancel()
   planner.find(state.grid, state.p, target, (steps) => {
     if (!steps.length) return toast('两处之间没有可步行的路线，可用校园导览直接到达')
@@ -362,17 +290,17 @@ function startRoute(target, face = false, station = null) {
 }
 function locate(point, walking = false) {
   if (!state.ready || state.loading) return false
-  const dest = yard.data ? nearest(yard, point, 2.25) : point
+  const dest = nearest(yard, point, 2.25)
   if (!dest) return false
   if (walking) startRoute(dest, true, point.id ? point : null)
   else {
     const v = closest(dest, outsideViews)
-    choose(v, false, { yaw: state.p.yaw, pitch: state.air ? 1 : state.p.pitch, fov: 54 }, dest)
+    choose(v, { yaw: state.p.yaw, pitch: state.air ? 1 : state.p.pitch, fov: 54 }, dest)
   }
   return true
 }
 function ground(x, y) {
-  if (state.pano || state.loading) return
+  if (state.loading) return
   if (state.route.length) {
     cancel()
     return
@@ -395,7 +323,6 @@ function render(now, moving, photo = false) {
   const p = state.p,
     w = canvas.clientWidth || 1,
     h = canvas.clientHeight || 1
-  const quality = state.pano ? panoQuality : walkQuality
   const hd = state.hd && (photo || (settled && (!moving || quality.canEnhance(now))))
   // In the still overview, railings and lane paint are smaller than a
   // screen pixel. Supersample once, within the same desktop HD budget.
@@ -406,6 +333,14 @@ function render(now, moving, photo = false) {
   camera.near = state.air ? 35 : state.p.house ? 0.055 : 0.104
   camera.far = state.air ? 2600 : 740
   camera.rotation.set(rad * p.pitch, -rad * p.yaw, 0, 'YXZ')
+  if (p.tripod) {
+    // Preserve the small tilt of the reference photo, then ease back to
+    // a level horizon as the visitor turns away or leaves the camera.
+    const t = p.tripod
+    const yaw = ((p.yaw - t.yaw + 540) % 360) - 180
+    const d = Math.hypot(p.x - t.x, p.y - t.y, yaw / 20, (p.pitch - t.pitch) / 20)
+    camera.rotateZ(t.roll * rad * (1 - T.MathUtils.smoothstep(d, 0, 1.5)))
+  }
   if (state.air) {
     camera.fov = p.fov
     // Frame the campus along its long axis on a portrait display. Leave
@@ -421,8 +356,7 @@ function render(now, moving, photo = false) {
     camera.position.set(p.x, p.eye, -p.y)
   }
   camera.updateProjectionMatrix()
-  if (state.pano) pano.draw(camera, state.loading)
-  else wet = world.draw(camera, reduced ? 0 : now, moving, hd, state.air)
+  wet = world.draw(camera, reduced ? 0 : now, moving, hd, state.air)
   movingLast = moving
   lastDraw = now
   dirty = photo
@@ -443,7 +377,7 @@ function frame(now) {
     }
     const active = input.advance(dt)
     if (active) lastMotion = now
-    if (!state.air && !state.pano) {
+    if (!state.air) {
       const desired = eyeAt(state.grid, p)
       const delta = desired - p.eye
       if (Math.abs(delta) > 0.001) {
@@ -452,11 +386,10 @@ function frame(now) {
       }
     }
     const moving = now - lastMotion < 175
-    if (moving && movingLast && drew && (active || dirty))
-      (state.pano ? panoQuality : walkQuality).sample(now, elapsed)
-    const ripple = wet && !reduced && !state.pano && !state.loading && now - lastDraw >= 1000 / 30 - 1
+    if (moving && movingLast && drew && (active || dirty)) quality.sample(now, elapsed)
+    const ripple = wet && !reduced && !state.loading && now - lastDraw >= 1000 / 30 - 1
     if (active || dirty || movingLast !== moving || ripple) render(now, moving)
-    if (!state.pano && !state.loading && now - lastStream > (moving ? 125 : 240)) {
+    if (!state.loading && now - lastStream > (moving ? 125 : 240)) {
       world.stream(p, state.hd && settled && now - lastMotion > 600, moving, state.air, camera)
       lastStream = now
     }
@@ -467,7 +400,7 @@ function frame(now) {
       mapDirty = false
     }
     if (now - frameStart > 560) {
-      const status = world?.status() || { pending: 0, waiting: 0, loaded: 0, failed: 0, cached: 0 }
+      const status = world.status()
       canvas.dataset.stream = JSON.stringify(status)
       if (state.meter) {
         const { triangles, calls } = renderer.info.render
@@ -522,11 +455,10 @@ async function start() {
   })
   performance.setResourceTimingBufferSize?.(2200)
   const query = new URLSearchParams(location.search)
+  const startFrame = lakeside.find((t) => String(t.frame) === query.get('frame'))
   const target = views.find((v) => v.id === query.get('view')) || byId.spring
-  const startPhoto = query.get('mode') === 'panorama' && PHOTOS[target.id]
-  pano = panorama(renderer, (id) => PHOTOS[id], requestDraw, toast, compact)
-  const photo = startPhoto && (await pano.load(target.id).catch(() => false))
-  if (!photo) await loadWorld()
+  ;[world, yard] = await Promise.all([createWorld(renderer, requestDraw, compact), walkGrid('yard')])
+  walkAt(byId.spring, yard, byId.spring)
   guide = hud(
     state,
     {
@@ -534,7 +466,6 @@ async function start() {
       redraw,
       zoom,
       air,
-      pan: showPano,
       resume,
       escape() {
         cancel()
@@ -554,9 +485,7 @@ async function start() {
     move: translate,
     pace: () => (state.air ? 12 : state.p.house ? 0.56 : 1),
     cancel,
-    resume: () => {
-      if (!state.air && !state.loading) resume()
-    },
+    resume() {},
     updatePosition,
     boundary,
     modal,
@@ -570,6 +499,11 @@ async function start() {
     },
   })
   map = setupMap(yard, state, choose, locate, thumb, redraw)
+  for (const t of lakeside) $('lakeView').add(new Option(t.frame + ' · ' + t.name, t.frame))
+  $('lakeGo').onclick = () => {
+    $('manual').close()
+    lakeView(lakeside[$('lakeView').selectedIndex])
+  }
   window.addEventListener('resize', () => {
     if (state.air && autoFrame) frameCampus()
     redraw()
@@ -579,16 +513,10 @@ async function start() {
     cancel()
     redraw()
   })
-  if (!photo) walkAt(byId.spring, yard, byId.spring)
   state.ready = true
-  if (photo) {
-    walkPose = pose()
-    photoAt(target)
-  } else if (query.get('mode') === 'air') await air()
-  else {
-    if (target !== byId.spring) await choose(target, false)
-    if (startPhoto) toast('全景暂时不可用，已返回漫游')
-  }
+  if (query.get('mode') === 'air') air()
+  else if (startFrame) await lakeView(startFrame)
+  else if (target !== byId.spring) await choose(target)
   render(performance.now(), false)
   await new Promise(requestAnimationFrame)
   guide.update()
@@ -603,6 +531,8 @@ async function start() {
   document.body.setAttribute('aria-busy', 'false')
   document.body.dataset.ready = 'true'
   performance.mark('campus-interactive')
+  const local = STUDIES.find((v) => v.id === query.get('study'))
+  if (local) map.open(local)
   requestAnimationFrame(frame)
 }
 $('retry').onclick = () => location.reload()

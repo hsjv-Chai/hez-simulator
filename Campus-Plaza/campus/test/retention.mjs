@@ -11,11 +11,12 @@ function observeMemory() {
   const sizes = new Map()
   const textures = new Set()
   const bound = new Map()
+  const studyTargets = new Set()
   function hook(name, after) {
     const original = proto[name]
     proto[name] = function (...args) {
       const result = original.apply(this, args)
-      after(result, ...args)
+      after.call(this, result, ...args)
       return result
     }
   }
@@ -28,12 +29,25 @@ function observeMemory() {
     )
   })
   hook('deleteBuffer', (_, object) => sizes.delete(object))
-  hook('createTexture', (object) => textures.add(object))
-  hook('deleteTexture', (_, object) => textures.delete(object))
+  // The local viewer has a separate WebGL context. Its renderer creates
+  // placeholder textures on first use, independent of the main renderer.
+  hook('createTexture', function (object) {
+    if (this.canvas.id !== 'studyCanvas') textures.add(object)
+  })
+  // The renderer keeps empty scratch framebuffers for its lifetime.
+  // Track only textures actually attached to the local shadow target.
+  hook('framebufferTexture2D', function (_, target, attachment, type, texture) {
+    if (this.canvas.id === 'studyCanvas' && texture) studyTargets.add(texture)
+  })
+  hook('deleteTexture', (_, object) => {
+    textures.delete(object)
+    studyTargets.delete(object)
+  })
   window.memorySnapshot = () => ({
     bytes: [...sizes.values()].reduce((a, b) => a + b, 0),
     buffers: sizes.size,
     textures: textures.size,
+    studyTargets: studyTargets.size,
     error: document.getElementById('tour').getContext('webgl2').getError(),
   })
 }
@@ -66,6 +80,12 @@ try {
   for (let i = 0; i < 3; i++) {
     for (const id of [
       'bridge',
+      'willow',
+      'arcade',
+      'zhongone',
+      'zhongfour',
+      'xifour',
+      'tower',
       'classroom',
       'dining',
       'lecture',
@@ -87,20 +107,24 @@ try {
       await snapshot(id)
     }
     const spring = rows.at(-1)
-    await page.click('#pan')
-    await page.waitForSelector('body[data-mode="panorama"]')
-    await page.keyboard.down('e')
-    await page.waitForTimeout(2400)
-    await page.keyboard.up('e')
-    await page.waitForTimeout(350)
-    const pano = await snapshot('panorama')
-    assert.ok(pano.textures > spring.textures && pano.textures <= spring.textures + 12)
-    await page.keyboard.press('Home')
+    await page.click('#all')
+    await page.click('#studyTab')
+    await page.waitForSelector('#studyCanvas[data-rendered="redgate"]')
+    assert.ok((await snapshot('redgate')).studyTargets > 0)
+    await page.click('#atlas form button')
+    await page.waitForFunction(() => window.memorySnapshot().studyTargets === 0)
+    assert.equal((await snapshot('closed')).studyTargets, 0)
+    await page.click('#air')
+    await page.waitForSelector('body[data-mode="air"]')
+    await checkpoint(page)
+    await snapshot('aerial')
+    await page.click('#walk')
+    await page.waitForSelector('body[data-mode="walk"][data-view="spring"]')
     await checkpoint(page)
     const rest = await snapshot('rest')
-    assert.equal(rest.textures, spring.textures, 'panorama textures retained after exit')
+    assert.equal(rest.studyTargets, 0)
+    assert.equal(rest.textures, spring.textures, 'textures retained after leaving the aerial view')
     if (previous) {
-      // Turning can expose a couple of previously unseen panorama patches.
       assert.ok(rest.bytes <= previous.bytes + 1024 * 1024, 'buffers accumulating after a second lap')
       assert.ok(rest.textures <= previous.textures, 'textures accumulating after a second lap')
     }

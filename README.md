@@ -4,7 +4,7 @@
 
 [运行与性能记录](Campus-Plaza/campus/README.md)　·　[全校俯瞰](Campus-Plaza/campus/preview.jpg)
 
-从涌泉池出发，沿路走到碎心湖、教学区、田径场和生活区，或在导览图中选择 22 个室外和 9 个室内机位。支持自适应高清、实时倒影、俯瞰落地和分块 8K 全景。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。
+漫游已接入 `BJ-GEO-1.2.0-r15.1`。从[竺可桢长廊](http://127.0.0.1:4175/?view=arcade)沿湖走到音乐厅侧梯，或从[仲云楼一层](http://127.0.0.1:4175/?view=zhongone)沿东梯走上四楼。校园导览提供 33 个室外机位、19 个室内机位和 12 组[独立局部模型](http://127.0.0.1:4175/?study=redgate)。支持自适应高清、实时倒影、俯瞰落地和自由步行。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。
 
 ## 校前广场 · 浏览器漫游测试版
 

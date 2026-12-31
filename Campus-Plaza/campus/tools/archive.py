@@ -1,9 +1,12 @@
 """Package only the visitor build, its server, instructions and the quality comparison."""
 
 import hashlib
+import json
 import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+
+from render import all_stations
 
 campus = Path(__file__).resolve().parents[1]
 build = campus / 'dist'
@@ -17,7 +20,7 @@ files = {
 }
 public = re.compile(
     r'(?:(?:index\.html|tour-[0-9a-f]{12}\.js)(?:\.br|\.gz)?|credits\.txt|'
-    r'plaza-[0-9a-f]{12}/(?:pano/[a-z]+/)?[a-z0-9-]+\.(?:webp|(?:glb|json)(?:\.br|\.gz)?))'
+    r'plaza-[0-9a-f]{12}/[a-z0-9-]+\.(?:webp|(?:glb|json)(?:\.br|\.gz)?))'
 )
 for path in sorted(build.rglob('*')):
     if path.is_symlink():
@@ -28,8 +31,16 @@ for path in sorted(build.rglob('*')):
             raise ValueError(rel)
         files['campus/dist/' + rel] = path
 
-if sum('/pano/' in key for key in files) != 31 * 34:
-    raise ValueError('Expected 31 complete panoramas')
+# Each destination has one thumbnail captured from its live walk view.
+expected = {'thumb-' + s['id'] + '.webp' for s in all_stations()}
+actual = [Path(key).name for key in files if Path(key).name.startswith('thumb-')]
+if len(actual) != len(expected) or set(actual) != expected:
+    raise ValueError('Incomplete station thumbnails')
+for study in json.loads((campus / 'assets/studies.json').read_text()):
+    for suffix in ['.glb', '.webp']:
+        name_in_build = '/study-' + study['id'] + suffix
+        if sum(key.endswith(name_in_build) for key in files) != 1:
+            raise ValueError('Missing local model asset ' + name_in_build)
 
 # Keep the last complete package if writing or verification fails.
 temp = work / (name + '.part')

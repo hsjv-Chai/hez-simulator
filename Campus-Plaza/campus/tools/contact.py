@@ -1,6 +1,6 @@
 """Bake local contact shadows at the height of each actual floor or riser.
-The upper half holds occlusion and the lower half holds receiving height.
-Greyscale for both avoids colour subsampling at a stair or chair leg.
+The red channel holds receiving height and green holds occlusion.
+Lossless encoding keeps short risers separate at the upper floors.
 """
 
 import sys
@@ -10,6 +10,7 @@ import numpy as np
 from geometry import area, lib, setup_occlusion
 from render import script, stations
 from source import WORK, load, materials, out, placed, world
+from walk import stairs
 
 tex = script('textures')
 
@@ -39,16 +40,22 @@ def contact(v):
     occlusion = np.ones_like(z)
     occlusion[valid] = values
     occlusion = occlusion * 0.2 + blur(occlusion, 1) * 0.46 + blur(occlusion, 4) * 0.34
-    # Height is encoded over [0,10] metres, not relative to the viewpoint.
-    pixels = np.vstack((occlusion[::-1], np.clip(z[::-1] * 0.1, 0, 1)))
-    u8 = np.clip(np.round(255 * pixels), 0, 255).astype('u1')
-    tex.write(out / ('contact-' + id + '.webp'), np.repeat(u8[:, :, None], 3, axis=2), 94)
+    # World height range includes the upper tower landing (20.58 m).
+    # Both channels share one RG8 fetch. Quantize only the smooth shadow
+    # gradient to 64 levels so the lossless file stays small on mobile.
+    height = np.clip(np.rint(z * (255 / 24)), 0, 255)
+    assert np.max(np.abs(height[valid] * (24 / 255) - z[valid])) < 0.048
+    shade = np.rint(np.rint(np.clip(occlusion, 0, 1) * 63) * (255 / 63))
+    pixels = np.stack((height, shade, np.zeros_like(z)), axis=-1)[::-1].astype('u1')
+    path = out / ('contact-' + id + '.webp')
+    tex.write(path, pixels, 82, lossless=True)
+    assert np.array_equal(tex.read(path), pixels), id
     print(id, len(x), np.round(np.quantile(values, [0.02, 0.5, 0.98]), 3), flush=True)
 
 
 if __name__ == '__main__':
     rooms = defaultdict(list)
-    for v in stations():
+    for v in [*stations(), *stairs.values()]:
         if v.get('house') and (len(sys.argv) == 1 or v['id'] in sys.argv):
             rooms[v['house']].append(v)
     for house, places in rooms.items():

@@ -10,9 +10,9 @@ try {
     ['mobile', 390, 844, 20, 45],
     ['slow', 390, 844, 5, 80],
     ['loopback', 1440, 900, 0, 0],
-    ['panorama', 390, 844, 5, 80],
+    ['lakeside', 390, 844, 5, 80],
   ]) {
-    const photo = name === 'panorama'
+    const lakeside = name === 'lakeside'
     const context = await run.browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: width < 500 ? 3 : 1,
@@ -43,7 +43,7 @@ try {
     })
     for (const warm of [false, true]) {
       if (warm) await page.reload()
-      else await page.goto(run.url + (photo ? '?mode=panorama&view=lake' : ''))
+      else await page.goto(run.url + (lakeside ? '?view=willow' : ''))
       await page.waitForSelector('body[data-ready="true"]')
       await page.waitForTimeout(510)
       if (!warm) await page.screenshot({ path: output + 'cold-' + name + '.jpg', scale: 'css', quality: 90 })
@@ -71,17 +71,12 @@ try {
         }
       })
       const { assets, ...short } = perf
-      if (photo) {
-        assert.equal(await page.getAttribute('body', 'data-mode'), 'panorama')
-        assert.ok(assets.some((p) => p.name === 'preview.webp'))
-        assert.ok(assets.every((p) => !/\.glb$|^walk-|-hd\.webp$/.test(p.name)))
-        assert.ok(perf.initialKB < 500)
-      } else {
-        assert.ok(assets.some((p) => p.name === 'core.glb'))
-        assert.ok(assets.every((p) => !/^\d-\d\.webp$|^room-|^contact-/.test(p.name)))
-        assert.ok(assets.every((p) => !p.name.endsWith('-hd.webp') || p.start >= perf.interactive))
-        assert.ok(perf.initialKB < 3200)
-      }
+      assert.equal(await page.getAttribute('body', 'data-mode'), 'walk')
+      assert.equal(await page.getAttribute('body', 'data-view'), lakeside ? 'willow' : 'spring')
+      assert.ok(assets.some((p) => p.name === 'core.glb'))
+      assert.ok(assets.every((p) => !/^\d-\d\.webp$|^room-|^contact-|^preview\.webp$/.test(p.name)))
+      assert.ok(assets.every((p) => !p.name.endsWith('-hd.webp') || p.start >= perf.interactive))
+      assert.ok(perf.initialKB < 3200)
       rows.push({ name, warm, ...perf })
       console.log(JSON.stringify({ name, warm, ...short }))
     }

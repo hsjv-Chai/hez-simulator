@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { views, byId, doors, outsideViews, insideViews } from '../src/stations.js'
+import lakeside from '../assets/lakeside.json' with { type: 'json' }
 import {
   cell,
   clearLine,
@@ -14,22 +15,36 @@ import {
   planRoute,
   cast,
 } from '../src/grid.js'
+import { adjoining, eastWing, flights, floors } from '../src/east-stair.js'
 import { quickRoute } from '../src/navigation.js'
 
 const grid = (id) =>
   decodeGrid(JSON.parse(readFileSync(new URL('../assets/walk-' + id + '.json', import.meta.url))))
 const g = grid('yard')
 
+test('all eight lake cameras are reachable without moving the tripod or crossing a barrier', () => {
+  assert.deepEqual(
+    lakeside.map((v) => v.frame),
+    [1201, 1206, 1211, 1216, 1221, 1226, 1231, 1236],
+  )
+  for (const v of lakeside) {
+    assert.deepEqual(nearest(g, v), { x: v.x, y: v.y })
+    const height = v.eye - elevation(g, v)
+    assert.ok(height > 1.25 && height < 1.8, v.name)
+    assert.ok(planRoute(g, byId.arcade, v).length > 0, v.name)
+  }
+})
+
 test('every station has a real floor and sufficient room for a first step', () => {
-  assert.equal(views.length, 31)
-  assert.equal(new Set(views.map((v) => v.id)).size, 31)
-  assert.equal(insideViews.length, 9)
+  assert.equal(views.length, 52)
+  assert.equal(new Set(views.map((v) => v.id)).size, views.length)
+  assert.equal(insideViews.length, 19)
   for (const v of views) {
     const space = v.house ? grid(v.id) : g
     const start = nearest(space, v)
     assert.ok(start, v.id)
     if (v.house) assert.ok(byId[doors[v.house]])
-    else assert.deepEqual(start, { x: v.x, y: v.y }, v.id)
+    assert.deepEqual(start, { x: v.x, y: v.y }, v.id)
     const height = v.eye - elevation(space, start)
     assert.ok(height >= 1.15 && height <= 2.2, v.id + ' ' + height)
     const i = cell(space, start.x, start.y)
@@ -39,7 +54,91 @@ test('every station has a real floor and sufficient room for a first step', () =
     )
   }
 })
-test('the fountain, water wall, lake, swimming pool, outer roads and fences block visitors', () => {
+
+function walkTo(space, p, goal, step) {
+  const path = route(space, p, goal)
+  assert.ok(path.length, JSON.stringify(goal))
+  let length = 0
+  for (const q of path) {
+    const segment = Math.hypot(q.x - p.x, q.y - p.y)
+    length += segment
+    for (let n = Math.ceil(segment / step); n > 0; n--) {
+      const before = elevation(space, p)
+      assert.ok(move(space, p, (q.x - p.x) / n, (q.y - p.y) / n, false))
+      assert.ok(Math.abs(elevation(space, p) - before) < 0.251)
+    }
+    assert.ok(Math.hypot(q.x - p.x, q.y - p.y) < 1e-5)
+  }
+  return length
+}
+
+test('the circular window stair and tower steel stair return to the original floor', () => {
+  for (const [id, x, y, z] of [
+    ['roundhall', -109, 56.5, 11.29],
+    ['tower', -34.928, 75.326, 16.84],
+  ]) {
+    const space = grid(id)
+    const start = byId[id]
+    const p = { x: start.x, y: start.y }
+    const height = elevation(space, p)
+    assert.ok(Math.abs(height - z) > 3.6)
+    assert.ok(!clearLine(space, p, { x, y }))
+    walkTo(space, p, { x, y }, 0.045)
+    assert.ok(Math.abs(elevation(space, p) - z) < 0.02)
+    walkTo(space, p, start, 0.045)
+    assert.equal(elevation(space, p), height)
+  }
+})
+
+test('the lake walk connects both arcades, the hall landing and the lower shore path', () => {
+  // Selected ground samples on the model's gallery_walk loop. A railing
+  // near the hall prevents a direct line but must not require a detour.
+  const loop = [
+    [-41.293, 112.528, 0.903],
+    [-43.83, 119.094, 0.885],
+    [-48.109, 126.301, 0.885],
+    [-55.856, 133.38, 0.885],
+    [-65.313, 138.044, 0.885],
+    [-78.612, 141.525, 0.882],
+    [-80.921, 142.051, 0.882],
+    [-94, 142.195, 0.885],
+    [-97.367, 142.49, 0.885],
+    [-99.579, 140.432, 0.885],
+    [-97.49, 138.616, 0.884],
+    [-96.37, 137.883, 1.568],
+    [-94.689, 136.782, 2.594],
+    [-93.315, 135.883, 3.449],
+    [-94.128, 136.415, 2.936],
+    [-95.809, 137.516, 1.91],
+    [-97.49, 138.616, 0.884],
+    [-99.159, 139.708, 0.885],
+    [-97.367, 142.49, 0.885],
+    [-83.924, 142.586, 0.882],
+    [-82.214, 140.574, 0.882],
+    [-82.214, 139.722, 0.747],
+    [-82.214, 139.014, 0.478],
+    [-82.214, 137.8, 0.209],
+    [-81.814, 137.818, 0.209],
+    [-80.526, 137.788, 0.209],
+    [-76.662, 136.895, 0.209],
+    [-73.847, 136.302, 0.216],
+    [-66.778, 135.026, 0.216],
+    [-58.199, 130.832, 0.216],
+    [-51.46, 124.102, 0.216],
+    [-46.692, 115.951, 0.216],
+    [-45.659, 113.33, 0.216],
+    [-43.544, 112.528, 0.376],
+    [-41.293, 112.528, 0.903],
+  ]
+  const p = { x: loop[0][0], y: loop[0][1] }
+  let metres = 0
+  for (const [x, y, z] of loop.slice(1)) {
+    metres += walkTo(g, p, { x, y }, 0.07)
+    assert.ok(Math.abs(elevation(g, p) - z) < 0.16)
+  }
+  assert.ok(metres > 155 && metres < 170)
+})
+test('the fountain, water wall, lake, closed hall, outer roads and fences block visitors', () => {
   for (const [x, y] of [
     [2.4, 44],
     [4, 67],
@@ -93,7 +192,7 @@ test('outdoor paths are walkable at human step size, including the raised court 
     assert.ok(Math.hypot(p.x - v.x, p.y - v.y) < 1e-5)
   }
 })
-test('all 420 directed station walks use validated corners and reject blocked or off-route hints', () => {
+test('all 992 directed station walks use validated corners and reject blocked or off-route hints', () => {
   let count = 0,
     walked = 0
   for (const a of outsideViews)
@@ -116,7 +215,7 @@ test('all 420 directed station walks use validated corners and reject blocked or
       assert.ok(Math.hypot(b.x - p.x, b.y - p.y) < 1e-5)
       count++
     }
-  assert.equal(count, 420)
+  assert.equal(count, 992)
   const changed = { ...g, data: g.data.slice() }
   const corners = quickRoute(g, byId.spring, byId.bridge)
   const turn = corners[Math.floor(corners.length / 2)]
@@ -180,4 +279,49 @@ test('corner cutting and implausible vertical jumps are rejected even on tiny gr
   assert.ok(!clearLine(grid, a, b))
   assert.equal(route(grid, a, b).length, 0)
   assert.throws(() => decodeGrid({ w: 2, h: 2, step: 0.1, x: 0, y: 0, runs: '' }))
+})
+
+test('the three flights of the east stair are continuously walkable in both directions', () => {
+  const bundle = Object.fromEntries(
+    [...floors, ...flights].map((id) => [
+      id,
+      JSON.parse(readFileSync(new URL('../assets/walk-' + id + '.json', import.meta.url))),
+    ]),
+  )
+  let space = eastWing(bundle, floors[0])
+  const p = { x: 28, y: 82.53 }
+  const visit = (x, y) => {
+    for (let n = Math.ceil(Math.hypot(x - p.x, y - p.y) / 0.09); n > 0; n--) {
+      const h = elevation(space, p)
+      assert.ok(move(space, p, (x - p.x) / n, (y - p.y) / n, false), space.level + JSON.stringify(p))
+      assert.ok(Math.abs(elevation(space, p) - h) < 0.25)
+      const next = adjoining(space, p)
+      if (next) {
+        assert.equal(elevation(next, p), elevation(space, p))
+        space = next
+      }
+    }
+    assert.ok(Math.hypot(x - p.x, y - p.y) < 1e-6)
+  }
+  for (const id of floors) {
+    const { x, y } = byId[id],
+      g = eastWing(bundle, id)
+    assert.ok(route(g, { x, y }, { x: 28, y: 82.53 }).length, id)
+  }
+  for (let i = 0; i < 3; i++) {
+    visit(28, 82.53)
+    visit(34, 82.53)
+    assert.equal(space.level, flights[i])
+    visit(34, 84.42)
+    visit(28, 84.42)
+    assert.equal(space.level, floors[i + 1])
+  }
+  for (let i = 2; i >= 0; i--) {
+    visit(28, 84.42)
+    visit(34, 84.42)
+    assert.equal(space.level, flights[i])
+    visit(34, 82.53)
+    visit(28, 82.53)
+    assert.equal(space.level, floors[i])
+  }
 })

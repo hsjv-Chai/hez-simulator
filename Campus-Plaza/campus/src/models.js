@@ -2,12 +2,25 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { reflectionLayer, addSprayReflection } from '../../src/reflections.js'
+import { meadow } from './shore.js'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const nextFrame = () => new Promise(requestAnimationFrame)
 
+// Both the campus chunks and the independent views are self-contained.
+// Cancel the network transfer before decoding if the visitor moves on.
+export async function readModel(url, signal) {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw Error(url + ' ' + response.status)
+  const bytes = await response.arrayBuffer()
+  signal?.throwIfAborted()
+  const scene = (await loader.parseAsync(bytes, '')).scene
+  signal?.throwIfAborted()
+  return scene
+}
+
 function repeated(high, low, material, compact) {
-  const { matrices, reach } = high.userData
+  const { matrices, reach, limit = Infinity } = high.userData
   const copies = matrices.map(([a, b, c, x, d, e, f, y, g, h, i, z]) =>
     new T.Matrix4().set(a, c, -b, x, g, i, -h, z, -d, -f, e, -y, 0, 0, 0, 1),
   )
@@ -40,11 +53,9 @@ function repeated(high, low, material, compact) {
     let changed = false
     for (let i = 0; i < volumes.length; i++) {
       const box = volumes[i]
-      const choice = !frustum.intersectsSphere(box)
-        ? 0
-        : !b || camera.distanceToSquared(box.center) <= threshold
-          ? 1
-          : 2
+      const distance = camera.distanceToSquared(box.center)
+      const choice =
+        distance > limit * limit || !frustum.intersectsSphere(box) ? 0 : !b || distance <= threshold ? 1 : 2
       if (choices[i] !== choice) {
         changed = true
         choices[i] = choice
@@ -83,13 +94,15 @@ export function modelLoader(scene, materials, waters, compact) {
   })
   const panes = []
   async function load(key, signal) {
-    // Every buffer is embedded. Fetch separately so leaving a location can
-    // free the connection before an obsolete model downloads or decodes.
-    const response = await fetch(ASSETS + key + '.glb', { signal })
-    if (!response.ok) throw Error(key + ' ' + response.status)
-    const bytes = await response.arrayBuffer()
-    signal?.throwIfAborted()
-    const source = (await loader.parseAsync(bytes, '')).scene
+    const [source, bank] = await Promise.all([
+      readModel(ASSETS + key + '.glb', signal),
+      key === 'leaves-floor'
+        ? fetch(ASSETS + 'lawn.json', { signal }).then((r) => {
+            if (!r.ok) throw Error('lawn ' + r.status)
+            return r.json()
+          })
+        : null,
+    ])
     if (key !== 'core') await nextFrame()
     signal?.throwIfAborted()
     const root = new T.Group()
@@ -97,6 +110,7 @@ export function modelLoader(scene, materials, waters, compact) {
     const lod = [],
       opaque = []
     const room = key.startsWith('room-')
+    if (bank) lod.push(meadow(root, bank, materials.branch, compact))
     for (const mesh of items) {
       mesh.material.dispose()
       mesh.material = materials.static
@@ -114,7 +128,7 @@ export function modelLoader(scene, materials, waters, compact) {
         const objects = repeated(
           mesh,
           items.find((g) => g.name === name + '-far'),
-          materials.static,
+          materials[mesh.userData.surface] || materials.static,
           compact,
         )
         if (!room) for (const item of objects.children) item.layers.disable(reflectionLayer)

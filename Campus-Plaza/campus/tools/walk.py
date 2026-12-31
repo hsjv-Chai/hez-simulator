@@ -32,7 +32,13 @@ lib.flood.restype = ct.c_int
 # floor and stage entrances are separate and never snap down to the street.
 rooms = {
     'classroom': (-9, 83, 10, 94, 4.48, 4.65, 0.165, ('24 本层楼板',)),
-    'gallery': (-38, 76, 36, 87, 4.48, 4.65, 0.21, ('24 外廊挑板',)),
+    'dafu': (-20, 146, 5, 159, 1.88, 2.86, 0.17,
+             ('J5·达夫厅·门厅与低厅', 'J5·达夫厅·磨石分仓', 'J5·达夫厅·六级直段和弧段')),
+    'tower': (-41, 68, -29, 80, 16.56, 20.7, 0.16,
+              ('J5·塔内·洞口承台', 'J5·塔内·米色方砖与窄缝', 'J5·塔内·黑钢两跑',
+               'J5·塔内·半层钢平台', 'J5·塔内·五层转接')),
+    'roundhall': (-111, 55, -105, 63, 7.43, 11.32, 0.16,
+                  ('J6·圆窗·黑边平台和两层廊端', 'J6·圆窗·水磨石梯和防滑条')),
     'foyer': (120, 206, 170, 226, 0.71, 0.95, 0.21, ('26 进厅',)),
     'lecture': (
         122,
@@ -50,6 +56,43 @@ rooms = {
     'grandstand': (50, 29, 99, 45, 6.1, 9.9, 0.18, ('28 悬挑平台',)),
     'hall': (-137, 104, -85, 156, 0.82, 3.6, 0.18, ('29 舞台前平区', '29 踏步')),
 }
+
+# The two runs of the east stair overlap the next storey's footprint.
+# Keep separate height fields for each landing and each flight pair.
+levels = dict(zhongone=1.1047, gallery=4.5527, zhongthree=8.6854, zhongfour=12.5287)
+east = 'J5·仲云东梯·'
+stairs = {}
+for i, (id, z) in enumerate(levels.items()):
+    rooms[id] = (-27, 79, 31.08, 87, z - 0.94, z + 0.94, 0.18,
+                 ('J6·仲云' + '一二三四'[i] + '层·双列水磨石', east))
+    if i < 3:
+        key = 'flight' + str(i + 1)
+        stairs[key] = dict(id=key, house='teaching', x=34.0, y=83.44)
+        span = ('', '二至三·', '三至四·')[i]
+        supports = tuple(east + span + k for k in ('左跑', '右跑', '窗前转台'))
+        rooms[key] = (29.1, 79, 36, 87, z - 0.04, list(levels.values())[i + 1] + 0.04, 0.18,
+                      (*supports, east + '首二三'[i] + '道窗台和半层坪'))
+
+for i, (id, z) in enumerate(zip(('xione', 'xiwen', 'xithree', 'xifour'), (1.1065, 5.3967, 9.7157, 14.0348))):
+    rooms[id] = (-30, 112, 28, 118, z - 0.06, z + 0.04, 0.18,
+                 ('J6·希文' + '一二三四'[i] + '层·双列水磨石',))
+
+# Some meshes include the roof, curb or railing above the paving.
+# Limit support by elevation without removing these from collision tests.
+promenade = (
+    'J11·湖廊·东口弧顶与台基', 'J11·湖廊·展墙前廊与转向坐凳下的石坪',
+    'J11·湖廊·廊口接弧阶的扇面收口', 'J11·湖廊·弧阶分石与倒角',
+    'J11·湖廊·外侧花岗岩与下切滴水线', 'J9·湖廊·西端接直廊石坪',
+    'J9·湖廊·五级弧形石阶与压边', 'J9·湖廊·梯脚至旧石坪补面',
+    'J9·湖廊·浅石扇形拼花平台', '合 · 长廊出口 · 音乐厅侧石坪',
+    'J9·湖廊·直廊与展窗端柱', 'J2·淳佑桥 · 草坡接卵石步道',
+)
+
+def east_floor(name):
+    if not name.startswith(east):
+        return True
+    return any(k in name for k in ('层廊口', '左跑', '右跑', '窗前转台', '半层坪'))
+
 categories = np.array(
     [
         0
@@ -135,7 +178,8 @@ def draw(id, start):
                     n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
                     flat = np.abs(n[:, 2]) > np.linalg.norm(n[:, :2], axis=1) * 1.3
                     if yard:
-                        base = a[:, :, 2].max(1) < 0.298
+                        top_z = a[:, :, 2].max(1)
+                        base = top_z < 0.298
                         raised = any(
                             s in name
                             for s in (
@@ -151,15 +195,40 @@ def draw(id, start):
                                 '接近球场的台阶',
                             )
                         )
+                        if name.startswith(promenade):
+                            raised = top_z <= 0.95
+                        elif name.startswith(('J11·湖廊·窗下侧阶与斜压顶', '希文楼至钱宁楼 · 高架连廊')):
+                            raised = top_z <= 1.75
+                        elif name.startswith('J9·湖廊·原侧梯及铁栏'):
+                            raised = (top_z <= 3.46) & np.isin(labels[m], ['step', 'stepEdge'])
+                        elif name == '东北侧 · 高侧窗与双层入口':
+                            # The last riser belongs to the new stair, but
+                            # its landing still belongs to the concert hall.
+                            raised = (labels[m] == 'tilePale') & (np.abs(top_z - 3.449) < 0.01)
+                        elif name.startswith(('J2·大阶·两段各四级', '第二段宽阶与石材铺地', 'J6·仲云一层·双列水磨石',
+                                              'J6·希文一层·双列水磨石')):
+                            raised = True
                         flat &= base | raised
                     else:
-                        flat &= name.startswith(allowed)
+                        flat &= name.startswith(allowed) and east_floor(name)
                     rule = np.where(flat, 1, 2).astype('u1')
                 else:
                     rule = np.zeros(len(p), dtype='u1')
                 rule[np.isin(kind, [5, 20, 21])] = 3
                 colors = categories[m]
                 lib.raster(ct.byref(space), len(p), a.ctypes.data, rule.ctypes.data, colors.ctypes.data, mode)
+                if mode == 0 and id == 'roundhall' and name.startswith(allowed[0]):
+                    # The two corridor ends share an XY footprint. Retain
+                    # the third-floor surface at the eastern flight and the
+                    # fourth-floor surface at the western one. The north
+                    # landing connects them without a jump across floors.
+                    lower = np.full_like(z, -99)
+                    base = Grid.from_buffer_copy(space)
+                    base.ground = lower.ctypes.data
+                    base.floorMax = 8
+                    lib.raster(ct.byref(base), len(p), a.ctypes.data, rule.ctypes.data, colors.ctypes.data, 0)
+                    east_half = u + np.arange(nx) * step > -107.82
+                    np.copyto(z, lower, where=east_half & (lower >= low) & (z > 11))
     yy, xx = np.ogrid[:ny, :nx]
 
     def ell(x, y, w, h):
@@ -180,7 +249,7 @@ def draw(id, start):
         x = xx * step + u
         y = yy * step + v
         # This venue is exterior only. Close the whole footprint before
-        # flood fill, including the side doors and the pool deck.
+        # flood fill, including the new hall's side doors.
         stop[(x >= 56.2) & (x <= 90.35) & (y >= 176.64) & (y <= 240.66)] = 1
         stop[
             (x < -239.8 + (240 - y) * 0.008)
@@ -271,6 +340,6 @@ def draw(id, start):
 
 if __name__ == '__main__':
     ids = sys.argv[1:]
-    for start in [dict(id='yard', x=12.9, y=36.15), *[s for s in stations() if s.get('house')]]:
+    for start in [dict(id='yard', x=12.9, y=36.15), *[s for s in stations() if s.get('house')], *stairs.values()]:
         if not ids or start['id'] in ids:
             draw(start['id'], start)

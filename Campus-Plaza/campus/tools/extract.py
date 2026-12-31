@@ -10,6 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render import WORK, script
+from triangles import read_mesh
 
 geo = script('geometry')
 source = WORK / 'source'
@@ -46,6 +47,27 @@ def material(m):
             shade[-1] = 20
         elif key == '室内 · 池水与波纹':
             shade[-1] = 21
+        elif key in ('J5·达夫厅·玻璃', 'J6·廊材·通透窗玻璃', 'J5·塔内·顶玻', 'J5·塔内·雾玻', 'J6·圆窗·透玻'):
+            shade[-1] = 11
+        elif key in ('J6·廊材·庭树反射', 'J6·西院·玻璃', 'J6·西院·玻璃门', '羽馆 · 透光钢窗'):
+            shade[-1] = 2
+        elif key in ('J8·橱窗玻璃', 'J9·湖廊·玻璃微青', '展示窗 · 玻璃'):
+            # A transparent display case must keep the models behind it visible.
+            shade[-1] = 24
+        elif key in ('J11·湖廊·短草与裸土', 'J2·淳佑桥 · 草坡'):
+            shade[-1] = 16
+        elif key.startswith(('J9·湖廊·', 'J11·湖廊·', 'J2·淳佑桥 · ')):
+            if any(t in key for t in ('花岗', '火烧面', '阶面', '水泥', '石坪', '卵石', '剁斧面', '磨石')):
+                shade[-1] = 17
+        elif key.startswith(('J6·廊材·', 'J5·达夫厅·', 'J5·塔内·', 'J6·圆窗·')):
+            if any(t in key for t in ('木', '榉', '胡桃')):
+                shade[-1] = 13
+            elif any(t in key for t in ('钢', '铝', '铜')):
+                shade[-1] = 14
+            elif any(t in key for t in ('磨石', '瓷砖', '面砖', '压边')):
+                shade[-1] = 15
+            elif '灯球' in key or '灯罩' in key:
+                shade[-1] = 12
         elif key.startswith('室内'):
             if '玻璃' in key or '采光板' in key:
                 shade[-1] = 11
@@ -71,18 +93,24 @@ def material(m):
 
 def plant(ob, district):
     mesh = ob.data.name.removeprefix('合 · ')
-    if not mesh.startswith(('乔木', '远树', '绿篱', '花丛')):
+    # The upstream arbor pass keeps the same tree origins, including
+    # individually trimmed copies with new mesh names. Do not export their
+    # hundreds of thousands of native leaf faces as building geometry.
+    tree = mesh.startswith(('乔木', '远树', 'J3·局部收冠·', 'J3·泳馆周边·')) or mesh in (
+        'J2·淳佑桥 · 通道上方柳梢', 'J5·东端·西阶·树冠让行',
+    )
+    if not tree and not mesh.startswith(('绿篱', '花丛')):
         return False
     mat = np.array(ob.matrix_world, dtype='f')
     corners = np.array(ob.bound_box) @ mat[:3, :3].T + mat[:3, 3]
     lo, hi = corners.min(axis=0), corners.max(axis=0)
     mid = (lo + hi) * 0.5
-    if mesh.startswith(('乔木', '远树')):
+    if tree:
         x, y, z = mat[:3, 3]
         if ob.data.name.startswith('合 · ') or abs(x) + abs(y) < 0.2:
             x, y, z = mid[0], mid[1], lo[2]
         style = 'wide' if '南门' in ob.users_collection[0].name or '樟' in mesh else 'garden'
-        if '梧' in mesh:
+        if '梧' in mesh or '悬铃木' in mesh:
             style = 'street'
         if '杉' in mesh or '柏' in mesh:
             style = 'spire'
@@ -113,6 +141,23 @@ def collect(ob, district):
     if plant(ob, district):
         return
     mesh = ob.data
+    if col == 'J11·湖廊·可隐藏·短草':
+        # The editable mesh also contains loose points for a geometry-node
+        # scatter. Export the growth points, not a tuft at its template origin.
+        mask = geo.read(mesh.attributes['生长点'].data, 'value', 1, '?').ravel()
+        vertices = geo.read(mesh.vertices, 'co', 3)
+        points = vertices[mask]
+        mat = np.array(ob.matrix_world, dtype='f')
+        points = points @ mat[:3, :3].T + mat[:3, 3]
+        orient, scale = [geo.read(mesh.attributes[k].data, 'vector', 3)[mask]
+                         for k in ('草丛方向', '草丛比例')]
+        # Small clusters live along the joints. Never enlarge them to
+        # the footprint of a full patch on the bank.
+        blades = vertices[~mask].reshape(-1, 5, 3)
+        template = len(tufts)
+        tufts[str(template)] = blades
+        lawn.append(np.column_stack((points, orient, scale, np.full(len(points), template, dtype='f'))))
+        return
     if not mesh.materials or not mesh.polygons:
         return
     if (
@@ -138,17 +183,31 @@ def collect(ob, district):
     entry = re.match(r'^(\d\d) · (\d\d[A-Z]?) ', col)
     house = houses.get(entry[1]) if entry else None
     facade = house is not None and entry[2] in shell.get(entry[1], set())
+    if col.startswith(('J3·31 | 羽毛球馆', 'J3·羽馆 |')):
+        # The current hall has its own exterior collection. Retain only
+        # that envelope, keeping the former aquatic venue closed.
+        house = 'aquatic'
+    elif col.startswith('J5·达夫厅·'):
+        house = 'dafu'
+        facade = col.endswith(('前庭', '玻璃门', '围合'))
+    elif name == 'J5·塔内·外窗通透层':
+        house = 'tower'
+        facade = True
+    elif col.startswith('J5·塔内·'):
+        house = 'tower'
+        facade = col.endswith('外皮衔接')
+    elif col.startswith('J6·圆窗·'):
+        house = 'admin'
+        facade = col.endswith(('北窗', '围合'))
+    elif col.startswith(('J6·仲云', 'J6·希文')):
+        house = 'teaching' if '仲云' in col else 'xiwen'
+        facade = True
     if mesh.name not in meshes:
         key = len(meshes)
         meshes[mesh.name] = key
-        p = geo.read(mesh.vertices, 'co', 3)
-        mesh.calc_loop_triangles()
-        ids = geo.read(mesh.loop_triangles, 'vertices', 3, 'i')
-        loop = geo.read(mesh.loop_triangles, 'loops', 3, 'i')
-        normals = geo.read(mesh.corner_normals, 'vector', 3)[loop]
+        p, n, slots = read_mesh(mesh, geo.read)
         mat = np.array([material(m) for m in mesh.materials], dtype='u2')
-        m = mat[geo.read(mesh.loop_triangles, 'material_index', 1, 'i').ravel()]
-        np.savez(source / (str(key) + '.npz'), p=p[ids], n=normals, m=m)
+        np.savez(source / (str(key) + '.npz'), p=p, n=n, m=mat[slots])
     objects.append(
         dict(
             key=meshes[mesh.name],
@@ -163,6 +222,8 @@ def collect(ob, district):
 
 
 assert bpy.app.background and bpy.data.filepath
+lawn = []
+tufts = {}
 for district in [False, True]:
     scene = next(s for s in bpy.data.scenes if s.name.startswith('02 ' if district else '31 '))
     bpy.context.window.scene = scene
@@ -170,7 +231,12 @@ for district in [False, True]:
     for ob in bpy.data.collections['12 周边环境'].all_objects if district else scene.objects:
         collect(ob, district)
 
+if lawn:
+    np.save(WORK / 'lawn.npy', np.concatenate(lawn))
+    np.savez(WORK / 'tufts.npz', **tufts)
 manifest = {
+    'version': next(s for s in bpy.data.scenes if s.name.startswith('31 ')).get('HZ2_版本'),
+    'grass': sum(len(a) for a in lawn),
     'objects': objects,
     'materials': {k: v[1] for k, v in palette.items()},
     'meshes': list(meshes),

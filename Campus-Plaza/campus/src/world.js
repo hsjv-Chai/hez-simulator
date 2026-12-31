@@ -11,8 +11,7 @@ import chunks from '../assets/chunks.json'
 import panels from '../assets/panels.json'
 
 const loader = new T.TextureLoader()
-// These shaders only sample .r. Store a single channel, including the mip
-// chain. Some floor textures have an odd number of pixels per row.
+// These shaders only sample .r. Store a single channel, including the mip chain.
 function scalarMap(texture) {
   texture.format = T.RedFormat
   texture.unpackAlignment = 1
@@ -252,7 +251,7 @@ export async function createWorld(renderer, requestDraw, compact) {
   function activate(view, grid, returnTo) {
     house = view?.house || null
     models.activate(house, returnTo)
-    const next = house ? view.id : ''
+    const next = house ? grid.level || view.id : ''
     if (next !== floor) {
       floor = next
       u.contact.value?.dispose()
@@ -267,7 +266,8 @@ export async function createWorld(renderer, requestDraw, compact) {
               return
             }
             const { x, y, w, h, step } = grid
-            scalarMap(t)
+            t.format = T.RGFormat
+            t.unpackAlignment = 1
             t.anisotropy = Math.min(4, aniso)
             u.contact.value?.dispose()
             u.contact.value = t

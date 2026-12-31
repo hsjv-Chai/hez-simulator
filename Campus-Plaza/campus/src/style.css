@@ -6,6 +6,178 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
+
+#lakeLabel {
+  align-self: center;
+}
+#lakeOptions {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+#lakeView {
+  font: inherit;
+  color: var(--pine);
+  background: #fffef9;
+  border: 1px solid #244b3840;
+  border-radius: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+}
+#lakeGo {
+  border-radius: 8px;
+  background: var(--pine);
+  color: #fffef9;
+  padding: 6px 12px;
+}
+@media (max-width: 390px) {
+  #manual {
+    padding-inline: 18px;
+  }
+  #manual dl {
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  #lakeOptions {
+    gap: 5px;
+  }
+  #lakeView {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+  #lakeGo {
+    padding-inline: 8px;
+  }
+}
+#studyFrame {
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border-radius: 12px;
+  background: linear-gradient(#b7cede, #e9ede7 56%, #dcd8cb);
+}
+#studyCanvas {
+  display: block;
+  height: clamp(258px, min(46vw, 56dvh), 536px);
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#studyCanvas:active {
+  cursor: grabbing;
+}
+#studyCaption,
+#studyStatus {
+  position: absolute;
+  border-radius: 9px;
+  padding: 5px 11px;
+  color: #fff;
+  background: #132f28cc;
+  pointer-events: none;
+  font-size: 12px;
+}
+#studyCaption {
+  top: 11px;
+  left: 11px;
+}
+#studyCaption span {
+  margin-left: 9px;
+  color: #d9e4da;
+  font-size: 11px;
+}
+#studyStatus {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max-content;
+}
+.study-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 5px;
+}
+.study-tools button {
+  background: #e8ece2;
+  border-radius: 50%;
+  flex: 0 0 34px;
+  height: 34px;
+}
+.study-tools button:hover {
+  background: #e3d6b9;
+}
+.study-tools button svg {
+  width: 17px;
+}
+#studyPrev svg {
+  rotate: -90deg;
+}
+#studyNext svg {
+  rotate: 90deg;
+}
+#studyAngle {
+  flex: 1;
+  text-align: center;
+  font-weight: 500;
+  font-size: 13px;
+}
+#study p {
+  font-size: 12px;
+  color: #53695d;
+}
+@media (max-width: 930px) {
+  #studyCanvas {
+    height: clamp(200px, 34dvh, 356px);
+  }
+}
+@media (max-width: 520px) {
+  .atlas-title {
+    gap: 8px;
+  }
+  #tabs button {
+    padding-inline: 7px;
+  }
+  #studyAngle {
+    font-size: 12px;
+  }
+  #study p {
+    font-size: 11px;
+  }
+  #studyCaption {
+    top: auto;
+    bottom: 9px;
+    left: 9px;
+    font-size: 11px;
+  }
+  #atlas:has(#study:not([hidden])) #places {
+    height: min(29dvh, 250px);
+  }
+}
+@media (max-width: 410px) {
+  #tabs span {
+    display: none;
+  }
+  #tabs button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 350px) {
+  #tabs button {
+    padding-inline: 6px;
+  }
+  #atlas h2 {
+    font-size: 17px;
+  }
+}
+@media (max-height: 560px) and (min-width: 561px) {
+  #studyCanvas {
+    height: max(130px, 65dvh - 62px);
+  }
+  #study p {
+    font-size: 10px;
+  }
+}
 #views .all {
   flex-direction: column;
   align-items: center;

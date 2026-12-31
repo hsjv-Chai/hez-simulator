@@ -32,13 +32,13 @@ def resize(image, width):
     return dst.get_pixels(oiio.UINT8)
 
 
-def write(path, image, quality=88):
+def write(path, image, quality=88, *, lossless=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     h, w, n = image.shape
     file = oiio.ImageOutput.create(str(path))
     spec = oiio.ImageSpec(w, h, n, oiio.UINT8)
     spec.attribute('CompressionQuality', quality)
-    spec.attribute('compression', 'webp:' + str(quality))
+    spec.attribute('compression', ('lossless:' if lossless else 'webp:') + str(quality))
     assert file.open(str(path), spec), file.geterror()
     assert file.write_image(np.ascontiguousarray(image)), file.geterror()
     assert file.close(), file.geterror()

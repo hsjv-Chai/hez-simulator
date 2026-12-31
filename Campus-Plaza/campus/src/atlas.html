@@ -9,6 +9,7 @@
     <div id="tabs" role="group" aria-label="地点类型">
       <button id="yardTab" aria-pressed="true">室外 <span>__OUTDOORS__</span></button>
       <button id="roomTab" aria-pressed="false">室内 <span>__ROOMS__</span></button>
+      <button id="studyTab" aria-pressed="false">局部 <span>__STUDIES__</span></button>
     </div>
   </div>
   <div class="directory">
@@ -16,10 +17,30 @@
       <div id="plan">
         <canvas id="large" width="2000" height="910" aria-label="杭州二中滨江校区平面图"></canvas>
       </div>
-      <div class="atlas-foot">
+      <div class="atlas-foot" id="mapFoot">
         <span id="mapHint" role="status"></span>
         <label id="routeOption"><input type="checkbox" id="route" /> 步行前往</label>
       </div>
+      <section id="study" aria-label="独立局部模型" hidden>
+        <div id="studyFrame">
+          <canvas id="studyCanvas" aria-label="拖动旋转，滚轮或双指缩放"></canvas>
+          <div id="studyCaption"><strong id="studyName"></strong><span>独立模型</span></div>
+          <div id="studyStatus" role="status" hidden></div>
+        </div>
+        <div class="study-tools">
+          <button id="studyPrev" aria-label="上一个视角">
+            <svg><use href="#i-up" /></svg>
+          </button>
+          <span id="studyAngle" aria-live="polite"></span>
+          <button id="studyNext" aria-label="下一个视角">
+            <svg><use href="#i-up" /></svg>
+          </button>
+          <button id="studyReset" aria-label="重置当前视角">
+            <svg><use href="#i-reset" /></svg>
+          </button>
+        </div>
+        <p>拖动旋转，滚轮或双指缩放。局部模型未接入校园步行路线。</p>
+      </section>
     </div>
     <div id="places" aria-label="游览地点"></div>
   </div>

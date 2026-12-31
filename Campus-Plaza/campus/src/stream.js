@@ -2,6 +2,11 @@
 // ranked by distance to its footprint, not the grid centre, to avoid seams.
 const extent = {
   'leaves-lake': [-85, 102, -39, 145],
+  'leaves-maples': [-63, 89, -36, 132],
+  'leaves-willows': [-64, 100, -50, 133],
+  'leaves-trees': [-68, 87, -43, 136],
+  'leaves-hedges': [-71, 89, -37, 135],
+  'leaves-floor': [-75, 90, -42, 135],
   'leaves-south': [-29, 79, 30, 94],
   fountain: [0.1, 43, 7, 51],
   city: [-330, -75, 350, 315],
@@ -9,20 +14,27 @@ const extent = {
 // Only exclude tiles hidden behind solid walls in these two rooms. Keep
 // the shell and the narrow sight lines through the foyer doors. Checked
 // against all candidate tiles in six directions at 128 positions per room.
+// Match whole keys and all subdivisions, even when the exporter splits
+// another dense tile. Avoid allocating arrays for every tile on each turn.
 const occluded = {
-  lecture: new Set(['area-46', 'near-46', 'area-38', 'area-48']),
-  hall: new Set(['area-13', 'area-31', 'leaves-lake', 'near-23-0']),
+  lecture: /^(?:area-46|near-46|area-38|area-48)(?:-|$)/,
+  hall: /^(?:area-13|area-31|leaves-lake|near-23-0)(?:-|$)/,
 }
 
 export function bounds(name) {
   if (extent[name]) return extent[name]
-  const [, key, q] = name.split('-')
-  let x = -246 + 54 * (key % 10),
-    y = 10 + 50 * Math.floor(key / 10)
-  if (q == null) return [x, y, x + 54, y + 50]
-  x += (q & 1) * 27
-  y += (q >> 1) * 25
-  return [x, y, x + 27, y + 25]
+  const [, key, ...children] = name.split('-')
+  let w = 54,
+    h = 50,
+    x = -246 + w * (key % 10),
+    y = 10 + h * Math.floor(key / 10)
+  for (const q of children) {
+    w *= 0.5
+    h *= 0.5
+    x += (q & 1) * w
+    y += (q >> 1) * h
+  }
+  return [x, y, x + w, y + h]
 }
 
 export function selection(records, p, compact, air = false) {
@@ -33,7 +45,7 @@ export function selection(records, p, compact, air = false) {
   const hidden = inside ? occluded[p.id] : null
   const list = []
   for (const item of records) {
-    if (hidden?.has(item.name)) continue
+    if (hidden?.test(item.name)) continue
     const {
       name,
       bounds: [x, y, r, t],
@@ -50,6 +62,8 @@ export function selection(records, p, compact, air = false) {
     const facing = (dx * vx + dy * vy) / Math.max(1, Math.hypot(vx, vy))
     let max = fine ? (compact ? 26 : 34) : compact ? 83 : 111
     if (inside) max = fine ? 13 : 44
+    if (name === 'leaves-floor') max = compact ? 9 : 13
+    if ((name === 'leaves-trees' || name === 'leaves-willows') && !inside) max = compact ? 45 : 64
     if (facing < 0.1 && distance > 0) max *= fine ? 0.59 : 0.56
     if (name === 'fountain') max = inside ? 0 : 27
     if (distance > max + 7) continue

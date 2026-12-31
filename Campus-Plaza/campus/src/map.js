@@ -1,4 +1,5 @@
-import { outsideViews, insideViews, views } from './stations.js'
+import { outsideViews, insideViews, views, locationName } from './stations.js'
+import { studyViewer } from './studies.js'
 
 const $ = (id) => document.getElementById(id)
 const arrow = (ctx, x, y, r, yaw) => {
@@ -119,6 +120,8 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
     plan = $('plan')
   const atlas = $('atlas'),
     list = $('places')
+  const study = studyViewer()
+  atlas.addEventListener('close', study.hide)
   const image = new Image()
   image.onload = () => {
     requestDraw()
@@ -204,28 +207,31 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
     } else choose(view)
     atlas.close()
   }
-  function show(rooms) {
+  function show(rooms, local = null) {
     indoors = rooms
-    $('yardTab').setAttribute('aria-pressed', String(!rooms))
+    $('yardTab').setAttribute('aria-pressed', String(!rooms && !local))
     $('roomTab').setAttribute('aria-pressed', String(rooms))
-    $('routeOption').hidden = rooms || !!state.p.house || state.air || state.pano
+    $('studyTab').setAttribute('aria-pressed', String(!!local))
+    plan.hidden = $('mapFoot').hidden = !!local
+    if (!local) study.hide()
+    $('routeOption').hidden = rooms || !!state.p.house || state.air
     if ($('routeOption').hidden) $('route').checked = false
     hint()
     list.replaceChildren()
     plan.querySelectorAll('button').forEach((b) => b.remove())
-    const spots = rooms ? insideViews : outsideViews
+    const spots = local ? STUDIES : rooms ? insideViews : outsideViews
     labels.length = 0
     for (let i = 0; i < spots.length; i++) {
       const v = spots[i],
-        current = v.i === state.current && !state.air
+        current = local ? local.id === v.id : v.i === state.current && !state.air
       const item = document.createElement('button')
       item.className = 'place'
-      item.dataset.view = v.id
+      item.dataset[local ? 'study' : 'view'] = v.id
       item.setAttribute('aria-current', String(current))
       const pic = document.createElement('img')
       pic.alt = ''
       pic.loading = 'lazy'
-      const url = thumb(v)
+      const url = local ? v.thumb && v.url + '.webp' : thumb(v)
       if (url) pic.src = url
       else pic.hidden = true
       const name = document.createElement('strong'),
@@ -235,13 +241,21 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
       const text = document.createElement('span')
       text.append(name, zone)
       item.append(pic, text)
-      item.onclick = () => visit(v)
       list.append(item)
+      if (local) {
+        item.onclick = () => {
+          list.querySelector('[aria-current="true"]')?.setAttribute('aria-current', 'false')
+          item.setAttribute('aria-current', 'true')
+          study.show(v)
+        }
+        continue
+      }
+      item.onclick = () => visit(v)
 
       const marker = document.createElement('button')
       labels.push({ marker, u: (v.x - full.x) / full.w, v: (full.y - v.y) / full.h })
-      marker.title = v.name
-      marker.setAttribute('aria-label', v.name)
+      marker.title = locationName(v)
+      marker.setAttribute('aria-label', locationName(v))
       marker.textContent = i + 1
       marker.setAttribute('aria-current', String(current))
       marker.onclick = item.onclick
@@ -257,14 +271,16 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
       }
       plan.append(marker)
     }
+    if (local) study.show(local)
     const current = list.querySelector('[aria-current="true"]')
     list.scrollTop = current
       ? current.offsetTop - list.offsetTop - (list.clientHeight - current.offsetHeight) / 2
       : 0
-    layout()
+    if (!local) layout()
   }
   $('yardTab').onclick = () => show(false)
   $('roomTab').onclick = () => show(true)
+  $('studyTab').onclick = () => show(false, STUDIES[0])
   $('route').onchange = hint
   map.onclick = (e) => {
     if (indoors) return
@@ -278,9 +294,10 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
   }
   return {
     render,
-    open() {
+    open(local) {
       atlas.showModal()
-      show(!!views[state.current]?.house || !!state.p.house)
+      if (local) show(false, local)
+      else show(!!views[state.current]?.house || !!state.p.house)
     },
   }
 }

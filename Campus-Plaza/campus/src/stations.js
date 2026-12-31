@@ -8,6 +8,10 @@ const buildings = {
   canteen: '学生食堂',
   arena: '君复体育馆',
   concert: '箴华音乐厅',
+  xiwen: '希文楼',
+  dafu: '达夫图书馆',
+  tower: '方塔',
+  admin: '行政楼',
 }
 export const views = [
   ...plaza.map((p) => ({ ...p, name: p.id === 'gym' ? '体育馆前' : p.name, eye: 1.78, zone: '校前广场' })),
@@ -18,12 +22,19 @@ export const byId = Object.fromEntries(views.map((v) => [v.id, v]))
 export const featured = ['spring', 'bridge', 'chizi', 'track', 'classroom'].map((k) => byId[k])
 export const insideViews = views.filter((v) => v.house)
 export const outsideViews = views.filter((v) => !v.house)
+export function locationName(v) {
+  return v.name.endsWith('层南廊') ? buildings[v.house] + v.name : v.name
+}
 export const doors = {
   teaching: 'classyard',
   academy: 'college',
   canteen: 'refectory',
   arena: 'gym',
   concert: 'concert',
+  xiwen: 'link',
+  dafu: 'library',
+  tower: 'drop',
+  admin: 'courtyard',
 }
 export function closest(pos, list) {
   let best = Infinity,

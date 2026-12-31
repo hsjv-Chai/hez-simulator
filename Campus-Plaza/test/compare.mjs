@@ -142,13 +142,24 @@ async function compare(name, width, height, scale, touch) {
       assert.equal(traffic.filter((t) => t === 'glass.webp').length, 1)
     assert.equal(traffic.filter((t) => t === model).length, 1)
     await page.keyboard.press('1')
-    await page.locator('#pan').click()
-    await page.waitForSelector('body[data-mode=panorama]')
-    await page.waitForTimeout(640)
-    const initial = traffic.filter((t) => /^\d-\d.webp$/.test(t)).length
-    assert.ok(initial > 0)
-    await toggle(false)
-    assert.equal(traffic.filter((t) => /^\d-\d.webp$/.test(t)).length, initial)
+    if (campus) {
+      assert.equal(await page.locator('#pan').count(), 0)
+      await page.locator('#air').click()
+      await page.waitForSelector('body[data-mode=air]')
+      await campusTest.checkpoint(page)
+      await toggle(false)
+      await page.locator('#walk').click()
+      await page.waitForSelector('body[data-mode=walk][data-view=spring]')
+      assert.ok(!traffic.some((t) => /^(?:preview|\d-\d)\.webp$/.test(t)))
+    } else {
+      await page.locator('#pan').click()
+      await page.waitForSelector('body[data-mode=panorama]')
+      await page.waitForTimeout(640)
+      const initial = traffic.filter((t) => /^\d-\d\.webp$/.test(t)).length
+      assert.ok(initial > 0)
+      await toggle(false)
+      assert.equal(traffic.filter((t) => /^\d-\d\.webp$/.test(t)).length, initial)
+    }
     traffic.length = 0
     await page.reload()
     await ready()

@@ -380,9 +380,9 @@ void main() {
         if(contactRect.z>0. && n.y>.55) {
           vec2 xy=(vec2(world.x,-world.z)-contactRect.xy)/contactRect.zw;
           if(all(greaterThan(xy,vec2(0.)))&&all(lessThan(xy,vec2(1.)))) {
-            xy.y*=.5;
-            float h=texture2D(contact,xy).r*10.;
-            float occlusion=texture2D(contact,xy+vec2(0.,.5)).r;
+            vec2 floorData=texture2D(contact,xy).rg;
+            float h=floorData.r*24.;
+            float occlusion=floorData.g;
             float weight=1.-smoothstep(.075,.29,abs(world.y-h));
             radiance*=mix(1.,max(.29,occlusion*occlusion*1.11),weight*.84);
           }

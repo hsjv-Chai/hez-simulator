@@ -1,5 +1,5 @@
 // Fetch failures below are deliberate. Check the visitor-visible result and
-// exercise retries, including leaving an in-flight panorama.
+// exercise retries, including canceling an in-flight indoor transition.
 import assert from 'node:assert/strict'
 import { engine, open, checkpoint } from './setup.mjs'
 const run = await open()
@@ -56,52 +56,36 @@ try {
   await wait('classroom')
   await checkpoint(page)
   const room = await shot()
-  await page.route('**/pano/classroom/preview.webp', fail, once)
-  await page.click('#pan')
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('返回漫游'))
+  async function visitRoom(id) {
+    await page.click('#all')
+    await page.click('#roomTab')
+    await page.click('#places [data-view=' + id + ']')
+  }
+  // A failed floor download keeps the current room and its collision grid.
+  await page.route('**/walk-dining.json', fail, once)
+  await visitRoom('dining')
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('保留原视角'))
   await wait('classroom')
   assert.equal(await shot(), room)
-  await page.route(/\/pano\/classroom\/[0-7]-[0-3]\.webp$/, fail, once)
-  await page.click('#pan')
-  await wait('classroom', 'panorama')
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('继续显示预览'))
-  await page.click('#walk')
-  await wait('classroom')
-  // Use another preview. WebKit can retain the decoded classroom image
-  // across navigation even when request interception disables HTTP caching.
-  await page.click('#all')
-  await page.click('#places [data-view=gallery]')
-  await wait('gallery')
-  const pendingPreview = await hold('**/pano/gallery/preview.webp')
-  await page.click('#pan')
-  await pendingPreview(() => page.keyboard.press('Home'))
+  await visitRoom('dining')
+  await wait('dining')
+  await checkpoint(page)
+  // A slow model must not take over the screen after the user goes home.
+  const pendingRoom = await hold('**/room-concert.glb')
+  await visitRoom('hall')
+  await pendingRoom(() => page.keyboard.press('Home'))
   await wait('spring')
   await checkpoint(page)
   assert.equal(await shot(), start)
-  await wait('spring')
-  // Start with no 3D model. An unreachable next photo and a failed first
-  // attempt to load geometry must both leave the original panorama usable.
-  const pendingTile = await hold(/\/pano\/hall\/[0-7]-[0-3]\.webp$/)
-  await page.goto(run.url + '?mode=panorama&view=hall')
-  await wait('hall', 'panorama')
-  await checkpoint(page)
-  const original = await shot()
-  await page.route('**/pano/dining/preview.webp', fail, once)
-  await page.click('#all')
-  await pendingTile(() => page.click('#places [data-view=dining]'))
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('保留原画面'))
-  await wait('hall', 'panorama')
-  assert.equal(await shot(), original)
-  await page.route('**/core.glb', fail, once)
-  await page.click('#air')
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('校园模型'))
-  await wait('hall', 'panorama')
-  assert.equal(await shot(), original)
-  await page.click('#walk')
+  await visitRoom('hall')
   await wait('hall')
   await checkpoint(page)
-  await page.route('**/pano/foyer/preview.webp', fail, once)
-  await page.goto(run.url + '?mode=panorama&view=foyer')
+  // Failed indoor deep links should leave a working, retryable entrance.
+  await page.route('**/room-academy.glb', fail, once)
+  await page.goto(run.url + '?view=foyer')
+  await checkpoint(page)
+  await wait('spring')
+  await visitRoom('foyer')
   await wait('foyer')
   await checkpoint(page)
   // Exterior relief is optional. An indoor start should not fetch it.
@@ -136,10 +120,7 @@ try {
   assert.ok(!saved.some((url) => url.endsWith('/glass.webp')))
   assert.ok(!saved.some((url) => url.endsWith('-hd.webp')))
   assert.deepEqual(errors, [])
-  console.log(
-    engine,
-    'startup retry, room recovery, panorama fallback, aborts, texture fallback and saveData OK',
-  )
+  console.log(engine, 'startup retry, room recovery, floor retry, aborts, texture fallback and saveData OK')
 } finally {
   await run.close()
 }

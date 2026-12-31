@@ -27,6 +27,11 @@ def stations():
     ]
 
 
+def all_stations():
+    front = json.loads((CAMPUS.parent / 'src/views.json').read_text())
+    return [dict(v, eye=1.78) for v in front] + stations()
+
+
 def receiver(mesh, center, width, height):
     # A single plane at plaza level would fall under the lawn, track and
     # raised paving. Use the same field of support heights as walking.
@@ -54,7 +59,7 @@ if __name__ == '__main__':
         if item['house'] == 'aquatic' and not item['facade']:
             bpy.data.objects[item['name']].hide_render = True
     renderer = script('render')
-    renderer.STATIONS = {s['id']: (s['x'], s['y'], s['eye']) for s in stations()}
+    renderer.STATIONS = {s['id']: (s['x'], s['y'], s['eye']) for s in all_stations()}
     if 'silver' in sys.argv:
         # Radiance around the water-drop artwork. No visitor camera or
         # collision data is moved to this temporary location.
@@ -62,15 +67,28 @@ if __name__ == '__main__':
             if obj.name.startswith('水滴 · 抛光不锈钢'):
                 obj.visible_camera = False
         renderer.STATIONS = {'silver': (-63.75, 88.25, 2.13)}
-    bake_ground = renderer.bake
-    renderer.bake = lambda s, eye: bake_ground(s, eye, (18, 130), 544, 272, 8192, False, receiver)
+    # The fine plaza irradiance and the small fountain probe are baked
+    # from this same campus revision. Leave the separate plaza tour intact.
+    entry = 'spring' in sys.argv and ('--bake' in sys.argv or '--probe' in sys.argv)
+    if entry:
+        renderer.WORK = WORK / 'entry'
+    else:
+        bake_ground = renderer.bake
+        renderer.bake = lambda s, eye: bake_ground(s, eye, (18, 130), 544, 272, 8192, False, receiver)
     renderer.capture()
     if 'silver' in sys.argv:
         tools = script('textures')
         pic = tools.read(WORK / 'pano-2048/silver.png')
         tools.write(CAMPUS / 'assets/silver.webp', tools.resize(pic, 1536), 82)
+    if '--probe' in sys.argv:
+        tools = script('textures')
+        pic = tools.read(renderer.WORK / 'reflection.png')
+        tools.write(CAMPUS / 'assets/entry-probe.webp', tools.resize(pic, 1536), 81)
     if '--bake' in sys.argv:
         tools = script('textures')
-        irradiance = tools.read(WORK / 'light.png')
-        for w, name in [(2048, 'light'), (4096, 'light-hd')]:
-            tools.write(CAMPUS / 'assets' / (name + '.webp'), tools.resize(irradiance, w), 90)
+        irradiance = tools.read(renderer.WORK / 'light.png')
+        if entry:
+            tools.write(CAMPUS / 'assets/entry-light.webp', irradiance, 90)
+        else:
+            for w, name in [(2048, 'light'), (4096, 'light-hd')]:
+                tools.write(CAMPUS / 'assets' / (name + '.webp'), tools.resize(irradiance, w), 90)

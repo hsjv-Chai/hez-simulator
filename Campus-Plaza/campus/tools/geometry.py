@@ -2,7 +2,7 @@
 
 Coordinates in the source are east / north / up in metres. Web output is
 east / up / south. The positions of signs, room fixtures and vegetation
-come from the same scene as the collision data and panorama cameras.
+come from the same scene as the collision data and walking cameras.
 """
 
 import ctypes as ct
@@ -14,6 +14,7 @@ import numpy as np
 from panels import names as panels
 from planters import library_beds
 from render import stations
+from shore import grass_points, shoreline, simplified, templates
 from source import (
     WORK,
     concert_garden_wall,
@@ -40,7 +41,7 @@ info = defaultdict(dict)
 chunks = {}
 lod = {}
 fast = '--preview' in sys.argv
-fabric = np.isin(labels, ['室内 · 浅灰帘', '室内 · 纱帘'])
+fabric = np.isin(labels, ['室内 · 浅灰帘', '室内 · 纱帘', 'J4·杏灰棉帘'])
 
 
 def fitted_curtains(o):
@@ -181,21 +182,29 @@ def flush():
 
 
 def split_dense_tiles():
-    # Destination keys are stable on the ground. Only oversize near-field
-    # chunks are split again, so walking past a quiet lawn takes one request.
-    for name, parts in list(groups.items()):
-        if not name.startswith('near-') or sum(len(p) for p, _, _ in parts[name]) < 72000:
-            continue
-        j = int(name.split('-')[1])
-        for q, b, rgb in parts[name]:
-            mid = q.mean(1)
-            col = mid[:, 0] >= -246 + 54 * (j % 10) + 27
-            row = mid[:, 1] >= 10 + 50 * (j // 10) + 25
-            half = col + row * 2
-            for k in np.unique(half):
-                sub = name + '-' + str(k)
-                split(sub, sub, q, b, rgb, half == k)
-        del groups[name]
+    # Subdivide by actual location until each detail request is small.
+    # Leaf keys encode successive quadrants, as in stream.bounds().
+    def divide(name, parts, x, y, w, h, depth):
+        if depth == 4 or sum(len(p) for p, _, _ in parts) <= 72000:
+            groups[name][name].extend(parts)
+            return
+        w /= 2
+        h /= 2
+        children = defaultdict(list)
+        for p, n, c in parts:
+            mid = p.mean(1)
+            quadrant = (mid[:, 0] >= x+w) + (mid[:, 1] >= y+h)*2
+            for k in np.unique(quadrant):
+                take = quadrant == k
+                children[k].append((p[take], n[take], c[take]))
+        for k, values in children.items():
+            divide(name+'-'+str(k), values, x+(k%2)*w, y+(k//2)*h, w, h, depth+1)
+
+    for name in list(groups):
+        if name.startswith('near-'):
+            j = int(name.split('-')[1])
+            parts = groups.pop(name)[name]
+            divide(name, parts, -246 + 54 * (j % 10), 10 + 50 * (j // 10), 54, 50, 0)
 
 
 # Vertex clustering keeps whole surfaces on curved, repeated furniture.
@@ -238,6 +247,38 @@ def instance(key, obs, p, n, c, group):
     store(group, name, p, n, c)
     if len(reduced[0]) < 0.85 * len(p):
         store(group, name + '-far', *reduced)
+
+
+def cast_iron(key, q, b, c, label):
+    # The two teaching wings have hundreds of three-lobed castings.
+    # Thin details disappear under area filtering. Extract one casting
+    # per floor and recover each instance's width and centre from source.
+    lobes = label == 'J6·廊材·三瓣铸花'
+    veins = label == 'J6·廊材·花脉'
+    parts = []
+    for data in (q, b, c):
+        shape = data.shape[1:]
+        a = data[lobes].reshape(-1, 366, *shape)
+        d = data[veins].reshape(-1, 72, *shape)
+        parts.append(np.concatenate([a, d], axis=1))
+    box = parts[0].reshape(len(parts[0]), -1, 3)
+    size = np.ptp(box, axis=1)
+    center = box.min(axis=1) + size * 0.5
+    shape = parts[0][0] - center[0]
+    if size.max() > .32 or size.min() < .001:
+        raise ValueError('Check trefoil pitch and mesh order')
+    matrix = np.zeros((len(center), 3, 4))
+    matrix[:, range(3), range(3)] = size / size[0]
+    matrix[:, :, 3] = center
+    name = 'inst-trefoil-' + str(key)
+    group = 'area-' + ('14' if center[0, 1] < 110 else '24')
+    info[name] = dict(matrices=matrix.round(5).reshape(-1, 12).tolist(), reach=5.5, limit=29)
+    close = (shape, parts[1][0], parts[2][0])
+    far = cluster(*close, 0.029)
+    store(group, name, *close)
+    store(group, name + '-far', *far)
+    lod[name] = [len(center), len(shape), len(far[0])]
+    return lobes | veins
 
 
 def indoor(house):
@@ -286,6 +327,22 @@ def yard(plants):
         if not obs or obs[0]['name'] in panels:
             continue
         p, n, m = load(key)
+        if shoreline(obs[0]):
+            for k, (kind, close, far, reach, material) in enumerate(templates(obs[0], p, n, m)):
+                batch = 'leaves-' + kind
+                node = 'inst-shore-%d-%d' % (key, k)
+                info[node] = dict(matrices=np.round(np.array([o['matrix'] for o in obs]), 5).reshape(-1, 12).tolist(),
+                                  reach=reach, surface=material)
+                store(batch, node, *close)
+                if len(far[0]) < len(close[0]) * 0.9:
+                    store(batch, node + '-far', *far)
+                lod[node] = [len(obs), len(close[0]), len(far[0])]
+            continue
+        if obs[0]['col'] == 'J11·湖廊·园石' and len(p) > 12000:
+            # A centimetre-scale error bound keeps the silhouettes of the
+            # original striated stones without streaming every fissure.
+            (p, n, _), _ = simplified(p, n, m, (6000, 1100))
+            m = np.full(len(p), m[0], dtype=m.dtype)
         c = materials[m].copy()
         label = labels[m]
         c[label == 'polished', 3] = 18
@@ -320,6 +377,17 @@ def yard(plants):
             group = 'leaves-' + ('south' if '花槽草本' in name else 'lake')
             instance(key, obs, p, n, c, group)
             continue
+        if name == 'J0·看台 | 树池球灌':
+            # Also used behind the stands and along the north road.
+            # Keep plants in the same local tile in a single draw.
+            copies = defaultdict(list)
+            for o in obs:
+                x, y = np.array(o['matrix'])[:2, 3]
+                cell = int((x+246)//54) + int((y-10)//50)*10
+                copies[cell].append(o)
+            for cell, plants_in_cell in copies.items():
+                instance(str(key)+'-'+str(cell), plants_in_cell, p, n, c, 'area-'+str(cell))
+            continue
         # The plaza spray is pre-encoded separately with its original stones.
         if name.startswith(('落水弧', '石下薄水帘', '水下喷头')):
             continue
@@ -331,7 +399,7 @@ def yard(plants):
             mx = q.max(1)
             size = area(q)
             if (size > 0.01).any():
-                solids = (size > 0.045) & ~np.isin(kind, [5, 8, 9, 11, 20]) & ~tiles
+                solids = (size > 0.045) & ~np.isin(kind, [5, 8, 9, 11, 20, 24]) & ~tiles
                 if solids.any():
                     blockers.append(q[solids])
             liquid = (kind == 5) | (kind == 20)
@@ -339,6 +407,8 @@ def yard(plants):
                 water = 'lake' if (kind == 20).any() else 'wall' if '石壁' in name else 'pool'
                 split('core', 'mirror-' + water, q, b, c, liquid)
             keep = ~liquid & ~tiles & (mx[:, 2] > -0.4) & (size > 1.0e-8)
+            if name.startswith('J6·') and name.endswith('三瓣铁花与扶手'):
+                keep &= ~cast_iron(key, q, b, c, label)
             if name == '红色盆花与树池':
                 # Keep the source volume in the neighbourhood shadow bake.
                 # Give the inset soil and dressed stones a shared precision grid.
@@ -391,14 +461,21 @@ def yard(plants):
                     ],
                 )
             )
-            if o['col'] in ('涌泉池', '滴水壁', '碎心湖 · 拱桥', '广场铺装'):
+            if o['col'] in ('涌泉池', '滴水壁', '碎心湖 · 拱桥', '广场铺装') or name.startswith('桥面 ·'):
                 base |= size > 0.012
             # The fountain can be visible before any detail tiles arrive.
             if name.startswith('泰山石与金属'):
                 split('core', 'outer-fountain', q, b, rgb, keep)
                 continue
-            if name == '合 · 场地基底':
-                # The lawn is one continuous sheet of just 42 large triangles.
+            if name == 'J11·湖廊·东口弧顶与台基':
+                # Floor and roof are fans of long, thin triangles sharing a
+                # pivot. Separate quantization bounds on neighbouring tiles
+                # open radial cracks and can drop the narrowest wedges.
+                continuous = keep & np.isin(label, ['J11·湖廊·廊下暖灰火烧面', 'ivory', 'roofLight'])
+                split('core', 'outer-arcade', q, b, rgb, continuous)
+                keep &= ~continuous
+            if name in ('场地基底', '合 · 场地基底'):
+                # The lawn is one continuous sheet of 12 large triangles.
                 # Keep shared edges on the same quantization grid. Splitting
                 # them by centroid lets the sky show through diagonal cracks.
                 split('core', 'outer-lawn', q, b, rgb, keep)
@@ -419,9 +496,15 @@ def yard(plants):
                 fine &= size > 0.003
             if '涌泉池' in o['col']:
                 fine[:] = True
+            if name.startswith(('J9·湖廊·', 'J11·湖廊·', 'J8·橱窗')):
+                # Retain handles, scale models, exhibit lettering and
+                # stair nosings even when seen on edge.
+                fine |= size > 0.00001
             for j in np.unique(cell[keep]):
                 s = (cell == j) & keep
                 suffix = str(j)
+                split('area-' + suffix, 'glass-display-' + suffix, q, b, rgb, s & (kind == 24))
+                s &= kind != 24
                 split('core', 'outer-' + suffix, q, b, rgb, s & base)
                 split('area-' + suffix, 'area-' + suffix, q, b, rgb, s & ~base & mid)
                 split('near-' + suffix, 'near-' + suffix, q, b, rgb, s & ~base & ~mid & fine)
@@ -439,3 +522,4 @@ if __name__ == '__main__':
         json.dumps(dict(chunks=chunks, info=info, lod=lod), separators=(',', ':'))
     )
     (out / 'plants.json').write_text(json.dumps(plants, separators=(',', ':')))
+    (out / 'lawn.json').write_text(json.dumps(grass_points(), separators=(',', ':')))

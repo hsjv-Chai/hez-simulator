@@ -8,8 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { DoubleSide, Raycaster, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import studies from '../assets/studies.json' with { type: 'json' }
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import { insideViews, views } from '../src/stations.js'
+import { floors, flights } from '../src/east-stair.js'
 import { columns, rows, tileWidth, tileHeight, detailScale, detailNames, groupSize } from '../src/glass.js'
 import { poolLevel, wallLevel } from '../../src/reflections.js'
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -29,22 +31,74 @@ function webp(file, width, height) {
   return bytes.length
 }
 
-test('all 31 stations have a 1536 px preview and 32 padded 8K tiles', () => {
-  for (const v of views) {
-    const folder = dirs.find(
-      (dir) => readdirSync(dir).includes('pano') && readdirSync(dir + 'pano').includes(v.id),
-    )
-    assert.ok(folder, v.id)
-    const base = folder + 'pano/' + v.id + '/'
-    assert.equal(readdirSync(base).length, 34)
-    webp(base + 'thumb.webp', 248, 155)
-    webp(base + 'preview.webp', 1536, 768)
-    for (let i = 0; i < 32; i++) webp(base + (i % 8) + '-' + (i >> 3) + '.webp', 1028, 1028)
+test('all 52 walking stations have a real-time thumbnail outside the startup group', () => {
+  const files = dirs.flatMap((dir) => readdirSync(dir).map((name) => dir + name))
+  assert.doesNotMatch(content, /id="pan"|全景|8K/)
+  assert.ok(!files.some((file) => file.endsWith('/pano')))
+  const thumbs = files.filter((f) => f.includes('/thumb-'))
+  assert.equal(thumbs.length, views.length)
+  for (const { id } of views) {
+    const matches = thumbs.filter((f) => f.endsWith('/thumb-' + id + '.webp'))
+    assert.equal(matches.length, 1, id)
+    assert.ok(!matches[0].startsWith(root))
+    webp(matches[0], 248, 155)
   }
+  webp(root + 'cover.webp', 960, 600)
+  webp(root + 'light.webp', 3072, 2048)
+  webp(root + 'probe.webp', 1536, 768)
   webp(root + 'field.webp', 2048, 1024)
   webp(root + 'silver.webp', 1536, 768)
   webp(dirs.find((d) => readdirSync(d).includes('field-hd.webp')) + 'field-hd.webp', 4096, 2048)
-  for (const v of insideViews) webp(root + 'contact-' + v.id + '.webp')
+})
+
+test('each indoor floor and stair has a lossless contact map aligned to its grid', () => {
+  const east = JSON.parse(readFileSync(root + 'walk-east.json'))
+  for (const id of [...insideViews.map((view) => view.id), ...flights]) {
+    const { w, h } =
+      floors.includes(id) || flights.includes(id)
+        ? east[id]
+        : JSON.parse(readFileSync(root + 'walk-' + id + '.json'))
+    const bytes = readFileSync(root + 'contact-' + id + '.webp')
+    assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L', id)
+    assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, id)
+    assert.equal(bytes[20], 0x2f, id)
+    const dimensions = bytes.readUInt32LE(21)
+    assert.equal((dimensions & 0x3fff) + 1, w, id)
+    assert.equal(((dimensions >> 14) & 0x3fff) + 1, h, id)
+  }
+})
+
+test('model studies are independent from the campus grid and carry their authored views', async () => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  assert.equal(studies.length, 12)
+  let shots = 0
+  for (const { id, cameras } of studies) {
+    const name = 'study-' + id
+    assert.ok(!views.some((v) => v.id === id))
+    assert.ok(!chunks[name])
+    const folders = dirs.filter((dir) => readdirSync(dir).includes(name + '.glb'))
+    assert.equal(folders.length, 1, id)
+    const file = folders[0] + name
+    assert.notEqual(folders[0], root)
+    webp(file + '.webp', 231, 147)
+    const packed = readFileSync(file + '.glb.br')
+    assert.ok(packed.length < 1200000, id)
+    const bytes = brotliDecompressSync(packed)
+    assert.ok(bytes.equals(readFileSync(file + '.glb')))
+    const { scene } = await loader.parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+      '',
+    )
+    assert.deepEqual(scene.children[0].userData.cameras, cameras)
+    assert.ok(scene.children.every((part) => part.name.endsWith(name)))
+    assert.ok(scene.children.some((part) => part.name === 'masonry-' + name))
+    for (const [title, ...pose] of cameras) {
+      assert.ok(title && pose.length === 9 && pose.every(Number.isFinite))
+      assert.ok(pose[5] > 0 && pose[5] < Math.PI && pose[6] > 0 && pose[7] > 0)
+    }
+    shots += cameras.length
+  }
+  assert.equal(shots, 63)
 })
 
 test('bark and grass use the optional HD directory and fit within 420 KB together', () => {
@@ -130,14 +184,15 @@ test('the concert hall garden wall and all seven clerestory windows are present 
     ray.ray.origin.copy(start).addScaledVector(along, offset).setY(height)
     return meshes.some((mesh) => ray.intersectObject(mesh, false).length > 0)
   }
-  for (const height of [0.6, 2, 5, 8.1]) {
+  // The revised glazing occupies 7.90–8.95 m above the survey datum.
+  for (const height of [0.6, 2, 5, 7.1, 7.75, 9.15]) {
     for (let x = -16; x <= 16; x += 0.25) assert.ok(hit(walls, x, height), `gap at ${x}, ${height}`)
   }
   for (const center of [-10.47, -6.96, -3.47, 0, 3.47, 6.96, 10.47]) {
     // Aim between the aluminium mullions. An opaque patch would also
     // close the opening, but would block the window from inside.
     const x = center + 0.35
-    assert.ok(hit(panes, x, 7.1) && !hit(walls, x, 7.1), `window at ${center}`)
+    assert.ok(hit(panes, x, 8.4) && !hit(walls, x, 8.4), `window at ${center}`)
   }
 })
 
@@ -181,6 +236,7 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
     ['room-arena', 37026],
     ['room-teaching', 16632],
   ])
+  let arcades = 0
   let faces = 0,
     instances = 0
   for (const [name, [expected, br]] of Object.entries(chunks)) {
@@ -240,13 +296,29 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
       const ids = f.byteStride === 2 ? new Uint16Array(f.buffer) : new Uint32Array(f.buffer)
       assert.equal(ids.length % 3, 0)
       assert.ok(ids.every((i) => i < v.count))
+      if (node.name === 'outer-arcade') {
+        // Splitting the fans between tiles can reveal the sky through
+        // the roof or the ground through the floor as the camera moves.
+        assert.equal(name, 'core')
+        const data = new DataView(v.buffer)
+        const y = (i) =>
+          node.translation[1] + (node.scale[1] * data.getUint16(i * v.byteStride + 2, true)) / 65535
+        for (const height of [0.88543, 4.2923, 4.6948]) {
+          let count = 0
+          for (let j = 0; j < ids.length; j += 3) {
+            if ([0, 1, 2].every((k) => Math.abs(y(ids[j + k]) - height) < 0.0006)) count++
+          }
+          assert.equal(count, 296, String(height))
+        }
+        arcades++
+      }
       if (node.name === 'outer-lawn') {
         // Quantizing long edges in separate meshes creates visible cracks.
-        // All 42 top faces should share one transform. The sides are soil.
+        // All 12 top faces should share one transform. The sides are soil.
         const surface = decode(p.attributes._SURFACE)
         const bytes = new Uint8Array(surface.buffer)
         const offset = doc.accessors[p.attributes._SURFACE].byteOffset
-        assert.equal(ids.filter((i) => bytes[i * surface.byteStride + offset] === 32 + 16).length, 42 * 3)
+        assert.equal(ids.filter((i) => bytes[i * surface.byteStride + offset] === 32 + 16).length, 12 * 3)
       }
       if (node.name === 'outer-planters') {
         const beds = JSON.parse(readFileSync(root + 'plants.json')).filter(([kind]) => kind === 'bed')
@@ -305,10 +377,11 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
     assert.equal(sum, expected, name)
     faces += sum
   }
+  assert.equal(arcades, 1)
   assert.deepEqual([...water], [])
   assert.deepEqual([...drapes], [])
   assert.ok(instances > 1000)
-  assert.equal(Object.keys(chunks).filter((key) => key.startsWith('room-')).length, 5)
+  assert.equal(Object.keys(chunks).filter((key) => key.startsWith('room-')).length, 9)
   console.log(
     Object.keys(chunks).length,
     'chunks',

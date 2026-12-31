@@ -1,10 +1,9 @@
-// Visual checking of the real-time renderer or tiled panoramas at each viewpoint.
+// Visual checking of the real-time renderer at each viewpoint.
 import { views } from '../src/stations.js'
 import { open, engine, output, watch, checkpoint } from './setup.mjs'
 
 const phone = process.argv.includes('--phone')
 const poster = process.argv.includes('--poster')
-const photo = process.argv.includes('--photo')
 const size = phone
   ? { width: 390, height: 844 }
   : poster
@@ -23,14 +22,7 @@ const page = await ctx.newPage()
 const { errors } = watch(page)
 const shot = async (id) =>
   page.screenshot({
-    path:
-      output +
-      (photo ? 'pano-' : '') +
-      (phone ? 'phone-' : poster ? 'poster-' : '') +
-      engine +
-      '-' +
-      id +
-      '.jpg',
+    path: output + (phone ? 'phone-' : poster ? 'poster-' : '') + engine + '-' + id + '.jpg',
     quality: 93,
     scale: 'css',
   })
@@ -57,10 +49,6 @@ try {
   await checkpoint(page)
   await shot('air')
   await page.keyboard.press('v')
-  if (photo) {
-    await page.click('#pan')
-    await page.waitForSelector('body[data-mode="panorama"]')
-  }
   await page.keyboard.press('h')
   for (const v of views) {
     if (process.argv.includes('--guide')) break
@@ -69,8 +57,8 @@ try {
     await page.locator(v.house ? '#roomTab' : '#yardTab').click()
     await page.locator('#places [data-view="' + v.id + '"]').click()
     await page.waitForFunction(
-      ([id, mode]) => document.body.dataset.view === id && document.body.dataset.mode === mode,
-      [v.id, photo ? 'panorama' : 'walk'],
+      (id) => document.body.dataset.view === id && document.body.dataset.mode === 'walk',
+      v.id,
     )
     await checkpoint(page)
     await shot(v.id)

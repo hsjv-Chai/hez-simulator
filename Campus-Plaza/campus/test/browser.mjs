@@ -1,17 +1,11 @@
 // Integration tests drive the shipped controls and inspect real network requests.
+import { floors } from '../src/east-stair.js'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { byId, insideViews, outsideViews, views } from '../src/stations.js'
+import { byId, insideViews, outsideViews, locationName } from '../src/stations.js'
 import { open, watch, checkpoint, engine, output } from './setup.mjs'
 
-const draft = process.argv.includes('--draft')
-const available = views.filter(
-  (v) =>
-    !draft ||
-    v.zone === '校前广场' ||
-    existsSync(new URL('../assets/pano/' + v.id + '/7-3.webp', import.meta.url)),
-)
 const run = await open()
 const yard = JSON.parse(readFileSync(new URL('../assets/walk-yard.json', import.meta.url)))
 
@@ -154,50 +148,29 @@ async function desktop() {
       const [x, y, , , eye] = await position()
       assert.ok(Math.hypot(x - v.x, y - v.y) < 1.31 && Math.abs(eye - v.eye) < 0.02, v.id)
       assert.ok(requests.includes('room-' + v.house + '.glb'), v.id)
-      assert.ok(requests.includes('walk-' + v.id + '.json'), v.id)
-      assert.equal(await page.textContent('#location'), v.name)
+      assert.ok(requests.includes('walk-' + (floors.includes(v.id) ? 'east' : v.id) + '.json'), v.id)
+      assert.ok(requests.includes('contact-' + v.id + '.webp'), v.id)
+      assert.equal(await page.textContent('#location'), locationName(v))
       assert.equal(await page.getAttribute('body', 'data-room'), v.id)
       await page.locator('#door').waitFor()
     }
     await checkpoint(page)
     assert.equal((await stream()).failed, 0)
+    assert.equal(await page.locator('#tour').evaluate((canvas) => canvas.getContext('webgl2').getError()), 0)
     console.log(engine, 'all interiors and interrupted transitions OK')
-    // A still viewpoint must request just the visible tiles.
-    await go('spring')
-    await page.click('#pan')
-    await state('spring', 'panorama')
-    await page.waitForTimeout(650)
-    const tiles = requests.filter((k) => /^\d-\d\.webp$/.test(k))
-    assert.ok(tiles.length > 0 && tiles.length < 32)
-    for (const v of available) {
-      if (v.id !== 'spring') await go(v.id, 'panorama')
-      await page.waitForFunction(
-        (id) =>
-          performance
-            .getEntriesByType('resource')
-            .some((e) => e.name.includes('/pano/' + id + '/') && /\d-\d\.webp$/.test(e.name)),
-        v.id,
-      )
-      assert.equal(await page.getAttribute('#pan', 'aria-pressed'), 'true')
-    }
-    await page.click('#walk')
-    await state(available.at(-1).id)
-    await checkpoint(page)
-    await ready('?mode=panorama&view=classroom&hd=0', 'classroom', 'panorama')
+    // Old shared links keep their coordinates but now open in walk mode.
+    assert.equal(await page.locator('#pan').count(), 0)
+    assert.doesNotMatch(await page.locator('#manual').textContent(), /全景|8K/)
+    await ready('?mode=panorama&view=classroom&hd=0', 'classroom')
     assert.equal(await page.getAttribute('body', 'data-quality'), 'standard')
-    await go('hall', 'panorama')
-    await go('classroom', 'panorama')
-    const photoOnly = await page.evaluate(() =>
-      performance.getEntriesByType('resource').map((r) => r.name.split('/').at(-1)),
-    )
-    assert.ok(!photoOnly.some((p) => /\.glb$|^walk-|^(sky|grain|leaves|brick|light)\.webp$/.test(p)), photoOnly)
-    await page.click('#walk')
-    await state('classroom')
-    // A panorama-only session may not have a collision grid in memory
-    // yet. The first tap on the map must still reject a closed building.
-    await ready('?mode=panorama&view=lake', 'lake', 'panorama')
+    await go('hall')
+    await go('classroom')
+    const shoreId = 'lake'
+    await ready('?mode=panorama&view=lake', shoreId)
+    await checkpoint(page)
+    const initial = await position()
+    await press('m')
     const pick = async (x, y) => {
-      await press('m')
       const box = await page.locator('#large').boundingBox()
       await page.mouse.click(
         box.x + (((x - yard.x) / yard.step + 0.5) / yard.w) * box.width,
@@ -205,33 +178,27 @@ async function desktop() {
       )
     }
     await pick(73, 208)
-    await page.waitForFunction(() => document.getElementById('toast').textContent.includes('没有可站立'))
-    await state('lake', 'panorama')
-    assert.ok(
-      !(await page.evaluate(() =>
-        performance.getEntriesByType('resource').some((r) => r.name.endsWith('.glb')),
-      )),
-    )
+    await page.waitForFunction(() => document.getElementById('mapHint').textContent.includes('没有可站立'))
+    await state(shoreId)
+    assert.deepEqual(await position(), initial)
     await pick(123, 111)
     await state('track')
     await checkpoint(page)
     const [east, north] = await position()
     assert.ok(Math.hypot(east - 123, north - 111) < 1.3)
-    await ready('?view=lake', 'lake')
+    await ready('?view=' + shoreId, shoreId)
     await checkpoint(page)
     const shore = await position()
-    assert.equal(shore[4], byId.lake.eye)
-    await page.click('#pan')
-    await state('lake', 'panorama')
-    await checkpoint(page)
-    assert.deepEqual(await position(), shore)
+    assert.equal(shore[4], byId[shoreId].eye)
+    await page.click('#air')
+    await state('aerial', 'air')
     await page.click('#walk')
-    await state('lake')
+    await state(shoreId)
     await checkpoint(page)
     assert.deepEqual(await position(), shore)
     await ready('?view=__proto__')
     await ready('?view=swim')
-    await ready('?mode=panorama&view=swim', 'spring', 'panorama')
+    await ready('?mode=panorama&view=swim')
     await press('v')
     await state('aerial', 'air')
     await press('v')
@@ -243,7 +210,8 @@ async function desktop() {
     assert.equal(await page.locator('#places [data-view=swim]').count(), 0)
     assert.ok(!requests.some((name) => !name.includes('?') && /swim|aquatic/.test(name)))
     assert.deepEqual(errors, [])
-    console.log(engine, available.length, 'tiled panoramas, exit and deep links OK')
+    assert.ok(!requests.some((name) => /^(?:preview|[0-7]-[0-3])\.webp$/.test(name)))
+    console.log(engine, 'walk-only links, map exclusion and aerial return OK')
   } catch (e) {
     await page.screenshot({ path: output + 'issue-' + engine + '.png' }).catch(() => {})
     console.error('Viewer errors', errors.slice(0, 5))

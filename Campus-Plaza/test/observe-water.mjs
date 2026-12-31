@@ -49,7 +49,10 @@ export function observe() {
     if (count === 6 && active?.cameraWorld) {
       const view = { world: active.cameraWorld, inv: active.inverseProjection, size }
       if (offscreen) captures.push(view)
-      else camera = view
+      else {
+        camera = view
+        log.camera = view
+      }
     }
     if (!offscreen && active?.water && camera) {
       log.frames.push({

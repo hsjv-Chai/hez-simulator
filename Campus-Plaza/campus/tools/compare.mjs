@@ -7,6 +7,8 @@ import { byId } from '../src/stations.js'
 import yard from '../assets/walk-yard.json' with { type: 'json' }
 
 const scenes = [
+  ['willow', '湖岸汀步', 550, 486],
+  ['arcade', '竺可桢长廊', 517, 282],
   ['bark', '树干', 496, 324],
   ['grass', '草坪', 551, 317],
   ['classyard', '教学楼', 908, 180],
@@ -17,7 +19,7 @@ const scenes = [
   ['air', '全校俯瞰', 460, 327],
 ]
 
-// These close-ups are ordinary walking positions, not panorama stations.
+// Sample these close-ups at ordinary walking positions.
 // Aim at the trunk from the actual landing point after map pixel rounding.
 async function closeup(page, bark) {
   const [x, y] = bark ? [3.608, 93.417] : [-186.142, 142.175]

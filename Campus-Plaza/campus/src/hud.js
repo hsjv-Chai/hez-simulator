@@ -1,8 +1,8 @@
-import { featured, nearby, byId, closest, outsideViews } from './stations.js'
+import { featured, nearby, byId, closest, outsideViews, locationName } from './stations.js'
 export const $ = (id) => document.getElementById(id)
 const icon = (id) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>'
 export function thumb(v) {
-  return THUMBS[v.id] && THUMBS[v.id] + 'pano/' + v.id + '/thumb.webp'
+  return THUMBS[v.id]
 }
 let timer
 export function toast(message, ms = 1900) {
@@ -47,46 +47,45 @@ export function hud(state, actions, compact) {
     const current = state.current >= 0 ? byId[p.id] : null
     const title = state.air
       ? '全校俯瞰'
-      : current?.name || (p.house ? byId[p.id].name : closest(p, outsideViews).zone)
+      : p.tripod && Math.hypot(p.x - p.tripod.x, p.y - p.tripod.y) < 0.2
+        ? p.tripod.name
+        : state.grid.level?.startsWith('flight')
+          ? '仲云楼东梯'
+          : current || p.house
+            ? locationName(byId[p.id])
+            : closest(p, outsideViews).zone
     if ($('location').textContent !== title) $('location').textContent = title
-    const to = state.air || state.loading || state.pano ? null : nearby(p)
+    const to = state.air || state.loading ? null : nearby(p)
     if (lastDoor === to) return
     lastDoor = to
     $('door').hidden = !to
     if (to) {
-      $('door').innerHTML = icon('walk') + (p.house ? '回到室外' : '进入' + to.name)
+      $('door').innerHTML = icon('walk') + (p.house ? '回到室外' : '进入' + locationName(to))
       $('door').onclick = () => actions.choose(to)
     }
   }
   function update() {
-    const { pano, air, loading, current, p } = state
-    body.dataset.mode = loading ? 'loading' : pano ? 'panorama' : air ? 'air' : 'walk'
+    const { air, loading, current, p } = state
+    body.dataset.mode = loading ? 'loading' : air ? 'air' : 'walk'
     body.dataset.view = p.id
     body.dataset.room = p.house ? p.id : ''
-    body.classList.toggle('panorama', !!(pano || loading))
-    $('walk').setAttribute('aria-pressed', String(!pano && !air))
+    $('walk').setAttribute('aria-pressed', String(!air))
     $('air').setAttribute('aria-pressed', String(air))
-    $('pan').setAttribute('aria-pressed', String(pano || loading === 'panorama'))
     spots.forEach((b, i) => b.setAttribute('aria-current', String(!air && current === featured[i].i)))
     updateLocation()
     actions.redraw()
   }
   function hint() {
-    let items = state.pano
+    const items = state.air
       ? [
-          [icon('hand'), '拖动环视'],
-          ['', compact ? '双指缩放' : '滚轮缩放'],
+          [icon('hand'), '拖动环绕'],
+          [icon('pin'), '点击空地落地'],
         ]
-      : state.air
-        ? [
-            [icon('hand'), '拖动环绕'],
-            [icon('pin'), '点击空地落地'],
-          ]
-        : [
-            [compact ? icon('walk') : '<kbd>WASD</kbd>', compact ? '摇杆行走' : '移动'],
-            [icon('hand'), '拖动环视'],
-            ...(compact ? [] : [[icon('arrow'), '点击地面前往']]),
-          ]
+      : [
+          [compact ? icon('walk') : '<kbd>WASD</kbd>', compact ? '摇杆行走' : '移动'],
+          [icon('hand'), '拖动环视'],
+          ...(compact ? [] : [[icon('arrow'), '点击地面前往']]),
+        ]
     $('hint').innerHTML = items.map((p) => p.join('')).join('<i></i>')
     $('hint').classList.remove('gone')
     clearTimeout(helpTimer)
@@ -132,9 +131,8 @@ export function hud(state, actions, compact) {
   $('restore').onclick = hide
   $('meter').onchange = meter
   $('air').onclick = actions.air
-  $('pan').onclick = actions.pan
   $('walk').onclick = actions.resume
-  $('reset').onclick = () => actions.choose(byId.spring, false)
+  $('reset').onclick = () => actions.choose(byId.spring)
   $('retry').onclick = () => location.reload()
   $('full').hidden = !document.fullscreenEnabled
   $('full').onclick = async () => {

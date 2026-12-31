@@ -1,12 +1,8 @@
-"""Encode the startup maps from the original, lossless plaza render cache."""
+"""Compile this revision's sky at its startup size."""
 
 from render import CAMPUS, WORK, script
 
 tools = script('textures')
-plaza = WORK.parent / 'plaza'
+entry = WORK / 'entry'
 assets = CAMPUS / 'assets'
-# These images remain in the loading budget for every starting position.
-# The transient cover is replaced once WebGL presents a frame.
-tools.write(assets / 'sky.webp', tools.resize(tools.read(plaza / 'sky.png'), 2048), 84)
-cover = tools.viewport(tools.read(plaza / 'pano-8192/spring.png'), tools.VIEWS[0], 960, 600)
-tools.write(assets / 'cover.webp', cover, 80)
+tools.write(assets / 'sky.webp', tools.resize(tools.read(entry / 'sky.png'), 2048), 84)

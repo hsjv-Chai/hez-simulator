@@ -39,8 +39,10 @@ test('closed halls skip hidden exterior detail while retaining tiles seen throug
   assert.ok(lecture.has('area-36') && lecture.has('near-37') && lecture.has('near-47'))
   assert.ok(!lecture.has('near-46') && !lecture.has('area-46'))
   const hall = turnAt('hall')
-  assert.ok(hall.has('area-33') && hall.has('near-22'))
-  assert.ok(!hall.has('leaves-lake') && !hall.has('near-23-0') && !hall.has('area-13'))
+  assert.ok(hall.has('area-33') && [...hall].some((key) => key.startsWith('near-22-3')))
+  assert.ok(
+    !hall.has('leaves-lake') && ![...hall].some((key) => key.startsWith('near-23-0')) && !hall.has('area-13'),
+  )
   assert.ok(turnAt('foyer').has('near-46'))
   assert.ok(turnAt('lake').has('leaves-lake'))
 })

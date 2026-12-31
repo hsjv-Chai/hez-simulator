@@ -1,5 +1,6 @@
 import { cell, clearLine, decodeGrid, nearest, point } from './grid.js'
 import { closest, outsideViews } from './stations.js'
+import { eastWing, floors } from './east-stair.js'
 import bends from '../assets/routes.json' with { type: 'json' }
 
 // A long walk between stations should start as quickly as a short one.
@@ -78,7 +79,9 @@ export function paths() {
 }
 
 export async function walkGrid(id, signal) {
-  const res = await fetch(ASSETS + 'walk-' + id + '.json', { signal })
+  const east = floors.includes(id)
+  const res = await fetch(ASSETS + 'walk-' + (east ? 'east' : id) + '.json', { signal })
   if (!res.ok) throw Error(id + ' ' + res.status)
-  return decodeGrid(await res.json())
+  const data = await res.json()
+  return east ? eastWing(data, id) : decodeGrid(data)
 }
