@@ -120,16 +120,40 @@
     "portrait": 63
   },
   {
+    "id": "lounge",
+    "name": "四层休息区",
+    "house": "tower",
+    "x": -35.8636,
+    "y": 75.6579,
+    "eye": 14.1351,
+    "yaw": 162.75,
+    "pitch": -11.55,
+    "fov": 60,
+    "portrait": 72
+  },
+  {
+    "id": "landing",
+    "name": "方塔钢梯",
+    "house": "tower",
+    "x": -36.8606,
+    "y": 72.7305,
+    "eye": 17.9232,
+    "yaw": 5.5,
+    "pitch": 16.82,
+    "fov": 62,
+    "portrait": 72
+  },
+  {
     "id": "tower",
     "name": "二中之巅",
     "house": "tower",
-    "x": -36.1708,
-    "y": 73.1461,
-    "eye": 21.94,
-    "yaw": 89.49,
-    "pitch": 24.88,
+    "x": -35.9748,
+    "y": 72.9931,
+    "eye": 22.1605,
+    "yaw": 6.75,
+    "pitch": -13.5,
     "fov": 62,
-    "portrait": 63
+    "portrait": 72
   },
   {
     "id": "roundhall",

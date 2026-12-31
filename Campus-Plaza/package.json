@@ -14,6 +14,7 @@
     "test:campus:webkit": "npm run build:campus && node campus/test/browser.mjs --webkit",
     "test:campus:server": "npm run build:campus && node --test campus/test/server.mjs",
     "test:campus:recovery": "npm run build:campus && node campus/test/recovery.mjs && node campus/test/recovery.mjs --webkit",
+    "test:campus:summit": "npm run build:campus && node campus/test/lakeside.mjs --summit && node campus/test/lakeside.mjs --summit --webkit && node campus/test/tower.mjs && node campus/test/tower.mjs --webkit",
     "test:campus:stairs": "npm run build:campus && node campus/test/stairway.mjs && node campus/test/stairway.mjs --webkit",
     "test:campus:studies": "npm run build:campus && node campus/test/studies.mjs && node campus/test/studies.mjs --webkit",
     "test:campus:lakeside": "npm run build:campus && node campus/test/lakeside.mjs && node campus/test/lakeside.mjs --webkit",

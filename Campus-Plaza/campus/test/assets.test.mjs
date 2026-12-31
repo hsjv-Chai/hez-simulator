@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import studies from '../assets/studies.json' with { type: 'json' }
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import { insideViews, views } from '../src/stations.js'
-import { floors, flights } from '../src/east-stair.js'
+import { bundles, walkFile } from '../src/levels.js'
 import { columns, rows, tileWidth, tileHeight, detailScale, detailNames, groupSize } from '../src/glass.js'
 import { poolLevel, wallLevel } from '../../src/reflections.js'
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -31,7 +31,7 @@ function webp(file, width, height) {
   return bytes.length
 }
 
-test('all 52 walking stations have a real-time thumbnail outside the startup group', () => {
+test('all 54 walking stations have a real-time thumbnail outside the startup group', () => {
   const files = dirs.flatMap((dir) => readdirSync(dir).map((name) => dir + name))
   assert.doesNotMatch(content, /id="pan"|全景|8K/)
   assert.ok(!files.some((file) => file.endsWith('/pano')))
@@ -51,13 +51,35 @@ test('all 52 walking stations have a real-time thumbnail outside the startup gro
   webp(dirs.find((d) => readdirSync(d).includes('field-hd.webp')) + 'field-hd.webp', 4096, 2048)
 })
 
+test('the tower keeps all 290 original overlays and six alpha maps outside the startup group', () => {
+  const folder = dirs.find((dir) => readdirSync(dir).includes('ink.json'))
+  assert.ok(folder && folder !== root)
+  const sheets = JSON.parse(readFileSync(folder + 'ink.json'))
+  assert.deepEqual(Object.keys(sheets).sort(), ['accent', 'floor', 'panel', 'rail', 'tile', 'window'])
+  let count = 0
+  assert.ok(statSync(folder + 'ink.json.br').size < 100000)
+  for (const [id, { points, small }] of Object.entries(sheets)) {
+    const first = Buffer.from(small, 'base64')
+    assert.equal(first.toString('ascii', 8, 16), 'WEBPVP8X', id)
+    assert.ok(first[20] & 0x10, id)
+    assert.equal(first.readUIntLE(24, 3) + 1, 160, id)
+    assert.ok(points.length && points.length % 20 === 0 && points.every(Number.isFinite), id)
+    count += points.length / 20
+    const file = folder + 'ink-' + id + '.webp'
+    const bytes = readFileSync(file)
+    assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', id)
+    assert.ok(bytes[20] & 0x10, id + ' lost its alpha channel')
+    assert.ok(webp(file) < 1000000, id)
+  }
+  assert.equal(count, 290)
+})
+
 test('each indoor floor and stair has a lossless contact map aligned to its grid', () => {
-  const east = JSON.parse(readFileSync(root + 'walk-east.json'))
-  for (const id of [...insideViews.map((view) => view.id), ...flights]) {
-    const { w, h } =
-      floors.includes(id) || flights.includes(id)
-        ? east[id]
-        : JSON.parse(readFileSync(root + 'walk-' + id + '.json'))
+  const levels = new Set([...insideViews.map((v) => v.id), ...Object.values(bundles).flat()])
+  for (const id of levels) {
+    const file = walkFile(id)
+    const data = JSON.parse(readFileSync(root + 'walk-' + file + '.json'))
+    const { w, h } = file === id ? data : data[id]
     const bytes = readFileSync(root + 'contact-' + id + '.webp')
     assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L', id)
     assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, id)

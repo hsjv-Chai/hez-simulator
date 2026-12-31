@@ -47,7 +47,7 @@ def material(m):
             shade[-1] = 20
         elif key == '室内 · 池水与波纹':
             shade[-1] = 21
-        elif key in ('J5·达夫厅·玻璃', 'J6·廊材·通透窗玻璃', 'J5·塔内·顶玻', 'J5·塔内·雾玻', 'J6·圆窗·透玻'):
+        elif key in ('J5·达夫厅·玻璃', 'J6·廊材·通透窗玻璃', 'J5·塔内·glass', 'J5·塔内·frost', 'J6·圆窗·透玻'):
             shade[-1] = 11
         elif key in ('J6·廊材·庭树反射', 'J6·西院·玻璃', 'J6·西院·玻璃门', '羽馆 · 透光钢窗'):
             shade[-1] = 2
@@ -59,7 +59,19 @@ def material(m):
         elif key.startswith(('J9·湖廊·', 'J11·湖廊·', 'J2·淳佑桥 · ')):
             if any(t in key for t in ('花岗', '火烧面', '阶面', '水泥', '石坪', '卵石', '剁斧面', '磨石')):
                 shade[-1] = 17
-        elif key.startswith(('J6·廊材·', 'J5·达夫厅·', 'J5·塔内·', 'J6·圆窗·')):
+        elif key.startswith(('J5·塔内·', 'J5·四楼·')):
+            surface = key.split('·')[-1]
+            if surface in ('wood', 'paint', 'ridge', 'oak', 'maple', 'back', 'sable'):
+                shade[-1] = 13
+            elif surface in ('steel', 'iron', 'alum', 'edge', 'cap', 'rod', 'gilt', 'post', 'weld', 'brass'):
+                shade[-1] = 14
+            elif surface in ('granite', 'porcelain', 'step', 'tile', 'worn', 'light', 'wax', 'wax2'):
+                shade[-1] = 15
+            elif surface in ('lamp', 'sky'):
+                shade[-1] = 12
+            else:
+                shade[-1] = 10
+        elif key.startswith(('J6·廊材·', 'J5·达夫厅·', 'J6·圆窗·')):
             if any(t in key for t in ('木', '榉', '胡桃')):
                 shade[-1] = 13
             elif any(t in key for t in ('钢', '铝', '铜')):
@@ -138,6 +150,10 @@ def collect(ob, district):
     name = ob.name
     if '叠层底板' in name or '展示底座' in col:
         return
+    # Separate UV-mapped decals have no physical thickness. They are
+    # streamed with the tower and must never enter the solid walk grid.
+    if name.startswith('J5·墨·'):
+        return
     if plant(ob, district):
         return
     mesh = ob.data
@@ -190,12 +206,14 @@ def collect(ob, district):
     elif col.startswith('J5·达夫厅·'):
         house = 'dafu'
         facade = col.endswith(('前庭', '玻璃门', '围合'))
-    elif name == 'J5·塔内·外窗通透层':
+    elif col.startswith('J5·塔内·') or name.startswith('J5·塔内·'):
         house = 'tower'
-        facade = True
-    elif col.startswith('J5·塔内·'):
+        facade = (col.startswith('J5·31·') or col.endswith(('外皮衔接', '四面玻璃', '梯厅外窗', '九格顶窗', '青玻留言面')) or
+                  name.endswith(('分格与瓷沿', '胶条与窗扣', '柱头与窗间墙', '四层廊面', '白墙和梁下顶', '回形楼板')))
+    elif name == 'J5·窗外·旧樟侧枝':
+        # Near-window camphor spray in the authored position. Keep it in
+        # the indoor chunk rather than submitting it along every yard walk.
         house = 'tower'
-        facade = col.endswith('外皮衔接')
     elif col.startswith('J6·圆窗·'):
         house = 'admin'
         facade = col.endswith(('北窗', '围合'))

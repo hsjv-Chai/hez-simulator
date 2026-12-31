@@ -55,8 +55,10 @@ try {
     await page.waitForSelector('#tour.moving', { state: 'detached', timeout: 180000 })
     assert.equal(await page.getAttribute('body', 'data-view'), id)
     assert.equal(await page.textContent('#location'), byId[id].name)
-    const landed = await page.locator('#tour').evaluate((c) => c.dataset.position.split(',').map(Number))
-    assert.equal(landed[4], byId[id].eye)
+    // The HUD publishes millimetres. Several surveyed lakeside cameras
+    // have a fourth decimal, so compare at the same precision as the HUD.
+    const landed = await page.locator('#tour').getAttribute('data-position')
+    assert.equal(landed.split(',')[4], byId[id].eye.toFixed(3))
     const frames = await page.evaluate(() => window.journey)
     assert.ok(frames.length > 3)
     const [x, y] = frames.at(-1)[1].split(',').map(Number)

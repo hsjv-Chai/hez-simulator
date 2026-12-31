@@ -26,6 +26,18 @@ const shot = async (id) =>
     quality: 93,
     scale: 'css',
   })
+// Lazy images arrive independently. Wait for every thumbnail in the visible
+// part of the list before capturing the guide, without forcing offscreen loads.
+const visibleThumbnails = () =>
+  page.locator('#places').evaluate(async (list) => {
+    const bounds = list.getBoundingClientRect()
+    const images = [...list.querySelectorAll('img:not([hidden])')].filter((image) => {
+      const { top, bottom } = image.getBoundingClientRect()
+      return bottom > bounds.top && top < bounds.bottom
+    })
+    if (!images.length) throw Error('No visible guide thumbnails')
+    await Promise.all(images.map((image) => image.decode()))
+  })
 page.setDefaultTimeout(18000)
 try {
   await page.goto(process.argv.includes('--live') ? 'http://127.0.0.1:4175/' : run.url)
@@ -33,16 +45,10 @@ try {
   await checkpoint(page)
   await shot('entry')
   await page.keyboard.press('m')
-  await page
-    .locator('#places img')
-    .first()
-    .evaluate((i) => i.decode())
+  await visibleThumbnails()
   await shot('atlas')
   await page.click('#roomTab')
-  await page
-    .locator('#places img')
-    .first()
-    .evaluate((i) => i.decode())
+  await visibleThumbnails()
   await shot('rooms')
   await page.keyboard.press('Escape')
   await page.keyboard.press('v')

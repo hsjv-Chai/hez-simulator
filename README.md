@@ -4,7 +4,7 @@
 
 [运行与性能记录](Campus-Plaza/campus/README.md)　·　[全校俯瞰](Campus-Plaza/campus/preview.jpg)
 
-漫游已接入 `BJ-GEO-1.2.0-r15.1`。从[竺可桢长廊](http://127.0.0.1:4175/?view=arcade)沿湖走到音乐厅侧梯，或从[仲云楼一层](http://127.0.0.1:4175/?view=zhongone)沿东梯走上四楼。校园导览提供 33 个室外机位、19 个室内机位和 12 组[独立局部模型](http://127.0.0.1:4175/?study=redgate)。支持自适应高清、实时倒影、俯瞰落地和自由步行。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。
+漫游已接入 `BJ-GEO-1.2.0-r16`。从[方塔四层休息区](http://127.0.0.1:4175/?view=lounge)可经石梯和钢梯走到[二中之巅](http://127.0.0.1:4175/?frame=471)。从[竺可桢长廊](http://127.0.0.1:4175/?view=arcade)沿湖走到音乐厅侧梯，或从[仲云楼一层](http://127.0.0.1:4175/?view=zhongone)沿东梯走上四楼。校园导览提供 33 个室外机位、21 个室内机位和 12 组[独立局部模型](http://127.0.0.1:4175/?study=redgate)。支持自适应高清、实时倒影、俯瞰落地和自由步行。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。点问号可选湖廊和方塔的 28 个原始机位。
 
 ## 校前广场 · 浏览器漫游测试版
 
@@ -24,10 +24,11 @@
 
 ## 滨江校区 · 当前建模分支
 
-`BJ-GEO-1.2.0-r15.1` 包含整校 52 个场景和室内组件 23 个场景。整校场景 31 新增[竺可桢长廊、湖岸园路和音乐厅外阶](Campus-Interior/public/geometry/README.md#湖廊近景试点)，在第 1201–1236 帧可看八个近景。生活区的独立参考场景与校园实景坐标分开保留。
+`BJ-GEO-1.2.0-r16` 包含整校 52 个场景和室内组件 23 个场景。整校场景 31 已更新[二中之巅](Campus-Interior/public/geometry/README.md#二中之巅实拍校正)，保留[竺可桢长廊、湖岸园路和音乐厅外阶](Campus-Interior/public/geometry/README.md#湖廊近景试点)，在第 1201–1236 帧可看八个近景。生活区的独立参考场景与校园实景坐标分开保留。
 
 | 去哪里看 | 场景与帧号 |
 | --- | --- |
+| [二中之巅](Campus-Interior/public/geometry/README.md#二中之巅实拍校正) | 整校场景 31 第 421–491、1301–1411 帧看休息区、石梯、钢梯和塔顶，每隔 10 帧一个机位。独立场景 43 第 1–191 帧对应同一组视角。 |
 | [仲云楼与希文楼南廊](Campus-Interior/public/geometry/README.md#两栋教学楼的走廊) | 场景 25 第 41、51 帧分别看两栋楼的二层。第 61–111 帧看一、三、四层。两楼沿用各自开间，按实景统一了格栅、砖裙、花栏和水磨石地面。 |
 | [行政楼和希文至钱宁连廊](Campus-Interior/public/geometry/README.md#行政楼与教学连廊) | 场景 45–48 分别看西南小院、圆窗梯间、花园玻璃顶和首层连廊。整校 31 已接入小院、圆窗梯间和连廊柱间。 |
 | [鹤琴书院与第二公寓](Campus-Interior/public/geometry/README.md#鹤琴书院和第二公寓) | 场景 49 和 50 从第 1 帧看临窗石阶和北向梯口。楼层和走廊位置待核，两处暂时独立。 |

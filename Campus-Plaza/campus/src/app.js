@@ -3,9 +3,10 @@ import { createQuality } from '../../src/quality.js'
 import { controls } from '../../src/controls.js'
 import { views, byId, featured, closest, outsideViews } from './stations.js'
 import lakeside from '../assets/lakeside.json'
+import summit from '../assets/summit.json'
 import { elevation, move, cast, nearest } from './grid.js'
 import { paths, walkGrid } from './navigation.js'
-import { adjoining } from './east-stair.js'
+import { adjoining } from './levels.js'
 import { createWorld } from './world.js'
 import { setupMap } from './map.js'
 import { $, hud, toast, thumb, failure } from './hud.js'
@@ -119,6 +120,13 @@ function finish() {
 }
 function eyeAt(grid, p) {
   const ground = elevation(grid, p)
+  if (p.house === 'tower') {
+    // Several fitted views are unusually high or low. Leave the camera
+    // exactly on its mark, easing to standing height on the first steps.
+    const t = p.tripod
+    const d = t ? Math.hypot(p.x - t.x, p.y - t.y) : 2
+    return ground + T.MathUtils.lerp(p.eyeHeight, 1.56, T.MathUtils.smoothstep(d, 0.05, 1.5))
+  }
   if (p.house) return ground + p.eyeHeight
   // Match the authored camera, then ease back to normal standing
   // height over the first few metres (especially on the sloping lakeshore).
@@ -132,8 +140,8 @@ function walkAt(v, grid, position, look) {
   if (!start) throw Error('No reachable floor for ' + v.id)
   state.grid = grid
   const p = { ...v, ...start, lens: look?.lens || v }
-  if (look?.frame) p.tripod = look
-  if (p.house) p.eyeHeight = v.eye - elevation(grid, start)
+  if (look?.frame || v.house === 'tower') p.tripod = look?.frame ? look : v
+  if (p.house) p.eyeHeight = (p.tripod || v).eye - elevation(grid, start)
   p.eye = eyeAt(grid, p)
   if (look) Object.assign(p, { yaw: look.yaw, pitch: clamp(look.pitch, -79, 84), fov: clamp(look.fov, 27, 76) })
   state.current = position === v ? v.i : -1
@@ -151,7 +159,7 @@ async function choose(v, look = null, position = v) {
       // Adjacent floors in the same building use the same model.
       roomRequest ??= { house: v.house, controller: new AbortController() }
       const { signal } = roomRequest.controller
-      ;[grid] = await Promise.all([walkGrid(v.id, signal), world.prepare(v.house, signal)])
+      ;[grid] = await Promise.all([walkGrid(look?.level || v.id, signal), world.prepare(v.house, signal)])
       if (id === version) roomRequest = null
     }
     if (id !== version) {
@@ -170,10 +178,13 @@ async function choose(v, look = null, position = v) {
     toast('暂时无法载入该地点，已保留原视角')
   }
 }
-// The eight reference cameras share the normal outdoor collision grid.
-function lakeView(frame) {
+const cameras = [...lakeside, ...summit]
+function visitFrame(frame) {
   $('lakeView').value = String(frame.frame)
-  return choose(closest(frame, outsideViews), { ...frame, lens: frame }, frame)
+  const station = frame.level
+    ? byId[frame.level === 'stone' ? 'landing' : frame.level]
+    : closest(frame, outsideViews)
+  return choose(station, { ...frame, lens: frame }, frame)
 }
 function resume() {
   if (state.loading) {
@@ -333,7 +344,7 @@ function render(now, moving, photo = false) {
   camera.near = state.air ? 35 : state.p.house ? 0.055 : 0.104
   camera.far = state.air ? 2600 : 740
   camera.rotation.set(rad * p.pitch, -rad * p.yaw, 0, 'YXZ')
-  if (p.tripod) {
+  if (p.tripod?.frame) {
     // Preserve the small tilt of the reference photo, then ease back to
     // a level horizon as the visitor turns away or leaves the camera.
     const t = p.tripod
@@ -455,7 +466,7 @@ async function start() {
   })
   performance.setResourceTimingBufferSize?.(2200)
   const query = new URLSearchParams(location.search)
-  const startFrame = lakeside.find((t) => String(t.frame) === query.get('frame'))
+  const startFrame = cameras.find((t) => String(t.frame) === query.get('frame'))
   const target = views.find((v) => v.id === query.get('view')) || byId.spring
   ;[world, yard] = await Promise.all([createWorld(renderer, requestDraw, compact), walkGrid('yard')])
   walkAt(byId.spring, yard, byId.spring)
@@ -499,10 +510,18 @@ async function start() {
     },
   })
   map = setupMap(yard, state, choose, locate, thumb, redraw)
-  for (const t of lakeside) $('lakeView').add(new Option(t.frame + ' · ' + t.name, t.frame))
+  for (const [label, views] of [
+    ['竺可桢长廊', lakeside],
+    ['二中之巅', summit],
+  ]) {
+    const group = document.createElement('optgroup')
+    group.label = label
+    for (const t of views) group.append(new Option(t.frame + ' · ' + t.name, t.frame))
+    $('lakeView').append(group)
+  }
   $('lakeGo').onclick = () => {
     $('manual').close()
-    lakeView(lakeside[$('lakeView').selectedIndex])
+    visitFrame(cameras[$('lakeView').selectedIndex])
   }
   window.addEventListener('resize', () => {
     if (state.air && autoFrame) frameCampus()
@@ -515,7 +534,7 @@ async function start() {
   })
   state.ready = true
   if (query.get('mode') === 'air') air()
-  else if (startFrame) await lakeView(startFrame)
+  else if (startFrame) await visitFrame(startFrame)
   else if (target !== byId.spring) await choose(target)
   render(performance.now(), false)
   await new Promise(requestAnimationFrame)

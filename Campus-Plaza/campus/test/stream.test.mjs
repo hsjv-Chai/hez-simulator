@@ -25,6 +25,20 @@ test('selection prioritizes the fountain, avoids interiors, and only adds surrou
   assert.ok(mobile.some((x) => x.item.name === 'leaves-lake'))
 })
 
+test('only the occupied tower requests its furniture and guard detail', () => {
+  const records = ['tower-lounge', 'tower-net', 'city'].map((name) => ({ name, bounds: bounds(name) }))
+  const visible = (v, air = false) =>
+    selection(records, v, false, air)
+      .map((e) => e.item.name)
+      .sort()
+  assert.deepEqual(visible(byId.spring), ['city'])
+  assert.deepEqual(visible(byId.drop), ['city'])
+  assert.deepEqual(visible(byId.lounge), ['city', 'tower-lounge'])
+  assert.deepEqual(visible(byId.landing), ['city', 'tower-lounge', 'tower-net'])
+  assert.deepEqual(visible(byId.tower), ['city', 'tower-net'])
+  assert.deepEqual(visible({ ...byId.tower, house: null }, true), ['city'])
+})
+
 test('closed halls skip hidden exterior detail while retaining tiles seen through the doors', () => {
   const records = Object.keys(chunks)
     .filter((name) => name !== 'core' && !name.startsWith('room-'))

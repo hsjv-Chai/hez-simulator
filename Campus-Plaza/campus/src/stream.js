@@ -8,6 +8,8 @@ const extent = {
   'leaves-hedges': [-71, 89, -37, 135],
   'leaves-floor': [-75, 90, -42, 135],
   'leaves-south': [-29, 79, 30, 94],
+  'tower-lounge': [-62, 47, -29, 81],
+  'tower-net': [-41, 68, -29, 81],
   fountain: [0.1, 43, 7, 51],
   city: [-330, -75, 350, 315],
 }
@@ -51,9 +53,17 @@ export function selection(records, p, compact, air = false) {
       bounds: [x, y, r, t],
       fine,
     } = item
+    if (name.startsWith('tower-')) {
+      // Only the corresponding part of the occupied tower needs these.
+      // Prefetch through the stair landing before the next storey appears.
+      if (p.house === 'tower' && !air && (name === 'tower-lounge' ? p.eye < 19.9 : p.eye > 15.1))
+        list.push({ item, score: -40, draw: true })
+      continue
+    }
     let distance = Math.hypot(Math.max(x - p.x, 0, p.x - r), Math.max(y - p.y, 0, p.y - t))
     if (name === 'city') {
-      if (!inside) list.push({ item, score: air ? -4 : 26, draw: true })
+      // Windows on the upper tower floors look over the gate into the street.
+      if (!inside || p.house === 'tower') list.push({ item, score: air ? -4 : inside ? -45 : 26, draw: true })
       continue
     }
     if (air) continue

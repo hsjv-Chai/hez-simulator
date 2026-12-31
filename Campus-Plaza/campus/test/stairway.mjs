@@ -2,7 +2,7 @@
 // feedback is the viewer's public position, floor title and request history.
 import assert from 'node:assert/strict'
 import { checkpoint, engine, open, output, watch } from './setup.mjs'
-import { floors, flights } from '../src/east-stair.js'
+import { floors, flights } from '../src/levels.js'
 import { byId, locationName } from '../src/stations.js'
 
 const run = await open()

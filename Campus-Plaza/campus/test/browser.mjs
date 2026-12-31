@@ -1,5 +1,5 @@
 // Integration tests drive the shipped controls and inspect real network requests.
-import { floors } from '../src/east-stair.js'
+import { walkFile } from '../src/levels.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PerspectiveCamera, Vector3 } from 'three'
@@ -54,7 +54,11 @@ async function desktop() {
     await checkpoint(page)
     assert.equal(await page.getAttribute('body', 'data-quality'), 'hd')
     assert.equal(requests.filter((k) => k === 'core.glb').length, 1)
-    assert.ok(!requests.some((k) => /^(room-|contact-|[0-7]-[0-3]\.webp|silver\.webp|preview\.webp)/.test(k)))
+    assert.ok(
+      !requests.some((k) =>
+        /^(room-|contact-|tower-|ink[.-]|[0-7]-[0-3]\.webp|silver\.webp|preview\.webp)/.test(k),
+      ),
+    )
     assert.equal((await stream()).failed, 0)
     const start = await position()
     const pixels = await size()
@@ -148,7 +152,7 @@ async function desktop() {
       const [x, y, , , eye] = await position()
       assert.ok(Math.hypot(x - v.x, y - v.y) < 1.31 && Math.abs(eye - v.eye) < 0.02, v.id)
       assert.ok(requests.includes('room-' + v.house + '.glb'), v.id)
-      assert.ok(requests.includes('walk-' + (floors.includes(v.id) ? 'east' : v.id) + '.json'), v.id)
+      assert.ok(requests.includes('walk-' + walkFile(v.id) + '.json'), v.id)
       assert.ok(requests.includes('contact-' + v.id + '.webp'), v.id)
       assert.equal(await page.textContent('#location'), locationName(v))
       assert.equal(await page.getAttribute('body', 'data-room'), v.id)

@@ -3,6 +3,7 @@ import { makeSurfaces, sun } from '../../src/surfaces.js'
 import { textures } from '../../src/world.js'
 import { reflectionLayer } from '../../src/reflections.js'
 import { landscape } from './garden.js'
+import { towerInk } from './ink.js'
 import { waterSystem } from './water.js'
 import { glassMaps } from './glass.js'
 import { modelLoader } from './models.js'
@@ -244,6 +245,7 @@ export async function createWorld(renderer, requestDraw, compact) {
     requestDraw()
   }
   const detail = refinement(materials, images, aniso, compact, requestDraw, refresh)
+  const ink = towerInk(scene, requestDraw, aniso)
   const decals = signs(scene, requestDraw, aniso)
   const tiles = stream(chunks, compact, models.load, models.dispose, refresh)
   let house = null
@@ -251,6 +253,7 @@ export async function createWorld(renderer, requestDraw, compact) {
   function activate(view, grid, returnTo) {
     house = view?.house || null
     models.activate(house, returnTo)
+    ink.activate(house, returnTo)
     const next = house ? grid.level || view.id : ''
     if (next !== floor) {
       floor = next
@@ -333,10 +336,11 @@ export async function createWorld(renderer, requestDraw, compact) {
     prepare: models.prepare,
     prune: models.inactive,
     pause: tiles.pause,
-    status: tiles.status,
+    status: () => ink.status(tiles.status()),
     activate,
     stream(p, hd, moving, air, camera) {
       tiles.update(p, moving, air)
+      ink.update(p.eye)
       decals(camera.position)
       detail.fetchDetail(hd, camera.position, !house && !air)
     },

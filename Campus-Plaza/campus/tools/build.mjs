@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { brotliCompressSync, gzipSync, constants } from 'node:zlib'
 import { views, insideViews, outsideViews } from '../src/stations.js'
 import { decodeGrid, nearest } from '../src/grid.js'
-import { flights, floors } from '../src/east-stair.js'
+import { bundles, walkFile } from '../src/levels.js'
 import chunks from '../assets/chunks.json' with { type: 'json' }
 import panels from '../assets/panels.json' with { type: 'json' }
 import catalog from '../assets/studies.json' with { type: 'json' }
@@ -91,15 +91,18 @@ if (!draft || lit) {
   details['field-hd.webp'] = assets + 'light-hd.webp'
 }
 const yard = decodeGrid(JSON.parse(readFileSync(scene['walk-yard.json'])))
-const east = {}
-for (const id of [...floors, ...flights]) {
-  east[id] = JSON.parse(readFileSync(assets + 'walk-' + id + '.json'))
-  decodeGrid(east[id])
-  scene['contact-' + id + '.webp'] = assets + 'contact-' + id + '.webp'
-}
 mkdirSync(unfinished, { recursive: true })
-writeFileSync(unfinished + 'walk-east.json', JSON.stringify(east))
-scene['walk-east.json'] = unfinished + 'walk-east.json'
+for (const [name, ids] of Object.entries(bundles)) {
+  const grids = {}
+  for (const id of ids) {
+    grids[id] = JSON.parse(readFileSync(assets + 'walk-' + id + '.json'))
+    decodeGrid(grids[id])
+    scene['contact-' + id + '.webp'] = assets + 'contact-' + id + '.webp'
+  }
+  const file = 'walk-' + name + '.json'
+  writeFileSync(unfinished + file, JSON.stringify(grids))
+  scene[file] = unfinished + file
+}
 const seen = new Set()
 for (const v of views) {
   const { id, house } = v
@@ -107,13 +110,19 @@ for (const v of views) {
   seen.add(id)
   if (house) {
     if (!chunks['room-' + house]) throw Error('No model for ' + house)
-    if (!floors.includes(id)) scene['walk-' + id + '.json'] = assets + 'walk-' + id + '.json'
+    if (walkFile(id) === id) scene['walk-' + id + '.json'] = assets + 'walk-' + id + '.json'
     scene['contact-' + id + '.webp'] = assets + 'contact-' + id + '.webp'
   }
   const g = house ? decodeGrid(JSON.parse(readFileSync(assets + 'walk-' + id + '.json'))) : yard
   if (!nearest(g, v, house ? 1.3 : 0.01)) throw Error('Invalid walking camera ' + id)
   const file = 'thumb-' + id + '.webp'
   if (!draft || existsSync(assets + file)) thumbs[id] = group({ [file]: assets + file }) + file
+}
+// Only opening the tower should transfer its ink sheets or per-quad UVs.
+const ink = { 'ink.json': assets + 'ink.json' }
+for (const key of ['panel', 'tile', 'floor', 'window', 'accent', 'rail']) {
+  const file = 'ink-' + key + '.webp'
+  ink[file] = assets + file
 }
 const base = group(scene),
   extra = group(details)
@@ -153,6 +162,7 @@ const worker = await bundle('paths')
 const app = await bundle('app', {
   ASSETS: base,
   DETAILS: extra,
+  INK: group(ink),
   STUDIES: studies,
   THUMBS: thumbs,
   ROUTER: './' + worker,
@@ -182,12 +192,12 @@ const html = text('../src/index.html')
   .replace('广场机位', '快速访问')
   .replace(
     /<p>游览范围.*?<\/p>/,
-    '<p>在校园导览中选择地点。可沿竺可桢长廊走到音乐厅侧梯，也可进入仲云楼南廊，沿东梯往返一至四层。部分楼层和房间未开放。</p>',
+    '<p>按 M 选地点。可从方塔四层休息区沿石梯和钢梯走到二中之巅，也可在下方选择竺可桢长廊或方塔的原始机位。</p>',
   )
   .replace('点击石板路自动前往', '点击地面自动前往')
   .replace(
     '<dt>移动</dt>',
-    '<dt id="lakeLabel">湖廊</dt><dd id="lakeOptions"><select id="lakeView" aria-label="竺可桢长廊原始视角"></select><button id="lakeGo">前往</button></dd><dt>移动</dt>',
+    '<dt id="lakeLabel">机位</dt><dd id="lakeOptions"><select id="lakeView" aria-label="湖廊与方塔原始视角"></select><button id="lakeGo">前往</button></dd><dt>移动</dt>',
   )
   .replace('按 Home 复位', '按 Home 回涌泉池')
   .replace('1–5 选机位，M 打开地图', '1–5 选机位，M 打开导览，V 俯瞰全校，点击俯瞰图中的空地落地')

@@ -93,6 +93,9 @@ export function modelLoader(scene, materials, waters, compact) {
     forceSinglePass: true,
   })
   const panes = []
+  // A tower detail replaces its coarse stand-in only while it is drawn.
+  // Eviction, failed downloads and returning from aerial mode are reversible.
+  const towerDetails = new Map()
   async function load(key, signal) {
     const [source, bank] = await Promise.all([
       readModel(ASSETS + key + '.glb', signal),
@@ -145,7 +148,11 @@ export function modelLoader(scene, materials, waters, compact) {
         if (name.startsWith('glass-')) mesh.material = windowGlass
         else if (name === 'spray') addSprayReflection(mesh)
         else if (!name.startsWith('near-') && !name.startsWith('district')) mesh.layers.enable(reflectionLayer)
-        opaque.push({ mesh, box: mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix) })
+        opaque.push({
+          mesh,
+          box: mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix),
+          fallback: name.startsWith('fallback-') ? name.slice(9) : null,
+        })
       }
       root.add(mesh)
     }
@@ -155,10 +162,12 @@ export function modelLoader(scene, materials, waters, compact) {
     root.visible = !room
     root.matrixAutoUpdate = false
     scene.add(root)
+    if (key.startsWith('tower-')) towerDetails.set(key, root)
     return { root, lod }
   }
   function dispose(block) {
     const root = block.root
+    if (towerDetails.get(root.name) === root) towerDetails.delete(root.name)
     root.removeFromParent()
     root.traverse((o) => {
       if (o.isInstancedMesh) o.dispose()
@@ -245,10 +254,12 @@ export function modelLoader(scene, materials, waters, compact) {
                 : 76
               : Infinity
           : Infinity
-      for (const { mesh, box } of list) {
+      for (const { mesh, box, fallback } of list) {
         const range = mesh.name === 'outer-fountain' && position.y < 50 ? 75 : distance
         mesh.visible =
-          frustum.intersectsBox(box) && (range === Infinity || box.distanceToPoint(position) < range)
+          (!fallback || !towerDetails.get(fallback)?.visible) &&
+          frustum.intersectsBox(box) &&
+          (range === Infinity || box.distanceToPoint(position) < range)
       }
     }
   }

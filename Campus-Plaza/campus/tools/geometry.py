@@ -14,7 +14,7 @@ import numpy as np
 from panels import names as panels
 from planters import library_beds
 from render import stations
-from shore import grass_points, shoreline, simplified, templates
+from shore import blades, components, grass_points, indexed, shoreline, simplified, templates
 from source import (
     WORK,
     concert_garden_wall,
@@ -281,6 +281,77 @@ def cast_iron(key, q, b, c, label):
     return lobes | veins
 
 
+def tower_foliage(o, p, n, m):
+    # Preserve the curve of the potted leaves, without the individual
+    # millimetre veins. The narrow exterior camphor spray uses folded leaves.
+    name = o['name']
+    if name == 'J5·窗外·旧樟侧枝':
+        leaves = materials[m, 3] == 9
+        wood, _ = simplified(p[~leaves], n[~leaves], m[~leaves], (3700, 1200))
+        tips, _ = blades(p[leaves], m[leaves], 3100, 710, 216)
+        return (wood, tips)
+    if '白盆' in name or '攀缘绿植' in name:
+        keep = ~np.char.endswith(labels[m], '叶脉')
+        plant, _ = simplified(p[keep], n[keep], m[keep], (5100, 1650))
+        return (plant,)
+    return ()
+
+
+def tower_cords(p, m):
+    # summit_flight._lace uses continuous six-sided tubes, plus separate
+    # ball knots. A generic decimator breaks the thin strands. Keep alternate
+    # vertices on every third ring and join the reduced cross sections.
+    points, faces = indexed(p)
+    roots = components(faces, len(points))
+    _, starts, counts = np.unique(roots, return_index=True, return_counts=True)
+    ropes, shading, colors = [], [], []
+    sides = [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [2, 0, 3], [2, 3, 5]]
+    for start, count in zip(starts, counts):
+        # A six-sided tube has 12 triangles per segment and two four-face
+        # caps. Skip the knots, end hardware and the thicker edge piping.
+        if count < 32 or (count - 8) % 12:
+            continue
+        strip = faces[start:start+count-8].reshape(-1, 6, 2, 3)
+        lo, hi = strip[:, :, 0, 0], strip[:, :, 1, 2]
+        if not np.array_equal(hi[:-1], lo[1:]) or not np.array_equal(strip[:, :, 0, 1], np.roll(lo, -1, axis=1)):
+            continue
+        ids = np.linspace(0, len(lo), max(2, round(len(lo) / 3) + 1)).round().astype(int)
+        rings = points[np.vstack([lo, hi[-1]])[ids]]
+        center = rings.mean(axis=1, keepdims=True)
+        radial = rings[:, ::2] - center
+        for data, output in ((center + radial * 1.2, ropes), (radial, shading)):
+            band = np.concatenate([data[:-1], data[1:]], axis=1)
+            output.append(band[:, sides].reshape(-1, 3, 3))
+        colors.append(np.repeat(materials[m[start]][None, :], len(ropes[-1]), axis=0))
+    return np.concatenate(ropes), np.concatenate(shading), np.concatenate(colors)
+
+
+def tower_outline(o, p, n, m, group):
+    # Keep the furniture and guard silhouettes with the walkable floor.
+    # Their final meshes arrive separately. An empty room with baked shadows
+    # and invisible obstacles is particularly confusing on a slow connection.
+    name = o['name']
+    if o['col'].endswith('楼梯下休息区'):
+        section = 'tower-lounge'
+        if '白盆' in name or '攀缘绿植' in name:
+            keep = ~np.char.endswith(labels[m], '叶脉')
+            p, n, m = p[keep], n[keep], m[keep]
+            budget = 1100
+        elif name.endswith('展牌'):
+            # The thin contrasting lines are part of the illustration.
+            return group
+        else:
+            budget = 600 if name.endswith('茶几') else 1450
+        (q, b, c), _ = simplified(p, n, m, (budget, 500))
+    elif name.endswith(('柔性绳网', '穿绳与收口', '出口活动网片')):
+        section = 'tower-net'
+        q, b, c = tower_cords(p, m)
+    else:
+        return group
+    store(group, 'fallback-' + section, world(q, o), normals(b, o), c)
+    return section
+
+
 def indoor(house):
     group = 'room-' + house
     blockers = []
@@ -309,13 +380,19 @@ def indoor(house):
             instance(key, obs, p[usable], n[usable], c[usable], group)
             continue
         for o in obs:
+            section = tower_outline(o, p, n, m, group) if house == 'tower' else group
+            if house == 'tower' and (foliage := tower_foliage(o, p, n, m)):
+                for points, shading, shade in foliage:
+                    store('tower-lounge', 'inside-tower-lounge', world(points, o), normals(shading, o), shade)
+                continue
             q, b = world(p, o), normals(n, o)
             split(group, 'glass-' + house, q, b, c, usable & (c[:, 3] == 11))
             # Never remove a fine detail from a sign or a converging frame.
             keep = usable & (c[:, 3] != 11)
-            if len(p) > 16000 and not any(x in o['name'] for x in ('字', '标', '案')):
+            if house != 'tower' and len(p) > 16000 and not any(x in o['name'] for x in ('字', '标', '案')):
                 keep &= a > 0.000054
-            split(group, 'inside-' + house, q, b, c, keep)
+            suffix = house if section == group else section
+            split(section, 'inside-' + suffix, q, b, c, keep)
     setup_occlusion(blockers)
     flush()
 

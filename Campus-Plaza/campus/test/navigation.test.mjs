@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { views, byId, doors, outsideViews, insideViews } from '../src/stations.js'
+import summit from '../assets/summit.json' with { type: 'json' }
+import { ascent } from './summit-path.mjs'
 import lakeside from '../assets/lakeside.json' with { type: 'json' }
 import {
   cell,
@@ -15,7 +17,7 @@ import {
   planRoute,
   cast,
 } from '../src/grid.js'
-import { adjoining, eastWing, flights, floors } from '../src/east-stair.js'
+import { adjoining, connectedGrid, flights, floors, summitLevels } from '../src/levels.js'
 import { quickRoute } from '../src/navigation.js'
 
 const grid = (id) =>
@@ -36,9 +38,9 @@ test('all eight lake cameras are reachable without moving the tripod or crossing
 })
 
 test('every station has a real floor and sufficient room for a first step', () => {
-  assert.equal(views.length, 52)
+  assert.equal(views.length, 54)
   assert.equal(new Set(views.map((v) => v.id)).size, views.length)
-  assert.equal(insideViews.length, 19)
+  assert.equal(insideViews.length, 21)
   for (const v of views) {
     const space = v.house ? grid(v.id) : g
     const start = nearest(space, v)
@@ -72,21 +74,61 @@ function walkTo(space, p, goal, step) {
   return length
 }
 
-test('the circular window stair and tower steel stair return to the original floor', () => {
-  for (const [id, x, y, z] of [
-    ['roundhall', -109, 56.5, 11.29],
-    ['tower', -34.928, 75.326, 16.84],
-  ]) {
-    const space = grid(id)
-    const start = byId[id]
-    const p = { x: start.x, y: start.y }
-    const height = elevation(space, p)
-    assert.ok(Math.abs(height - z) > 3.6)
-    assert.ok(!clearLine(space, p, { x, y }))
-    walkTo(space, p, { x, y }, 0.045)
-    assert.ok(Math.abs(elevation(space, p) - z) < 0.02)
-    walkTo(space, p, start, 0.045)
-    assert.equal(elevation(space, p), height)
+test('the circular window stair returns to the original floor', () => {
+  const space = grid('roundhall')
+  const start = byId.roundhall
+  const p = { x: start.x, y: start.y }
+  const end = { x: -109, y: 56.5 }
+  const height = elevation(space, p)
+  assert.ok(Math.abs(height - 11.29) > 3.6)
+  assert.ok(!clearLine(space, p, end))
+  walkTo(space, p, end, 0.045)
+  assert.ok(Math.abs(elevation(space, p) - 11.29) < 0.02)
+  walkTo(space, p, start, 0.045)
+  assert.equal(elevation(space, p), height)
+})
+
+test('all twenty fitted summit cameras are on the specified tread or landing', () => {
+  assert.equal(summit.length, 20)
+  assert.equal(new Set(summit.map((v) => v.frame)).size, 20)
+  for (const v of summit) {
+    const g = grid(v.level)
+    assert.deepEqual(nearest(g, v), { x: v.x, y: v.y }, v.name)
+    assert.ok(v.eye - elevation(g, v) > 1.15 && v.eye - elevation(g, v) < 2.21, v.name)
+  }
+})
+
+test('the 26 stone risers and single steel flight can be climbed in both directions', () => {
+  const bundle = Object.fromEntries(
+    summitLevels.map((id) => [
+      id,
+      JSON.parse(readFileSync(new URL('../assets/walk-' + id + '.json', import.meta.url))),
+    ]),
+  )
+  for (const stride of [0.027, 0.09, 0.221]) {
+    let g = connectedGrid(bundle, 'lounge')
+    const p = { x: byId.lounge.x, y: byId.lounge.y }
+    const levels = [g.level]
+    const heights = new Set()
+    for (const q of [...ascent, ...ascent.slice(0, -1).reverse(), byId.lounge]) {
+      for (let n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / stride); n > 0; n--) {
+        const before = elevation(g, p)
+        assert.ok(move(g, p, (q.x - p.x) / n, (q.y - p.y) / n, false), JSON.stringify({ p, q, level: g.level }))
+        const h = elevation(g, p)
+        heights.add(h)
+        assert.ok(Math.abs(h - before) < 0.25)
+        const next = adjoining(g, p)
+        if (next) {
+          assert.equal(elevation(next, p), h)
+          g = next
+          levels.push(g.level)
+        }
+      }
+    }
+    assert.deepEqual(levels, [...summitLevels, 'landing', 'stone', 'lounge'])
+    assert.ok(heights.size >= 45)
+    assert.ok(Math.abs(Math.max(...heights) - 20.59) < 0.02)
+    assert.equal(elevation(g, p), 12.57)
   }
 })
 
@@ -288,7 +330,7 @@ test('the three flights of the east stair are continuously walkable in both dire
       JSON.parse(readFileSync(new URL('../assets/walk-' + id + '.json', import.meta.url))),
     ]),
   )
-  let space = eastWing(bundle, floors[0])
+  let space = connectedGrid(bundle, floors[0])
   const p = { x: 28, y: 82.53 }
   const visit = (x, y) => {
     for (let n = Math.ceil(Math.hypot(x - p.x, y - p.y) / 0.09); n > 0; n--) {
@@ -305,7 +347,7 @@ test('the three flights of the east stair are continuously walkable in both dire
   }
   for (const id of floors) {
     const { x, y } = byId[id],
-      g = eastWing(bundle, id)
+      g = connectedGrid(bundle, id)
     assert.ok(route(g, { x, y }, { x: 28, y: 82.53 }).length, id)
   }
   for (let i = 0; i < 3; i++) {

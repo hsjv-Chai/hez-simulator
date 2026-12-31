@@ -1,18 +1,25 @@
-// Verify the delivered 4:3 camera, including the small fitted roll, against
+// Verify the delivered 4:3 and 16:9 cameras, including the small fitted roll, against
 // the matrices submitted to WebGL. All shots must remain walkable.
 import assert from 'node:assert/strict'
 import { open, watch, engine, output, checkpoint } from './setup.mjs'
 import { observe } from '../../test/observe-water.mjs'
-import cameras from '../assets/lakeside.json' with { type: 'json' }
+import lakeside from '../assets/lakeside.json' with { type: 'json' }
+import summit from '../assets/summit.json' with { type: 'json' }
+
+const tower = process.argv.includes('--summit')
+const cameras = tower ? summit : lakeside
 
 const run = await open()
 const save = process.argv.includes('--screens')
 const rad = Math.PI / 180
 try {
-  const page = await run.browser.newPage({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' })
+  const page = await run.browser.newPage({
+    viewport: { width: tower ? 1280 : 1200, height: tower ? 720 : 900 },
+    reducedMotion: 'reduce',
+  })
   await page.addInitScript(observe)
   const { errors, requests } = watch(page)
-  await page.goto(run.url + '?frame=1201')
+  await page.goto(run.url + '?frame=' + cameras[0].frame)
   await checkpoint(page)
   const select = async (frame) => {
     await page.click('#help')
@@ -26,6 +33,8 @@ try {
     if (index) await select(c.frame)
     assert.equal(await page.getAttribute('body', 'data-mode'), 'walk')
     assert.equal(await page.innerText('#location'), c.name)
+    const stream = JSON.parse(await page.getAttribute('#tour', 'data-stream'))
+    assert.equal(stream.failed, 0, c.name)
     const { world: m, inv } = await page.evaluate(() => window.waterTest.camera)
     const diffs = [
       m[12] - c.x,
@@ -45,7 +54,14 @@ try {
       await page.keyboard.press('h')
     }
   }
-  assert.ok(!requests.some((n) => /^(room-|preview\.webp|study-)/.test(n)))
+  if (tower) {
+    assert.deepEqual(
+      requests.filter((n) => n.startsWith('room-')),
+      ['room-tower.glb'],
+    )
+    assert.ok(requests.includes('tower-lounge.glb') && requests.includes('tower-net.glb'))
+    assert.equal(requests.filter((n) => /^ink-.*\.webp$/.test(n)).length, 6)
+  } else assert.ok(!requests.some((n) => /^(room-|ink|tower-|preview\.webp|study-)/.test(n)))
   const before = await page.getAttribute('#tour', 'data-position')
   await page.keyboard.down('a')
   await page.waitForTimeout(380)
@@ -59,12 +75,21 @@ try {
   await page.click('#help')
   const fits = await page.locator('#manual').evaluate((el) => el.scrollWidth <= el.clientWidth)
   assert.ok(fits)
-  if (save) await page.screenshot({ path: output + engine + '-lake-menu.jpg', quality: 93 })
+  if (save)
+    await page.screenshot({
+      path: output + engine + (tower ? '-tower-menu.jpg' : '-lake-menu.jpg'),
+      quality: 93,
+    })
   await page.click('#lakeGo')
   await checkpoint(page)
   assert.equal(await page.innerText('#location'), cameras.at(-1).name)
   assert.deepEqual(errors, [])
-  console.log(engine, 'eight authored views and return to walk, max error in metres or radians', maximum)
+  console.log(
+    engine,
+    cameras.length,
+    'authored views and return to walk, max error in metres or radians',
+    maximum,
+  )
 } finally {
   await run.close()
 }

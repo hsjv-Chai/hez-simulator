@@ -16,6 +16,8 @@ const scenes = [
   ['spring', '涌泉池', 522, 397],
   ['track', '跑道', 461, 519],
   ['classroom', '教室', 470, 337],
+  ['lounge', '四层休息区', 486, 366],
+  ['tower', '二中之巅', 548, 313],
   ['air', '全校俯瞰', 460, 327],
 ]
 
@@ -110,8 +112,8 @@ try {
   await run.close()
 }
 const mark = text('../../src/index.html').match(/<svg viewBox="0 0 48 57"[\s\S]*?<\/svg>/)[0]
-const tabs = scenes.map(([id, name]) =>
-  '<button data-view="' + id + '" aria-pressed="false">' + name + '</button>',
+const tabs = scenes.map(
+  ([id, name]) => '<button data-view="' + id + '" aria-pressed="false">' + name + '</button>',
 )
 const html = text('compare.html')
   .replace('__MARK__', mark)

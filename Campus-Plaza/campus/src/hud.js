@@ -49,11 +49,13 @@ export function hud(state, actions, compact) {
       ? '全校俯瞰'
       : p.tripod && Math.hypot(p.x - p.tripod.x, p.y - p.tripod.y) < 0.2
         ? p.tripod.name
-        : state.grid.level?.startsWith('flight')
-          ? '仲云楼东梯'
-          : current || p.house
-            ? locationName(byId[p.id])
-            : closest(p, outsideViews).zone
+        : state.grid.level === 'stone'
+          ? '方塔石梯'
+          : state.grid.level?.startsWith('flight')
+            ? '仲云楼东梯'
+            : current || p.house
+              ? locationName(byId[p.id])
+              : closest(p, outsideViews).zone
     if ($('location').textContent !== title) $('location').textContent = title
     const to = state.air || state.loading ? null : nearby(p)
     if (lastDoor === to) return

@@ -34,9 +34,6 @@ rooms = {
     'classroom': (-9, 83, 10, 94, 4.48, 4.65, 0.165, ('24 本层楼板',)),
     'dafu': (-20, 146, 5, 159, 1.88, 2.86, 0.17,
              ('J5·达夫厅·门厅与低厅', 'J5·达夫厅·磨石分仓', 'J5·达夫厅·六级直段和弧段')),
-    'tower': (-41, 68, -29, 80, 16.56, 20.7, 0.16,
-              ('J5·塔内·洞口承台', 'J5·塔内·米色方砖与窄缝', 'J5·塔内·黑钢两跑',
-               'J5·塔内·半层钢平台', 'J5·塔内·五层转接')),
     'roundhall': (-111, 55, -105, 63, 7.43, 11.32, 0.16,
                   ('J6·圆窗·黑边平台和两层廊端', 'J6·圆窗·水磨石梯和防滑条')),
     'foyer': (120, 206, 170, 226, 0.71, 0.95, 0.21, ('26 进厅',)),
@@ -61,7 +58,23 @@ rooms = {
 # Keep separate height fields for each landing and each flight pair.
 levels = dict(zhongone=1.1047, gallery=4.5527, zhongthree=8.6854, zhongfour=12.5287)
 east = 'J5·仲云东梯·'
-stairs = {}
+# The lounge extends underneath the stone stair, and the steel flight
+# passes under the top floor. Clip each set of supports independently.
+# Equal grid spacing and aligned origins keep overlapping treads identical.
+tower = 'J5·塔内·'
+stone = ('三层实铺板', '米黄通缝石面', '三段石阶', '屋面门前双阶')
+steel = ('十七块花纹踏板', '出口红褐收边')
+top = ('回形楼板', '洞口压条', '方砖与裁角')
+for key, lower, upper, surfaces in (
+    ('lounge', 12.41, 13.5, ('四层廊面', '三至四层试接段', *stone)),
+    ('stone', 12.65, 16.92, stone),
+    ('landing', 15.65, 20.7, (*stone, *steel)),
+    ('tower', 19.05, 20.7, (*steel, *top)),
+):
+    left, bottom = (-62, 47) if key == 'lounge' else (-41, 68)
+    rooms[key] = (left, bottom, -29, 81, lower, upper, 0.15, tuple(tower + name for name in surfaces))
+
+stairs = {'stone': dict(id='stone', house='tower', x=-33.6, y=72.7)}
 for i, (id, z) in enumerate(levels.items()):
     rooms[id] = (-27, 79, 31.08, 87, z - 0.94, z + 0.94, 0.18,
                  ('J6·仲云' + '一二三四'[i] + '层·双列水磨石', east))
@@ -136,7 +149,8 @@ def draw(id, start):
     u, v, right, top, low, high, radius, allowed = (
         (-246, 10, 286, 252, -0.12, 5.0, 0.35, ()) if yard else rooms[id]
     )
-    step = 0.175 if yard else 0.066
+    summit = start.get('house') == 'tower'
+    step = 0.175 if yard else 0.04 if summit else 0.066
     nx = math.ceil((right - u) / step)
     ny = math.ceil((top - v) / step)
     z = np.full((ny, nx), -99, dtype='f')
@@ -151,7 +165,7 @@ def draw(id, start):
         step,
         low,
         high,
-        0.24 if yard else 0.21,
+        0.24 if yard else 0.254 if summit else 0.21,
         z.ctypes.data,
         topZ.ctypes.data,
         stop.ctypes.data,

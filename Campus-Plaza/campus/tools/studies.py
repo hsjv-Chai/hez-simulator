@@ -1,9 +1,10 @@
-"""Extract the lake cameras and the details in their own coordinate frames.
+"""Extract campus cameras and the details in their own coordinate frames.
 
 Run in Blender after the campus extraction. These partial reconstructions
 are not walkable regions of scene 31 and must not be joined to its grid.
 """
 
+import base64
 import json
 import math
 import sys
@@ -15,7 +16,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from geometry import area, chunks, directory, flush, normals, setup_occlusion, split, store, world
-from render import CAMPUS, script
+from render import CAMPUS, WORK, script
 from shore import blades, components, indexed
 from triangles import read_mesh
 
@@ -139,16 +140,11 @@ def mesh(scene, key, prefix):
     flush()
 
 
-def lake_cameras():
-    # These eight poses already belong to the campus, unlike the cutouts
-    # above. All are reachable on foot. The survey pairs use a 4:3 frame.
-    campus = next(s for s in bpy.data.scenes if s.name.startswith('31 '))
-    bpy.context.window.scene = campus
-    bpy.context.view_layer.update()
+def walking_cameras(campus, group, frames, prefix, aspect):
     views = []
-    for frame in range(1201, 1237, 5):
+    for frame in frames:
         cam = next(m.camera for m in campus.timeline_markers if m.frame == frame)
-        assert cam.name.startswith('J11·湖廊·视角·') and cam.data.sensor_fit == 'HORIZONTAL'
+        assert cam.name.startswith(prefix) and cam.data.sensor_fit == 'HORIZONTAL'
         m = cam.matrix_world
         tan_half = cam.data.sensor_width / (2 * cam.data.lens)
         views.append(dict(
@@ -157,15 +153,78 @@ def lake_cameras():
             yaw=round(math.degrees(math.atan2(-m[0][2], -m[1][2])), 5),
             pitch=round(math.degrees(math.asin(-m[2][2])), 5),
             roll=round(math.degrees(math.atan2(m[2][0], m[2][1])), 5),
-            fov=round(math.degrees(2 * math.atan(tan_half * 0.75)), 5),
+            fov=round(math.degrees(2 * math.atan(tan_half / aspect)), 5),
             portrait=round(math.degrees(2 * math.atan(tan_half)), 5),
         ))
-    (CAMPUS / 'assets/lakeside.json').write_text(json.dumps(views, ensure_ascii=False, separators=(',', ':')))
+    if group == 'summit':
+        for v in views:
+            frame = v['frame']
+            if frame in (421, 431, 1301, 1381):
+                v['level'] = 'lounge'
+            elif frame in (441, 1311, 1391, 1401, 1411):
+                v['level'] = 'stone'
+            elif frame in (451, 461, 1321, 1331, 1341, 1351):
+                v['level'] = 'landing'
+            else:
+                v['level'] = 'tower'
+    (CAMPUS / 'assets' / (group + '.json')).write_text(
+        json.dumps(views, ensure_ascii=False, separators=(',', ':'))
+    )
+
+
+def ink(campus):
+    # Retain the authored atlas offsets and corner order of each quad.
+    # Image rows and alpha handling follow Blender's packed sRGB files.
+    tools = script('textures')
+    sizes = dict(panel=1536, tile=1152, floor=960, window=1280, accent=1152, rail=1536)
+    atlas = {}
+    for ob in campus.objects:
+        if ob.type != 'MESH' or not ob.name.startswith('J5·墨·'):
+            continue
+        mesh = ob.data
+        image = next(n.image for n in mesh.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE')
+        kind = Path(image.filepath_raw).stem.removeprefix('summit-')
+        assert kind in sizes and kind not in atlas and image.packed_file
+        path = WORK / ('ink-' + kind + '.png')
+        path.write_bytes(image.packed_file.data)
+        pixels = tools.resize(tools.read(path), sizes[kind])
+        assert pixels.shape[2] == 4
+        # Keep the colour associated while quantizing coverage to 16 levels.
+        alpha = pixels[:, :, 3:].astype('f')
+        rounded = np.rint(alpha / 17) * 17
+        pixels[:, :, :3] = np.minimum(pixels[:, :, :3] * rounded / np.maximum(alpha, 1), rounded)
+        pixels[:, :, 3:] = rounded
+        tools.write(CAMPUS / 'assets' / ('ink-' + kind + '.webp'), pixels, 82)
+        uv = mesh.uv_layers['Ink'].data
+        vertices = []
+        for q in mesh.polygons:
+            assert len(q.vertices) == 4
+            for j in q.loop_indices:
+                p = ob.matrix_world @ mesh.vertices[mesh.loops[j].vertex_index].co
+                vertices.extend(round(v, 6) for v in (p.x, p.z, -p.y, *uv[j].uv))
+        # Bundle a tiny first mip with the UVs. It reaches the panes, rails
+        # and floor together even if the large alpha images arrive slowly.
+        first = WORK / ('ink-small-' + kind + '.webp')
+        tools.write(first, tools.resize(pixels, 160), 74)
+        atlas[kind] = dict(points=vertices, small=base64.b64encode(first.read_bytes()).decode('ascii'))
+    assert set(atlas) == set(sizes)
+    (CAMPUS / 'assets/ink.json').write_text(json.dumps(atlas, separators=(',', ':')))
+
+
+def references():
+    campus = next(s for s in bpy.data.scenes if s.name.startswith('31 '))
+    bpy.context.window.scene = campus
+    bpy.context.view_layer.update()
+    walking_cameras(campus, 'lakeside', range(1201, 1237, 5), 'J11·湖廊·视角·', 4 / 3)
+    walking_cameras(campus, 'summit', [*range(421, 492, 10), *range(1301, 1412, 10)], 'J5·塔内·视角·', 16 / 9)
+    ink(campus)
 
 
 def build():
     assert bpy.app.background and bpy.data.filepath
-    lake_cameras()
+    references()
+    if '--references' in sys.argv:
+        return
     result = []
     for number, name, zone, title in studies:
         scene = next(s for s in bpy.data.scenes if s.name.startswith(f'{number} '))
