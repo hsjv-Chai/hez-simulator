@@ -252,3 +252,17 @@ __pycache__/
 !/Campus-Interior/public/geometry/gallery_banner.py
 !/Campus-Interior/public/geometry/gallery_grade.py
 !/Campus-Interior/public/geometry/gallery_seat.py
+!/Campus-Interior/public/geometry/render_summit.py
+!/Campus-Interior/public/geometry/summit_crown.py
+!/Campus-Interior/public/geometry/summit_flight.py
+!/Campus-Interior/public/geometry/summit_gate.py
+!/Campus-Interior/public/geometry/summit_hall.py
+!/Campus-Interior/public/geometry/summit_ink.py
+!/Campus-Interior/public/geometry/summit_lounge.py
+!/Campus-Interior/public/geometry/summit_parts.py
+!/Campus-Interior/public/geometry/summit_room.py
+!/Campus-Interior/public/geometry/summit_shell.py
+!/Campus-Interior/public/geometry/summit_stone.py
+!/Campus-Interior/public/geometry/summit_surface.py
+!/Campus-Interior/public/geometry/summit_views.py
+!/Campus-Interior/public/geometry/summit_walk.py
