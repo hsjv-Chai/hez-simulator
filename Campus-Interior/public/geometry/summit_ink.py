@@ -473,7 +473,16 @@ def _material(kind):
         density.operation,density.use_clamp='MULTIPLY',True
         link(mask.outputs[0],density.inputs[0])
         density.inputs[1].default_value={'window':1.038,'panel':1.067,'rail':.871}[kind]
-        link(density.outputs[0],bs.inputs['Alpha'])
+        if kind=='window':
+            coverage=node('Attribute',-292,-551)
+            coverage.attribute_name='pen_opacity'
+            alpha=node('Math',-52,-501)
+            alpha.operation='MULTIPLY'
+            link(coverage.outputs['Fac'],alpha.inputs[0])
+            link(density.outputs[0],alpha.inputs[1])
+            link(alpha.outputs[0],bs.inputs['Alpha'])
+        else:
+            link(density.outputs[0],bs.inputs['Alpha'])
     else:
         link(mask.outputs[0],bs.inputs['Alpha'])
     return mat,len(payload)
@@ -492,7 +501,7 @@ class Writer:
         self.patches = {kind:[] for kind in SHEETS}
         self.done = False
 
-    def patch(self, origin, u, v, width, height, kind='panel', seed=0, *, rise=0.):
+    def patch(self, origin, u, v, width, height, kind='panel', seed=0, *, rise=0., opacity=1.):
         require(not self.done and kind in SHEETS,'Invalid pen patch '+str(kind))
         o,a,b = Vector(origin),Vector(u),Vector(v)
         require(min(width,height)>0 and abs(a.length-1)<.005 and abs(b.length-1)<.005
@@ -518,7 +527,8 @@ class Writer:
             x,y=((seed%3)*1024+4)/w,1.-((seed//3+1)*512-4)/h
             dx,dy=1016/w,504/h
         uv = ((x,y),(x+dx,y),(x+dx,y+dy),(x,y+dy))
-        self.patches[kind].append((corners,uv))
+        require(0.<=opacity<=1. and (kind=='window' or opacity==1.),'Pen opacity')
+        self.patches[kind].append((corners,uv,opacity))
 
     def finish(self):
         require(not self.done,'Pen layers already built')
@@ -529,7 +539,7 @@ class Writer:
                 continue
             mat,size = _material(kind)
             g = Shape()
-            for corners,_ in patches:
+            for corners,_,_ in patches:
                 g.solid(corners,[(0,1,2,3)],mat)
             ob = self.st.add(GROUP,SHEETS[kind][4],g,
                              note='笔迹由随机笔势生成，只按实拍估计疏密、色调和笔画大小。整组可隐藏。')
@@ -537,6 +547,9 @@ class Writer:
             ob['覆盖片数'] = len(patches)
             ob['图集字节'] = size
             mesh = ob.data
+            if kind=='window':
+                attr=mesh.attributes.new('pen_opacity','FLOAT','FACE')
+                attr.data.foreach_set('value',np.array([p[2] for p in patches],dtype='f'))
             mesh.uv_layers.new(name='Ink')
             edge = mesh.uv_layers.new(name='Edge')
             ink = mesh.uv_layers['Ink']

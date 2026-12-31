@@ -6,7 +6,7 @@ from kit import scene, activate, bpy
 from survey_parts import nearby, tree, require, check_views
 from summit_parts import KEY, F4, BASE, TOP, MID1, MID2, NS, X0, X1, GO, UP, Y0, STONE, RISE
 from summit_stone import RUNS
-from summit_shell import M, THIRD, HALF, SHIFT, HOUSE, LOWER, BRICK, GLASS, STAIR, SOCKETS
+from summit_shell import M, THIRD, HALF, SHIFT, HOUSE, LOWER, BRICK, GLASS, STAIR, SOCKETS, EAVES
 
 def path(off,full):
     # Sample the flat landings as well as the centre of each tread. The
@@ -59,6 +59,50 @@ def path(off,full):
     yield from walk(-2.064+off,-1.4+off,-2.064+off,1.412+off,TOP)
     yield from walk(-2.064+off,1.412+off,-1.418+off,1.412+off,TOP)
 
+def _pieces(ob):
+    """Connected components of the built meshes, in tower coordinates."""
+    mat=M.inverted()@ob.matrix_world
+    adj={v.index:[] for v in ob.data.vertices}
+    for e in ob.data.edges:
+        a,b=e.vertices
+        adj[a].append(b)
+        adj[b].append(a)
+    while adj:
+        todo=[next(iter(adj))]
+        pts=[]
+        while todo:
+            i=todo.pop()
+            if i in adj:
+                todo.extend(adj.pop(i))
+                pts.append(mat@ob.data.vertices[i].co)
+        yield pts
+
+
+def _details(room):
+    # The two rails must be continuous across turns, with caps only at
+    # their ends. The smaller components are balusters, feet and tie bars.
+    rail=room.objects[KEY+'木扶手与钢杆']
+    caps=[p for p in _pieces(rail) if len(p)>8]
+    require(len(caps)==2 and min(len(p) for p in caps)>100,'Broken timber sweep')
+    for c in caps:
+        require(max(v.x for v in c)-min(v.x for v in c)>4.,'Short timber sweep')
+    for i in range(1,5):
+        pieces=_pieces(room.objects[KEY+str(i)+' · 银边与细缝'])
+        levels=[]
+        for c in pieces:
+            z0,z1=min(v.z for v in c),max(v.z for v in c)
+            axis=(i-1)%2
+            span=max(v[axis] for v in c)-min(v[axis] for v in c)
+            if span>5. and z0>24.35 and z1-z0>.03:
+                levels.append((round((z1+z0)*.5,3),round(z1-z0,3)))
+        require(sorted(levels)==[(z,t) for z in (24.8,25.659,26.518,27.377)
+                                 for t in (.104,.108)],'Transoms '+str(i))
+        panes=list(_pieces(room.objects[KEY+str(i)+' · 窗扇']))
+        require(len(panes)==24 and sum(max(v.z for v in c)<24.81 for c in panes)==8,
+                'Incorrect glass subdivisions')
+    return len(caps)
+
+
 def verify(full):
     from summit_ink import PREFIX, SHEETS
     from summit_views import VIEWS
@@ -69,9 +113,12 @@ def verify(full):
         sc=activate('31') if full else room
         if full:
             check_views(sc,KEY,[q[3] for q in VIEWS])
-            for n in (BRICK,GLASS,STAIR,LOWER,HOUSE,SOCKETS):
+            for n in (BRICK,GLASS,STAIR,LOWER,HOUSE,SOCKETS,EAVES):
                 require(n in scene('01').objects and n not in sc.objects,'Tower remnant '+n)
             require(all(o.name in sc.objects for o in room.objects),'Tower membership')
+            require(len(sc.objects[KEY+'四道下檐与顶压边'].data.vertices)==1536 and
+                    len(scene('01').objects[EAVES].data.vertices)==2560,'Tower fascia')
+        sweeps=_details(room)
         from mathutils import Matrix
         for _,label,frm,big,c,r,focal,_ in VIEWS:
             cam=room.objects[KEY+'视角·'+label]
@@ -127,7 +174,7 @@ def verify(full):
                         mins=min(mins,h.z-v.z)
                         require(h.z-v.z>=2.01,f'Leading edge {v} {h.z-v.z}')
                     edges+=1
-        return dict(probes=count,tread_edges=edges,section_rays=checks,stone_risers=list(STONE),
+        return dict(timber_sweeps=sweeps,high_transoms=16,probes=count,tread_edges=edges,section_rays=checks,stone_risers=list(STONE),
                     steel_plates=NS,upper_flights=1,ink_patches=sum(o['覆盖片数']for o in ink),
                     min_overhead_m=round(mins,3),top_m=TOP,panels=12,views=len(VIEWS))
     finally:

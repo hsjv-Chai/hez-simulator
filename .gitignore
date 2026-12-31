@@ -270,3 +270,4 @@ __pycache__/
 !/Campus-Interior/public/geometry/summit_surface.py
 !/Campus-Interior/public/geometry/summit_views.py
 !/Campus-Interior/public/geometry/summit_walk.py
+!/Campus-Interior/public/geometry/summit_joinery.py

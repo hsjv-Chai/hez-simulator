@@ -24,6 +24,7 @@ LOWER='折返梯 · 3 至 4 层'
 PANEL='背墙 · 双格高窗与石材窗台'
 FRONT='梯厅 · 正面窗楣与墙内衬'
 GRID='幕墙 · 竖框、腰线与中间横格'
+EAVES='四道宽檐与四道上檐 · 分段压边'
 HOUSE='架空主梁与背墙'
 SOCKETS='十跨凹窗 · 白框玻璃扇与侧壁'
 OLD_GUARDS=('护栏.350','护栏.351')
@@ -190,6 +191,13 @@ def connect(st,p):
     items={n:None for n in OMIT}
     _brick(st,p,items)
     _roof(st,p,items)
+    # The upper transoms occupy the upper outer rings' place, not a second
+    # rank behind them. Retain the coping and all four projecting sills.
+    # Only the top projecting sill follows the underside of the ring beam.
+    crown=clone(EAVES,KEY+'四道下檐与顶压边')
+    deform(crown,2560,960,1280,lambda x,y,z:(x,y,z+.302))
+    cut_components(crown,range(1280,2304),2560)
+    items[EAVES]=crown
     _house(st,p,items)
     _return(st,p,items)
     for name,label,count,indices in (

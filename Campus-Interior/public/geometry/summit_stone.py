@@ -8,6 +8,7 @@ from survey_parts import beam, ball, place, transform, cuboid, section, require
 from summit_parts import (F4, BASE, MID1, MID2, NX, NY, RISE, STONE, UPRIGHT,
                           TOP, fastener, globe, pipe, smooth)
 import summit_lounge as lounge
+from summit_joinery import moulding
 
 # Each run starts on a lower landing. The last riser meets the upper landing.
 # (x,y,dx,dy,full width,going,starting elevation)
@@ -30,55 +31,69 @@ def _plant_z(x,y):
         return F4+max(0,1+int((.788-y)/RUNS[0][5]))*RISE if y<=.788 else F4
     return MID2+max(0,1+int((y+1.348)/RUNS[2][5]))*RISE
 
-def _handrail(g,p,ink,pillars,a,b,count,*,chalk=False,frame=True,triplets=False):
-    """Horizontal projection of a dark stepped timber cap, not a round rail."""
+def _infill(g,p,pillars,a,b,count,*,triplets=False):
+    """Balusters and tie bars. A timber mitre need not lie over a steel foot."""
     a,b=Vector(a),Vector(b)
     z=Vector(UPRIGHT)
     run=b-a
-    axis=run.normalized()
-    u=axis.cross(z).normalized()
-    wide=u.cross(axis)
-    c=a+z*.993
-    for rise,w,h,mat in ((-.169,.074,.021,'paint'),(-.109,.080,.104,'wood'),
-                         (-.061,.087,.016,'paint'),(-.034,.092,.040,'wood'),
-                         (-.011,.099,.014,'ridge'),(.003,.093,.016,'wood')):
-        beam(g,c+wide*rise,c+wide*rise+run,w,h,p[mat],across=u)
-    if chalk:
-        # (axis x wide) points toward u. Add a strip to the upper face too.
-        for sign in (-1,1):
-            left=c+wide*(-.153)+u*(.0409*sign)+axis*.012
-            if sign==-1:
-                left+=axis*(run.length-.024)
-            ink.patch(left,axis*sign,wide,run.length-.024,.084,'rail',count+sign)
-        ink.patch(c+wide*.0122+u*.045+axis*.012,axis,-u,run.length-.024,.090,'rail',184)
-    if not frame:
-        return
+    u=run.cross(z).normalized()
     if triplets:
-        # Eleven groups of three, counted independently across four angles.
+        # Eleven groups of three, counted across the stairwell window.
         pos=[(i+t)/11 for i in range(11) for t in (.169,.454,.803)]
     else:
         pos=[j/count for j in range(count+1)]
     for j,t in enumerate(pos):
         r=a+run*t
-        # Fit the entire shoe within the tread on the two inner slopes.
-        if 0<t<1 and not triplets and run.z>1 and chalk:
-            along=-r.x+1.582 if run.x<0 else r.y+1.370
-            depth=RUNS[1 if run.x<0 else 2][5]
-            edge=along%depth
-            pad=.029 if j%9 else .034
-            r+=run*((max(pad,min(edge,depth-pad))-edge)/hypot(run.x,run.y))
+        # A mitre falls just over a nosing on both turns. Move the shoe
+        # instead of moving the cap back onto the tread.
+        if abs(r.x-1.611)<.001 and abs(r.y+.995)<.001:
+            r.y=-1.012
+        elif abs(r.x+1.611)<.001 and abs(r.y+1.365)<.001:
+            r.y=-1.327
+            r.z+=.038*(BASE-15.483)/2.145
+        elif 0<t<1 and not triplets:
+            if run.x<-1.:
+                along,depth=1.582-r.x,RUNS[1][5]
+            elif run.y>1.:
+                along,depth=r.y+1.370,RUNS[2][5]
+            elif run.y<-1.:
+                along,depth=.810-r.y,RUNS[0][5]
+            else:
+                along=depth=None
+            if depth:
+                edge=along%depth
+                pad=.029 if j%9 else .034
+                r+=run*((max(pad,min(edge,depth-pad))-edge)/hypot(run.x,run.y))
         key=(round(r.x,4),round(r.y,4))
         if key in pillars:
             continue
         pillars.add(key)
         w=.018 if triplets else (.044 if j in (0,count) else (.029 if j%9==0 else .018))
         foot=_plant_z(r.x,r.y)
-        top=r.z+.859
+        top=r.z+.849
         require(.52<top-foot<1.25,f'Baluster at {r}')
         g.box(r.x,r.y,(top+foot)*.5,w,w,top-foot+.009,p['post'])
         g.box(r.x,r.y,foot+.012,w+.022,w+.022,.027,p['edge'])
     for lift in (.093,.602):
         beam(g,a+z*lift,b+z*lift,.014,.018,p['edge'],across=u)
+
+
+def _rails(g,p,ink,pillars):
+    # First flight meets a short steeper rise and turns into the middle
+    # flight. The wider upper step has a short return under the last run.
+    inside=((1.611,.862,F4+.131),(1.611,-.775,13.425),
+            (1.611,-.995,13.780),(1.517,-1.111,13.850),
+            (-1.401,-1.111,15.483),(-1.401,-1.365,15.483),
+            (-1.611,-1.365,15.483),(-1.611,.780,BASE),
+            (-1.611,1.043,BASE),(2.94,1.043,BASE))
+    window=((1.977,-2.876,MID1+.151),(1.671,-2.876,MID1+.151),
+            (-1.645,-2.876,MID2+.051),(-2.122,-2.876,MID2+.051))
+    moulding(g,p,ink,inside,range(3,9))
+    moulding(g,p,ink,window,(1,2))
+    for a,b,n in zip(inside,inside[1:],(16,2,1,34,3,2,19,3,47)):
+        _infill(g,p,pillars,a,b,n)
+    for a,b,n in zip(window,window[1:],(3,33,5)):
+        _infill(g,p,pillars,a,b,n,triplets=n==33)
 
 def stairs(st,p,ink):
     pillars=set()
@@ -113,32 +128,7 @@ def stairs(st,p,ink):
             for inset in (-.017,-.008,.001):
                 beam(trim,v(a+inset,-width*.5+.054,h+RISE+.0003),
                      v(a+inset,width*.5-.054,h+RISE+.0003),.004,.0023,p['plinth'])
-        for sign in ((1,-1) if k==1 else (-1,)):
-            side=sign*(width*.5-.044)
-            if k==1 and sign==1:
-                # Outside run in front of the stairwell windows.
-                a=(1.671,-2.876,MID1+.151)
-                b=(-1.645,-2.876,MID2+.051)
-            elif k==1:
-                a=(1.517,-1.111,13.850)
-                b=(-1.401,-1.111,15.483)
-            elif k==2:
-                a=(-1.624,-1.317,15.483)
-                b=(-1.624,.78,BASE)
-            else:
-                a,b=v(-.074,side,.131),v(end+.036,side,n*RISE)
-            _handrail(rails,p,ink,pillars,a,b,(n-1)*3+1,chalk=k>0,triplets=k==1 and sign==1)
-    # Return mitres around the inside of the stairwell.
-    # The inside corner of the middle flight doubles back before the last
-    # seven steps. Its posts land on the widened treads of the middle run.
-    _handrail(rails,p,ink,pillars,(1.611,-1.384,MID1),(1.611,-1.111,MID1+.037),3)
-    _handrail(rails,p,ink,pillars,(1.611,-1.111,MID1+.037),(1.517,-1.111,13.85),2)
-    _handrail(rails,p,ink,pillars,(-1.401,-1.111,15.483),(-1.401,-1.317,15.483),3,chalk=True)
-    _handrail(rails,p,ink,pillars,(-1.401,-1.317,15.483),(-1.624,-1.317,15.483),2,chalk=True)
-    _handrail(rails,p,ink,pillars,(-1.624,.78,BASE),(-1.624,1.043,BASE),3,chalk=True)
-    _handrail(rails,p,ink,pillars,(-1.624,1.043,BASE),(2.94,1.043,BASE),47,chalk=True)
-    _handrail(rails,p,ink,pillars,(-1.645,-2.876,MID2+.051),(-2.122,-2.876,MID2+.051),5,chalk=True)
-    _handrail(rails,p,ink,pillars,(1.671,-2.876,MID1+.151),(1.977,-2.876,MID1+.151),3)
+    _rails(rails,p,ink,pillars)
     for side in (-1,1):
         beam(concrete,(1.558,-1.993+side*.935,MID1+.046),
              (-1.558,-1.993+side*.935,MID2-RISE+.046),.011,.227,p['base'],across=(0,1,0))
@@ -402,31 +392,45 @@ def back(st,p,ink):
     # Charcoal skirting rises on the far cheek beside the second tread.
     g.box(-1.652,3.058,BASE+.245,.348,.046,.478,p['plinth'])
     g.box(-1.662,3.051,BASE+.488,.384,.058,.029,p['inlay'])
-    # Beam grid and returns bound the aperture. No slab across the stair.
-    for x in (-2.761,2.764):
-        cuboid(g,x-.085,-3.109,TOP-.367,x+.085,NY,TOP-.165,p['plaster'])
-    for y in (-2.823,.989):
-        cuboid(g,-NX,y-.083,TOP-.347,NX,y+.083,TOP-.161,p['plaster'])
+    # The transverse beam meets the deep return next to the white riser.
+    # The underside lines were fitted jointly from three views. Leave
+    # open space behind the web and between the two stair cheeks.
+    from summit_parts import W,E,N,S
+    near,far,low=2.346,2.659,TOP-1.
+    cuboid(g,near,-3.109,low,far,NY,TOP-.169,p['plaster'])
+    for left,right in ((-NX,near),(far,NX)):
+        cuboid(g,left,-2.524,low,right,-2.212,TOP-.169,p['plaster'])
+    # Short wall return and inset under the landing.
+    cuboid(g,3.004,-3.109,TOP-1.10,NX+.011,NY,TOP-.168,p['plaster'])
+    cuboid(g,-2.846,-3.109,TOP-.367,-2.676,NY,TOP-.165,p['plaster'])
+    # Level ceiling adjacent to the opening. The short painted header
+    # continues over the lock. It does not cross the open stair.
+    cuboid(g,-2.676,-2.212,TOP-.358,near,1.095,TOP-.164,p['plaster'])
+    cuboid(g,-2.676,1.095,TOP-.588,-.786,NY,TOP-.164,p['plaster'])
+    cuboid(g,-.786,1.095,TOP-.333,W,NY,TOP-.164,p['plaster'])
     cuboid(g,-NX,1.052,TOP-.184,-2.644,NY,TOP-.129,p['lime'])
     for x,X,y,Y in ((-NX,-2.64,-3.143,NY),(2.64,NX,-3.143,NY),
                     (-2.64,2.64,-3.143,-2.722),(-2.64,2.64,2.722,NY)):
         cuboid(g,x,y,TOP-.178,X,Y,TOP-.038,p['lime'])
-    # Short cheeks hung from the soffit at the final treads. They meet
-    # the opening on the upper floor; the left return is a painted wall.
-    from summit_parts import W,E,N,S
-    for j,(x,y,d) in enumerate(((W,N,1),(E,S,-1))):
-        u=Vector((d,0,0))
-        n=Vector((0,d,0))
-        a=Vector((x,y,TOP-.895))-n*.015
-        span=E-W
-        beam(g,a+Vector((0,0,.361))+n*.064,a+u*span+Vector((0,0,.361))+n*.064,
-             .112,.722,p['plaster'],across=n)
-        if j:
-            for l in range(2):
-                _panel(g,p,ink,a+u*(l*span/2+.005),u,span/2-.009,.688,'opal',809+l)
-        else:
-            ink.patch(a-n*.013,u,UPRIGHT,span,.681,'tile',801)
-        beam(g,a-n*.001,a+u*span-n*.001,.021,.031,p['plinth'],across=n)
+    cuboid(g,W,N-.007,TOP-.895,E,N+.105,TOP-.173,p['plaster'])
+    ink.patch((W,N-.008,TOP-.895),(1,0,0),UPRIGHT,E-W,.681,'tile',801)
+    # The back face is painted all the way to the underside.
+    cuboid(g,W,N-.027,TOP-.91,E,N-.005,TOP-.879,p['plaster'])
+    # The two panels stop just short of the gate and its tubular rail.
+    x0,x1,seam=W+.033,E-.025,.535
+    front,bottom=1.308,TOP-.604
+    cuboid(g,x0,S+.021,TOP-.185,x1,front-.024,TOP-.011,p['plaster'])
+    cuboid(g,x0,S+.02,TOP-.012,x1,front+.002,TOP+.0063,p['iron'])
+    for l,(left,right) in enumerate(((seam+.004,x1),(x0,seam-.004))):
+        _panel(g,p,ink,(right,front,bottom),(-1,0,0),right-left,.589,'opal',809+l)
+    # The narrow dark strip is on the stair side, below the glass.
+    # It does not wrap underneath the light return seen from the landing.
+    outer,base=1.078,TOP-.736
+    cuboid(g,x0,outer,base,near,front-.003,bottom-.003,p['plaster'])
+    cuboid(g,x0,outer,bottom-.003,near,front-.024,TOP-.168,p['plaster'])
+    cuboid(g,x1,front-.024,bottom-.003,near,front-.003,TOP-.165,p['plaster'])
+    cuboid(g,x0,front-.004,base+.001,x1,front+.005,base+.040,p['plinth'])
+    ink.patch((-.189,front+.0057,base+.006),(-1,0,0),UPRIGHT,.348,.028,'rail',817)
     st.add('五层过道','后墙白砖',detail)
     st.add('五层过道','后角板带与顶梁',g)
 

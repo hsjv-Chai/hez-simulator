@@ -17,11 +17,8 @@ def paving(st,p,ink):
                     (W-.04,S,W+.017,N),(E-.011,S,E+.042,N)):
         cuboid(edge,x,y,TOP-.194,X,Y,TOP-.012,p['lime'])
         cuboid(edge,x,y,TOP-.012,X,Y,TOP+.0063,p['iron'])
-    for y,sign in ((N,1),(S,-1)):
-        u=Vector((sign,0,0))
-        start=W+.019 if sign>0 else E-.019
-        ink.patch((start,y-sign*.022,TOP-.185),u,UPRIGHT,E-W-.038,.167,
-                  'tile' if sign>0 else 'panel',561+sign)
+    # The south glass cheek now runs to the floor-level trim.
+    ink.patch((W+.019,N-.022,TOP-.185),(1,0,0),UPRIGHT,E-W-.038,.167,'tile',562)
     # Clip the original module at all edges rather than adding a full strip
     # across the centre of the opening.
     rng=Random(9417)
@@ -73,13 +70,14 @@ def windows(st,p,ink):
         dep=2.736 if i%2==0 else 2.644
         half=1.948 if not i%2 else 1.951
         width=2.633 if not i%2 else 2.722
-        # First three clear panes, then four rows of high lights with thin glass joints.
-        for j,(lo,hi) in enumerate(((20.61,21.562),(21.562,22.588),(22.588,23.785),
-                                   (23.785,24.665),(24.665,25.58),(25.58,26.468),
-                                   (26.468,27.383),(27.383,28.199))):
+        # The tall clear panes meet at the centre. The three inset writing
+        # panels have their own joints, independent of the glazing behind them.
+        # Transom levels fitted to both reverse views of the high windows.
+        heights=(20.61,21.562,22.588,23.785,24.8,25.659,26.518,27.377,28.199)
+        for j,(lo,hi) in enumerate(zip(heights,heights[1:])):
             wide=j>3
             w=width if wide else 2.081
-            count=4 if wide else 3
+            count=4 if wide else 2
             for k in range(count):
                 x=w*(2*(k+.5)/count-1)
                 glass.box(x,-dep,(hi+lo)/2,2*w/count-.005,.012,hi-lo,p['frost' if wide else 'glass'])
@@ -89,6 +87,14 @@ def windows(st,p,ink):
                 metal.box(0,-dep+.045,lo,w*2,.14,.104,p['alum'])
                 metal.box(0,-dep+.122,lo-.053,w*2,.026,.018,p['seal'])
                 metal.box(0,-dep+.12,lo+.055,w*2,.024,.009,p['edge'])
+                if wide:
+                    # Folded external cap and narrow top and bottom drip
+                    # edges. Share the inside frame instead of a deep shelf.
+                    metal.box(0,-dep-.029,lo,w*2,.013,.108,p['alum'])
+                    for side in (-1,1):
+                        metal.box(0,-dep-.03,lo+side*.051,w*2,.025,.012,p['edge'])
+                    for k in range(4):
+                        metal.box((k-1.5)*w*.5,-dep-.038,lo,.009,.008,.102,p['seal'])
                 for x in (-w+.254,.006,w-.255):
                     metal.box(x,-dep+.116,lo,.009,.009,.105,p['edge'])
         # Shallow raised aluminium sill and two shims, exposed below the lower fascia.
@@ -103,7 +109,8 @@ def windows(st,p,ink):
                    u,2*half/3-.008,1.109,('band','wave','band','jade')[(i+j)%4],i*60+j)
             for z,h in ((20.731,.778),(22.68,1.038)):
                 ink.patch(frame@Vector((start-.008,-dep+.010,z)),u,UPRIGHT,
-                          2*half/3-.016,h,'window',i*18+j+round(z*10))
+                          2*half/3-.016,h,'window',i*18+j+round(z*10),
+                          opacity=.45 if z>22 else .782)
         if i==3:
             # Several much heavier strokes survive across this particular
             # pane. Only the location, size and ink colour are retained.
@@ -131,7 +138,7 @@ def windows(st,p,ink):
             globe(lamps,(1.062,-1.976,24.10),(0,1,0),p,empty=True)
         else:
             for x in ((-.978,1.061) if i!=1 else (-1.044,1.097)):
-                globe(lamps,(x,-1.976,24.115),(0,1,0),p,.194,stem=.272 if i==1 else .334)
+                globe(lamps,(x,-1.976,24.115),(0,1,0),p,.194,stem=(.141,.272,None,.334)[i])
         for label,obj in (('窗扇',glass),('银边与细缝',metal),('白梁与柱',wall),('灯位',lamps)):
             st.add('四面玻璃',str(i+1)+' · '+label,transform(obj,frame))
         st.add('青玻留言面',str(i+1)+' · 三片窗带与包柱',bands)
@@ -155,16 +162,16 @@ def ceiling(st,p):
     sky,grille=Shape(),Shape()
     h=27.889
     for s in (-1,1):
-        sky.box(s*2.151,0,h,1.168,5.56,.317,p['lime'])
-        sky.box(0,s*2.156,h,3.138,1.178,.317,p['lime'])
+        sky.box(s*2.151,0,h,1.168,5.56,.317,p['soffit'])
+        sky.box(0,s*2.156,h,3.138,1.178,.317,p['soffit'])
         grille.box(s*1.566,0,27.986,.061,3.141,.081,p['edge'])
         grille.box(0,s*1.566,27.986,3.141,.061,.081,p['edge'])
         grille.box(s*.522,0,28.012,.030,3.104,.043,p['post' if s==-1 else 'putty'])
         grille.box(0,s*.522,28.012,3.104,.052,.043,p['post'])
     # Lining and glazing stops hide the gap between the steel frame and soffit.
     for sign in (-1,1):
-        sky.box(sign*1.519,0.,27.865,.116,3.134,.267,p['plaster'])
-        sky.box(0.,sign*1.542,27.865,2.931,.048,.267,p['plaster'])
+        sky.box(sign*1.519,0.,27.865,.116,3.134,.267,p['return'])
+        sky.box(0.,sign*1.542,27.865,2.931,.048,.267,p['return'])
         grille.box(sign*1.454,0.,28.003,.039,3.102,.058,p['edge'])
         grille.box(0.,sign*1.513,28.003,2.931,.042,.058,p['edge'])
         grille.box(sign*.522,0,27.986,.021,3.035,.012,p['alum' if sign==1 else 'edge'])

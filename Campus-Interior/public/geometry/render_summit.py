@@ -4,6 +4,7 @@
 Blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1
 -P render_summit.py -- campus.blend OUT --device OPTIX --sky FILE.exr
 Optional --probe adds the same camera-centred inspection light on both builds.
+Use --refine --samples 256 for dark interiors. No exposure or lighting change.
 The sky is Kloofendal Overcast Pure Sky (2k EXR). No reference photographs,
 network, camera backplates or compositing. The source is never saved.
 """
@@ -49,6 +50,7 @@ def options():
     p.add_argument('--width',type=int,default=3840)
     p.add_argument('--samples',type=int,default=96)
     p.add_argument('--ids',nargs='+')
+    p.add_argument('--refine',action='store_true',help='Protect dark recesses from premature convergence')
     g=p.add_mutually_exclusive_group()
     g.add_argument('--probe',action='store_true')
     g.add_argument('--pano',action='store_true')
@@ -96,6 +98,11 @@ def setup(sc,args):
     c.samples=args.samples
     c.adaptive_threshold=.012 if not args.pano else .016
     c.adaptive_min_samples=min(12,args.samples)
+    if args.refine:
+        # High exposure on the landings can reveal missing indirect paths.
+        # Use a minimum before adaptive sampling may discard dark pixels.
+        c.adaptive_threshold=.007 if args.pano else .005
+        c.adaptive_min_samples=min(72 if args.pano else 96,args.samples)
     c.max_bounces,c.transparent_max_bounces=8,20
     c.diffuse_bounces=4
     c.caustics_reflective=c.caustics_refractive=False
@@ -129,6 +136,9 @@ def setup(sc,args):
               net='not present' if not gate else ('gathered' if args.pano else 'across'),
               context_meshes=sorted(q.name for q in block.objects),
               visible_meshes=sum(o.type=='MESH' and not o.hide_render for o in sc.objects))
+    if args.refine:
+        meta.update(min_samples=c.adaptive_min_samples,refine=True,
+                    denoiser=c.denoiser,denoising_passes=c.denoising_input_passes)
     return meta,lamp
 
 def camera(sc,pano):
@@ -181,7 +191,7 @@ def render(args):
         views=saved['views']
     for key,row in views.items():
         require(digest(args.out/(key+'.jpg'))==row['sha256'],'Unexpected checksum '+key)
-    # Check the saved r16 cameras before temporarily overriding marker bindings.
+    # Check the saved summit cameras before temporarily overriding marker bindings.
     for stamp,title,f,k,c,r,lens,ev in VIEWS:
         ob=sc.objects.get(KEY+'视角·'+title)
         if ob and ob.get('V26 秒') is not None:

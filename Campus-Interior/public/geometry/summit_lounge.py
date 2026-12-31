@@ -16,15 +16,18 @@ _PREFIX = 'J5·憩·'
 _Z = Vector((0, 0, 1))
 
 
-def _finish(key, rgb, rough, metal=0., texture=None, coat=0.):
+def _finish(key, rgb, rough, metal=0., texture=None, coat=0., *, specular=.5, scatter=.382):
     m = material(_PREFIX+key, rgb, rough, metal)
     if texture:
         grain(m, *texture)
     if key.startswith('阔叶') and not m.node_tree.nodes.get('lamina'):
         t=m.node_tree
         bs=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED')
-        bs.inputs['Sheen Weight'].default_value=.185
-        bs.inputs['Coat Weight'].default_value=.19
+        low=key.startswith('阔叶矮盆')
+        bs.inputs['Sheen Weight'].default_value=.043 if low else .185
+        if low:
+            bs.inputs['Specular IOR Level'].default_value=.18
+        bs.inputs['Coat Weight'].default_value=.046 if low else .19
         bs.inputs['Coat Roughness'].default_value=.271
         trans=t.nodes.new('ShaderNodeBsdfTranslucent')
         trans.location=(132,-245)
@@ -33,7 +36,7 @@ def _finish(key, rgb, rough, metal=0., texture=None, coat=0.):
         mix=t.nodes.new('ShaderNodeMixShader')
         mix.name='lamina'
         mix.location=(478,74)
-        mix.inputs[0].default_value=.382
+        mix.inputs[0].default_value=scatter
         output=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL')
         output.location=(724,74)
         t.links.new(bs.outputs[0],mix.inputs[1])
@@ -69,13 +72,43 @@ def _finish(key, rgb, rough, metal=0., texture=None, coat=0.):
         output.location=(1326,92)
     if coat and m.node_tree:
         bs = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        bs.inputs['Specular IOR Level'].default_value = specular
         bs.inputs['Coat Weight'].default_value = coat
         bs.inputs['Coat Roughness'].default_value = min(.34, rough*.84)
     return m
 
 
-def _leather(name, rgb):
-    m = _finish(name, rgb, .338, texture=(18., .00091, .103, (2.1, .8, 1.)), coat=.201)
+def _edge(m, spec, lift):
+    # The rolled lip is rubbed smooth on both seats. Modulate the specular
+    # level over the bend without moving the highlights with the camera.
+    t=m.node_tree
+    if t.nodes.get('rolled_welt'):
+        return
+    bs=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED')
+    coord=next(n for n in t.nodes if n.type=='TEX_COORD')
+    split=t.nodes.new('ShaderNodeSeparateXYZ')
+    split.location=(-722,-691)
+    shape=t.nodes.new('ShaderNodeValToRGB')
+    shape.name='rolled_welt'
+    shape.location=(-401,-722)
+    ramp=shape.color_ramp
+    ramp.interpolation='EASE'
+    for pt,pos in zip(ramp.elements,(.475,.55)):
+        pt.position=pos
+        pt.color=(spec,spec,spec,1.)
+    for pos,amount in ((.504,.64),(.526,1.)):
+        v=spec+lift*amount
+        ramp.elements.new(pos).color=(v,v,v,1.)
+    t.links.new(coord.outputs['Generated'],split.inputs[0])
+    t.links.new(split.outputs['Z'],shape.inputs['Fac'])
+    t.links.new(shape.outputs['Color'],bs.inputs['Specular IOR Level'])
+
+
+def _leather(name, rgb, rough, coat, specular, lip=0.):
+    m = _finish(name, rgb, rough, texture=(18., .00091, .103, (2.1, .8, 1.)),
+                coat=coat, specular=specular)
+    if lip:
+        _edge(m, specular, lip)
     # A very shallow cellular grain over the broad, stretched colour variation.
     t = m.node_tree
     if not t.nodes.get('hide_cells'):
@@ -97,18 +130,31 @@ def _leather(name, rgb):
     return m
 
 
+def _foliage(short):
+    hues=((.025, .103, .024), (.038, .142, .035), (.066, .185, .022),
+          (.142, .311, .044), (.029, .098, .031))
+    # The low plants beside the sofa keep a cool dark green. Light
+    # travels further through the thinner canopy against the window.
+    def dye(r,g,b):
+        return (r*.538, g*.481, b*.921) if short else (r,g*1.04,b*1.64)
+    name='阔叶矮盆' if short else '阔叶'
+    return [_finish(name+str(j), dye(*c), .549+.021*j,
+                    texture=(32., .00052, .307), scatter=.159 if short else .382)
+            for j,c in enumerate(hues)]
+
+
 def _palette():
     return dict(
-        main=_leather('柑橘座面', (.732, .165, .009)),
-        back=_leather('橙褐靠背', (.521, .057, .013)),
-        side=_leather('陶橙围面', (.646, .068, .039)),
+        main=_leather('柑橘座面', (.381, .09, .01), .231, .013, .045, lip=.453),
+        back=_leather('橙褐靠背', (.438, .084, .014), .245, .057, .216),
+        side=_leather('陶橙围面', (.36, .044, .031), .322, .025, .098),
         pip=_finish('皮沿', (.315, .044, .009), .47),
         seam=_finish('接缝', (.155, .024, .007), .66),
         thread=_finish('压线', (.632, .207, .048), .58),
         chrome=_finish('拉丝扶手', (.718, .674, .602), .176, .903, (175., .0001, .049, (1., .87, .21))),
         foot=_finish('脚垫', (.022, .016, .013), .69),
-        wood=_finish('胡桃木面', (.097, .029, .019), .365,
-                     texture=(25., .00027, .21, (2.9, .19, 1.2)), coat=.26),
+        wood=_finish('胡桃木面', (.076, .019, .017), .35,
+                     texture=(25., .00027, .21, (2.9, .19, 1.2)), coat=.01, specular=.044),
         leg=_finish('茶几方足', (.067, .018, .011), .39,
                     texture=(23., .00029, .21, (1.48, 1.48, .23)), coat=.16),
         brass=_finish('嵌牌', (.504, .289, .095), .35, .71),
@@ -117,10 +163,7 @@ def _palette():
         cane=_finish('棕柱', (.103, .064, .022), .91, texture=(71., .0019, .48, (2., 2., .34))),
         stem=_finish('叶柄', (.058, .138, .021), .55),
         mid=_finish('叶脉', (.118, .233, .046), .47),
-        leaf=[_finish('阔叶'+str(j), c, .549+.021*j, texture=(32., .00052, .307))
-              for j,c in enumerate(((.025, .103, .024), (.038, .142, .035),
-                                    (.066, .185, .022), (.142, .311, .044),
-                                    (.029, .098, .031)))],
+        leaf=_foliage(False), low=_foliage(True),
         board=_finish('展牌面', (.828, .833, .788), .43, coat=.13),
         trim=_finish('展牌侧边', (.242, .316, .275), .36, .2),
         deep=_finish('展牌青', (.012, .129, .058), .5),
@@ -194,10 +237,10 @@ def _pad(g, half, double, back, m):
     # front edge of the seat. A broad low hollow surrounds the stitched seam.
     if back:
         shape = [((.008,.225),(.000,.32),(.002,.565),(.013,.669)),
-                 ((.013,.669),(.016,.727),(.045,.746),(.089,.747)),
-                 ((.089,.747),(.152,.748),(.196,.711),(.209,.627)),
-                 ((.209,.627),(.222,.565),(.241,.509),(.204,.422)),
-                 ((.204,.422),(.179,.367),(.18,.29),(.168,.225)),
+                 ((.013,.669),(.015,.726),(.027,.747),(.054,.747)),
+                 ((.054,.747),(.103,.747),(.186,.633),(.224,.563)),
+                 ((.224,.563),(.249,.517),(.239,.473),(.222,.422)),
+                 ((.222,.422),(.192,.361),(.18,.29),(.168,.225)),
                  ((.168,.225),(.148,.199),(.021,.201),(.008,.225))]
         cx,cz,mat = .109,.492,m['back']
     else:
@@ -210,7 +253,7 @@ def _pad(g, half, double, back, m):
         cx,cz,mat = .425,.329,m['main']
     section = list(_curve(shape,6))
     steps = [-half+.004, -half+.013, -half+.025, -half+.042]
-    steps += [(-1+2*i/62)*(half-.058) for i in range(63)]
+    steps += [(-1+2*i/90)*(half-.058) for i in range(91)]
     if double:
         steps += [s*t for s in (-1,1) for t in (.0015,.003,.006,.013,.025)]
     steps += [half-.042,half-.025,half-.013,half-.004]
@@ -219,19 +262,20 @@ def _pad(g, half, double, back, m):
         k = max(0,1-end)**1.63
         x -= (x-cx)*(.312 if back else .039)*k
         z -= (z-cz)*(.12 if back else .136)*k
-        fold = (.0024*exp(-(y/.022)**2)+.0039*exp(-(y/.0027)**2)) if double else 0
+        fold = (.0014*exp(-(y/.022)**2)+.0023*exp(-(y/.0027)**2)) if double else 0
         # Very shallow compression across the inside edge of the upholstery.
         phase = z if back else x
         a = abs(y) / half
-        ripple = (.49*sin(108*y+8*phase)+.38*sin(169*y-11*phase)+.21*sin(214*y+3*phase))
+        ripple = (.49*sin(108*y+8*phase+1.9*sin(17*y))+.38*sin(169*y-11*phase)+.21*sin(214*y+3*phase))
         if back:
-            crease=.00481*ripple*exp(-((z-.54)/.086)**2)
-            pull=.0057*sin(y*132.+17.*z)*exp(-((abs(y)-half+.089)/.098)**2)
+            crease=.0018*ripple*exp(-((z-.546)/.06)**2)
+            pull=.0031*sin(y*124.+15.*z+2.4*sin(12.*y))*exp(-((abs(y)-half+.089)/.126)**2)
             x -= min(1,max(0,(x-.089)/.105))*(fold+crease+pull)
             z -= max(0,(z-.62)/.126)*fold
         else:
+            z -= .029*max(0,min(1,(z-.226)/.173))
             z -= max(0,(z-.32)/.12)*(fold+.00327*ripple*exp(-((x-.344)/.151)**2)+.0037*sin(a*pi)**2)
-            x -= max(0,(x-.62)/.109)*fold
+            x -= max(0,(x-.62)/.109)*(fold+.00123*ripple)
         return (x,y,z)
     _loft(g, [[mark(x,y,z) for x,z in section] for y in sorted(steps)], mat)
     if double:
@@ -329,7 +373,9 @@ def _blade(g, m, rng, foot, base, angle, length, width, pitch, turn, heart, colo
     d = Vector((cos(angle),sin(angle),0))
     b = _Z.cross(d)
     phase, twist = rng.uniform(-pi,pi), rng.uniform(-.44,.44)
-    curl = rng.uniform(-.14,.14)
+    curl = rng.uniform(-.14,.14) if heart else rng.uniform(-.29,.29)
+    if not heart:
+        twist *= 1.68
     v = base-foot
     stem = [foot+v*s+_Z*(.045*sin(pi*s)) for s in (0.,.27,.55,.8,1.)]
     _wire(g,stem,lambda t:.0038-.0022*t,m['stem'],5)
@@ -353,6 +399,8 @@ def _blade(g, m, rng, foot, base, angle, length, width, pitch, turn, heart, colo
             a = abs(u)
             vein = sin(52*t-5*a+phase)
             ripple = (.011*vein+.014*sin(24*t+u+phase))*a*a
+            if not heart:
+                ripple += (.07*sin(19*t+4*u+phase)+.064*sin(27*t-3*u+phase))*a*a
             bevel = .105*a-.251*a*a+.024*exp(-(u/.107)**2)
             drift = u*w*(1+.06*sin(phase+u*2+4*t)+ripple)
             return centre+side*drift+normal*(w*(bevel+ripple))-tangent*(a*notch)
@@ -376,6 +424,8 @@ def _blade(g, m, rng, foot, base, angle, length, width, pitch, turn, heart, colo
 
 def _plant(m, seed, tall):
     g, rng = Shape(), Random(seed)
+    if not tall:
+        m=dict(m,leaf=m['low'])
     r,h = (.162,.306) if tall else (.158,.266)
     _pot(g,r,h,m,rng)
     if tall:
@@ -424,16 +474,24 @@ def _plant(m, seed, tall):
             base = foot+d*.028+_Z*rng.uniform(.055,.102)
             _blade(g,m,rng,foot,base,a,.112,.042,rng.uniform(.55,1.34),1.28,True,i%4)
     else:
-        # Broad, drooping outer leaves, shorter upright spears at the centre.
-        for i in range(51):
-            a = i*2.39996+rng.uniform(-.22,.22)
-            growth = ((i+.13)/51)**1.12
-            d = Vector((cos(a),sin(a),0))
-            foot = d*rng.uniform(.008,.043)+_Z*(h*.83)
-            base = foot+d*(.081-.066*growth)+_Z*(.100+.164*growth+rng.uniform(-.026,.035))
-            _blade(g,m,rng,foot,base,a,rng.uniform(.203,.337),rng.uniform(.029,.048),
-                   -.1+growth*1.38+rng.uniform(-.22,.26),rng.uniform(1.32,2.01),
-                   False,rng.choice((0,1,0,4,1,2)))
+        # Five overlapping fans. Older leaves hang past the rim while
+        # the short new spears are held up by the inner stalks.
+        for j in range(5):
+            facing=j*2.39996+rng.uniform(-.41,.41)
+            offset=Vector((cos(facing),sin(facing),0))*(.074 if j else .009)
+            roll=rng.uniform(-.18,.18)
+            count=14 if j==0 else 12
+            for i in range(count):
+                growth=(i+rng.random()*.45)/count
+                a=facing+2.39996*i+rng.uniform(-.42,.42)
+                d=Vector((cos(a),sin(a),0))
+                foot=offset+d*.014+_Z*(h*.823)
+                height=.111+.153*growth+rng.uniform(-.024,.032)
+                base=foot+d*(.073-.045*growth)+_Z*height
+                pitch=-.207+growth*1.22+rng.uniform(-.17,.26)+roll
+                turn=rng.uniform(1.25,2.09) if growth<.75 else rng.uniform(.55,1.86)
+                _blade(g,m,rng,foot,base,a,rng.uniform(.193,.295),rng.uniform(.029,.055),
+                       pitch,turn,False,rng.choice((0,4,1,4,0,2)))
     return g
 
 
