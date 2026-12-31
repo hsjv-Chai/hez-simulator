@@ -667,9 +667,21 @@ def verify():
     for n in (_DECK,_WHITE,lake_flora.LILY):
         o = s.objects[n]
         assert d.meshes.get(o['调整前网格']) and o.data.name!=o['调整前网格']
+    master = scene('31')
+    alternate = {}
+    if 'J11·湖廊·东口弧顶与台基' in master.objects:
+        alternate = {_PREFIX+'红幅续段与上盖下沿':'J11·湖廊·红幅续段与檐线',
+                     _PREFIX+'后半段白字':'J11·湖廊·续段白字'}
     for o in s.objects:
         if o.name.startswith((_PREFIX,_WALK,lake_flora.PREF)):
-            assert o.name in scene('31').objects and not o.hide_viewport and not o.hide_render
+            assert not o.hide_viewport and not o.hide_render
+            copy = master.objects[alternate.get(o.name,o.name)]
+            assert not copy.hide_viewport and not copy.hide_render
+            if o.name in alternate:
+                assert copy['HZ2_基准']==o.name and copy.data!=o.data
+    if alternate:
+        assert _tree(master.objects['J11·湖廊·续段白字']).overlap(
+            _tree(master.objects['J11·湖廊·红幅续段与檐线']))
     deck = s.objects[_DECK]
     assert len(deck.data.vertices)==11024
     arc = _Arc(deck)

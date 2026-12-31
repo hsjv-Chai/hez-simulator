@@ -81,6 +81,17 @@ def combine(full):
     gallery['checks']=photo_gallery.verify(full,gallery)
     output['gallery_rain']['checks']=gallery_rain.verify(full)
     output['zhongyun_stair']['checks']=zhongyun_stair.verify(full)
+    import living_walk
+    activate('31' if full else '24')
+    print('LIVING WALK fitting',flush=True)
+    output['living_walk']=living_walk.apply(full)
+    if full:
+        import lakeside
+        print('LAKESIDE fitting',flush=True)
+        output['lakeside']=lakeside.apply(full)
+        import porch
+        print('PORCH fitting',flush=True)
+        output['porch']=porch.apply()
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

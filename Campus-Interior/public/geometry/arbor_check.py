@@ -164,7 +164,13 @@ def verify(report, standalone=False):
         require(len(targets)==55 and set(specs)=={m.name for m in targets},'tree coverage')
         after = placements()
         require(all(report[k]==v for k,v in after.items()),'site or membership changed')
-        require(all(after['scene_counts'][k]==n for k,n in [('31',541),('01',541),('02',2440)]),
+        # The lake pilot links two additional instances of existing templates.
+        from gallery_surface import PREFIX
+        sc = scene('31')
+        for k,src in (('05','香樟.172'),('16','常绿阔叶.102')):
+            ob = sc.objects[PREFIX+'汀步远景'+k]
+            require(ob in campus and ob.data==sc.objects[src].data,'Lake site '+k)
+        require(all(after['scene_counts'][k]==n for k,n in [('31',543),('01',541),('02',2440)]),
                 'campus trees')
         context = [o for o in trees(scene('02')) if o.data.name not in EXTRAS]
         require(len({tuple(o.location) for o in context})==2440,'duplicate tree locations')

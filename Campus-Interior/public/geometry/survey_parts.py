@@ -172,12 +172,20 @@ def cut_components(ob, indices, expected):
         bm.free()
     ob.data.update()
 
-def on_master(changes):
+def on_master(changes, *, local_roots=()):
     """Fork just the paths in scene 31. Source views keep their own original collections."""
     sc = scene('31')
     original = {o.name for o in sc.objects}
     require(changes.keys()<=original,'Missing source in 31')
     wanted = set(changes)
+    # Some existing studies bind a specific scene-local shell by name.
+    # Only fork its shared descendants, never replace that outer handle.
+    fixed = {sc.collection}
+    for key in local_roots:
+        root = sc.collection.children[key]
+        require(all(root not in other.collection.children_recursive
+                    for other in d.scenes if other!=sc),'Shared root '+key)
+        fixed.add(root)
     forks = {}
     def fork(src):
         if src in forks:
@@ -186,7 +194,7 @@ def on_master(changes):
         children = [(c,fork(c)) for c in src.children]
         diff = [(c,v) for c,v in children if c!=v]
         if own or diff:
-            dst = src.copy() if src!=sc.collection else src
+            dst = src if src in fixed else src.copy()
             if dst!=src:
                 dst.name = 'J5·31·'+src.name
             for a,b in diff:
