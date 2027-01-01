@@ -13,11 +13,11 @@ SOURCES={
  'a7974abab171c3f9790fe474a519457fd141276f5bb7f507c707c082de58a909':'campus',
  '71a5b54a61e6f411fb618be6cbf199f644b9c6f77719a0e911f29a30a4a7a677':'rooms'
 }
-VERSION='BJ-GEO-1.2.0-r16.2'
+VERSION='BJ-GEO-1.2.0-r17-ib2'
+SCENE_COUNT={'campus':60,'rooms':31}
+# 36 is not a study. r17 keeps 55–59, and the international interior follows in 60–62.
+RETAINED_SCENES={'35',*(str(i) for i in range(37,63))}
 
-
-def version(full):
-    return VERSION+'-ib2'
 
 def sha(path):
     digest=hashlib.sha256()
@@ -27,7 +27,8 @@ def sha(path):
 
 def frame(full):
     from kit import d,activate,scene
-    initial=activate('31' if full else '55')
+    from ib_interior import B_SCENE
+    initial=activate('31' if full else B_SCENE)
     initial.frame_set(156 if full else 1)
     # Show the new interior on open without modifying the campus render format.
     for area in bpy.context.window.screen.areas:
@@ -56,8 +57,8 @@ def frame(full):
     for s in d.scenes:
         # Newly copied reference scenes can have zero users in background Blender.
         # Explicit retention is required so they survive save, close and reopen.
-        if s.name.startswith(('35 ','37 ','38 ','39 ','40 ','41 ','42 ','43 ','44 ','45 ','46 ','47 ','48 ','49 ','50 ','51 ','52 ','53 ','54 ','55 ','56 ','57 ')):s.use_fake_user=True
-        s['HZ2_版本']=version(full)
+        if s.name.partition(' ')[0] in RETAINED_SCENES:s.use_fake_user=True
+        s['HZ2_版本']=VERSION
     for n in ('24','25','27','32','37'):
         scene(n)['HZ2_基线']='由 v1.2.0 原件生成的工作副本。实拍校正和尺寸估计请分别核查。'
     for obj in list(bpy.context.selected_objects):obj.select_set(False)
@@ -105,11 +106,11 @@ def run(src,out):
     badminton_section.check_clean()
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     if bpy.data.libraries:raise RuntimeError('New external library')
-    assert len(bpy.data.scenes)==(55 if full else 26)
+    assert len(bpy.data.scenes)==SCENE_COUNT[expected]
     assert not result['metric_uv']['skipped_noneditable']
     temp=out.with_name('.'+out.stem+'.'+uuid.uuid4().hex+'.blend')
     if temp.exists():raise FileExistsError(temp)
-    result.update(format=version(full),source_sha256=fingerprint,type=expected,blender=bpy.app.version_string,
+    result.update(format=VERSION,source_sha256=fingerprint,type=expected,blender=bpy.app.version_string,
                   scenes={s.name:len(s.objects)for s in bpy.data.scenes})
     status=bpy.ops.wm.save_as_mainfile(filepath=str(temp),check_existing=False,
                                      compress=True,relative_remap=False,copy=True)

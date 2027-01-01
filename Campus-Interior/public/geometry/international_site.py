@@ -76,9 +76,11 @@ TREES={
     '香樟.163':(-159.236,170.953,-.072,.929),
     '香樟.161':(-147.127,170.265,-.07,.978),
 }
-ROADSIDE={'常绿阔叶.060':-129.045,'常绿阔叶.061':-128.73,'悬铃木.091':-128.55,
-          '水杉.005':-128.942,'常绿阔叶.022':-128.48,'香樟.042':-128.76,
-          '常绿阔叶.023':-128.744,'香樟.055':-128.649,'常绿阔叶.024':-128.603}
+# r17 already moved five former roadside trees onto the surveyed pavilion bank.
+# Keep their J9 instances in that study. Only the four remaining roots need J13 copies.
+BANK=('悬铃木.091','水杉.005','香樟.042','常绿阔叶.023','常绿阔叶.024')
+ROADSIDE={'常绿阔叶.060':(-129.045,-.049),'常绿阔叶.061':(-128.73,-.049),
+          '常绿阔叶.022':(-128.48,-.049),'香樟.055':(-128.649,.373)}
 
 
 def sources(sc):
@@ -109,8 +111,13 @@ def copy_link(ob,label,transform,description):
 
 
 def relocate(sc,changes):
-    for key,pose in {**TREES,**{k:(x,sc.objects[k].matrix_world.translation.y,-.049,.975)
-                                for k,x in ROADSIDE.items()}}.items():
+    # The former lamp on the first turn would occupy the new blue strip.
+    key='校园灯.025'
+    ob=sc.objects[key]
+    delta=Vector((-131.153-ob.matrix_world.translation.x,0.,.034))
+    changes[key]=copy_link(ob,key,Matrix.Translation(delta),'东沿蓝道转弯。原灯沿横向退至路边，位置按坡脚估计。')
+    roadside={k:(x,sc.objects[k].matrix_world.translation.y,z,.975) for k,(x,z) in ROADSIDE.items()}
+    for key,pose in {**TREES,**roadside}.items():
         ob=sc.objects[key]
         require(ob.data.name.startswith('乔木'),key)
         # Keep the camphor rooted in its existing circular planter. Aim the long limb along

@@ -9,7 +9,7 @@ from kit import bpy,scene,activate
 from survey_parts import check_views,require
 from international_link import A,B as END
 from ib_parts import B,C,BR,LANDING
-from ib_interior import SPECS, EXPOSURE
+from ib_interior import SPECS, EXPOSURE, B_SCENE, C_SCENE, HALL_SCENE
 import ib_teaching,ib_north,ib_hall,ib_stairs
 
 
@@ -135,7 +135,7 @@ def check_turns(full):
     original=bpy.context.window.scene
     result={}
     try:
-        c=Collision(activate('31' if full else '55'))
+        c=Collision(activate('31' if full else B_SCENE))
         for name,spec in ib_stairs.WELLS.items():
             samples,rays=c.samples,c.rays
             count=len(spec[-1])
@@ -421,7 +421,7 @@ def verify(full):
                 for ob in objects:
                     require(all(s==sc for s in ob.users_scene),('Unlocated room linked',ob.name))
             else:
-                other=scene('56' if not i else '55')
+                other=scene(C_SCENE if not i else B_SCENE)
                 require(all(o.name in other.objects for o in meshes),title+' context')
                 if master:
                     activate('31')
@@ -430,7 +430,7 @@ def verify(full):
             rec[title[:2]]=dict(objects=len(objects),meshes=len(meshes),views=len(module.VIEWS),
                                 polygons=sum(len(o.data.polygons) for o in meshes),
                                 lights=sum(o.type=='LIGHT' for o in objects),**mesh_audit(meshes))
-        main=activate('31' if full else '55')
+        main=activate('31' if full else B_SCENE)
         if full:
             rec['tree_vertices']=facade_clearance(main)
         rec['library_portal']=library_portal(main)
@@ -440,7 +440,7 @@ def verify(full):
         rec['court_reveals']=check_court(walk)
         steps=routes(walk)
         camera_clearance(walk,ib_teaching.VIEWS+ib_north.VIEWS)
-        hall=Collision(activate('57'),True)
+        hall=Collision(activate(HALL_SCENE),True)
         camera_clearance(hall,ib_hall.VIEWS)
         hall.line('暗厅',.011,(0.,1.8),(.3,11.352),(3.462,16.13),(3.462,20.047),(1.692,20.427),(1.692,24.931))
         rec.update(stairs=steps,stair_lanes=3,routes=walk.paths,samples=walk.samples,clearance=walk.rays,

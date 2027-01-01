@@ -184,6 +184,8 @@ def wear_finish(f,name):
 
 def pavement():
     """Faded brushed cement with patches of aggregate and damp edges."""
+    if PREFIX+'顺坡拉毛水泥' in d.materials:
+        return d.materials[PREFIX+'顺坡拉毛水泥']
     f = Finish('顺坡拉毛水泥',(.159,.155,.133),.82)
     n = f.node('Attribute')
     n.attribute_name = LANE
@@ -288,12 +290,12 @@ def stone(name, rgb, period=1.66, var=.2, grain=.0012, metal=0., roughness=.73,
 
 
 def sod():
-    f = Finish('短草与裸土',(.054,.133,.031),.92)
+    f = Finish('短草与裸土',(.132,.136,.047),.92)
     a = f.noise(1.512,6.)
     b = f.noise(12.5,4.)
     raw,detail,rough = f.tile('grass_ground',1.84,.185,.58)
-    colour = f.mix((.075,.065,.026,1.),f.tint,f.ramp(a,.28,.56,.12,1.),'MIX')
-    f.set('Base Color',f.mix(colour,f.mul(detail,f.ramp(b,.26,.71,.52,1.227))))
+    colour = f.mix((.102,.078,.043,1.),f.tint,f.ramp(a,.28,.56,.12,1.),'MIX')
+    f.set('Base Color',f.mix(colour,f.mul(detail,f.ramp(b,.26,.71,.641,1.178))))
     f.set('Specular IOR Level',.14)
     f.relief(f.add(raw,f.mul(f.noise(167.,3),1.2)),.008,.71)
     return f.ready()

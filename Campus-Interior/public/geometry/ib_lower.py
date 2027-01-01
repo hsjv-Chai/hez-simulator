@@ -280,7 +280,7 @@ def install(st,m):
 
 
 def dim_threshold(st,m,g,k):
-    """Only the frame, opposing wall and short return can be located. Scene 57 is independent."""
+    """Only the frame, opposing wall and short return can be located. The dark hall is independent."""
     from ib_teaching import S0
     u=-157.433
     f=Face('N',S0)

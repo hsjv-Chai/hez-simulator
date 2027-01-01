@@ -11,6 +11,8 @@ from kit import bpy,bmesh,d,Shape,activate,scene
 from survey_parts import (Study,nearby,place,require,colour,cuboid,section,radial,ball,beam,
                           clone,cut_components,on_master,tree,check_views,grain)
 from dafu_letters import GLYPHS,EM
+import dafu_gallery as low_hall
+import dafu_east as east
 
 KEY='J5·达夫厅·'
 FACE='横向高窗与铜框门'
@@ -19,21 +21,21 @@ FRAME=place(0,148.,0)
 W,E=-16.48,2.35
 HI,LO=2.840,1.928
 RISE=(HI-LO)/6
-STEP=.300
-X,Y,R=-9.11,7.06,3.91
+STEP=.325
+X,Y,R=-7.90,5.85,2.70
 BACK=8.98
 SWEEP=pi/2
 PITCH=pi/96
 A0=-pi/2
 PORTALS=((-13.32,-11.127,2),(-10.985,-6.385,4),(-6.046,-1.446,4),(-1.198,.896,2))
-NOTE='达夫一层 · 南侧四跨依原件。六级下行、转角木座和两边展墙按多向实拍，进深和高差为估计。'
+NOTE='达夫一层 · 南侧四跨依原件。六级下行、转角书架及低厅据多向实拍。高差沿用旧案，北门外暂不延伸。'
 VIEWS=(
     ('南门向内',1,(-7.93,-2.84,4.37),(-10.48,3.65,3.86),22),
     ('校训墙',11,(-7.47,3.44,4.38),(-15.3,2.752,3.33),29),
-    ('分段木座',21,(-5.72,6.81,4.18),(-10.33,3.438,3.188),23),
+    ('分层书架',21,(-5.72,6.81,4.18),(-10.33,3.438,3.188),23),
     ('低厅回望',31,(-11.26,7.51,3.751),(-7.67,2.94,3.365),22),
-    ('玻璃双扇',41,(-3.61,5.39,4.19),(-3.1,8.76,4.02),24),
-    ('东墙与沙发',51,(-4.65,7.821,4.28),(.413,2.51,3.755),25),
+    ('玻璃双扇',41,(-.721,3.84,4.43),(-.731,7.38,4.094),24),
+    ('东墙与沙发',51,(-4.65,6.61,4.28),(.413,2.51,3.755),25),
     ('石阶内弧',61,(-11.53,5.79,3.25),(-6.08,5.81,2.79),24),
     ('出门看前庭',71,(-3.77,3.04,4.43),(-4.20,-6.13,3.55),26),
     ('从前庭上来',81,(-7.20,-12.35,3.15),(-7.01,.20,4.0),28))
@@ -145,7 +147,7 @@ def relief(g,word,origin,right,height,mat,advance=1.12,vertical=True,thick=.006)
             g.solid(vs,fs,mat)
 
 def floors(st,p):
-    floor,joints,run,trim,seat=[Shape()for _ in range(5)]
+    floor,joints,run,trim=[Shape()for _ in range(4)]
     # Higher lobby and lower gallery meet at a straight / quarter circle / straight curve.
     high=[(W,-.12),(E,-.12),(E,BACK),(X+R,BACK)]
     high.extend((X+R*cos(i*PITCH),Y-R*sin(i*PITCH)) for i in range(49))
@@ -163,26 +165,12 @@ def floors(st,p):
         if k:
             cuboid(run,W,Y-a-STEP,LO-.021,X,Y-a,z,p['浅阶'])
             radial(run,X,Y,A0,0,a,a+STEP,LO-.021,z,p['浅阶'],48)
-            cuboid(run,X+a,Y,LO-.021,X+a+STEP,BACK,z,p['浅阶'])
+            cuboid(run,X+a,Y,LO-.021,X+a+STEP,low_hall.RETURN,z,p['浅阶'])
         cuboid(trim,W,Y-a,z-.017,X,Y-a+.009,z,p['交界'])
         radial(trim,X,Y,A0,0,a-.009,a,z-.017,z,p['交界'],48)
-        cuboid(trim,X+a-.009,Y,z-.017,X+a,BACK,z,p['交界'])
-        cuboid(trim,X+a-.009,BACK-.134,z-RISE,X+a+STEP,BACK-.026,z+.007,p['瓷黑'])
-        cuboid(trim,X+a-.012,BACK-.034,z-.019,X+a+STEP,BACK,z+.157,p['瓷黑'])
+        cuboid(trim,X+a-.009,Y,z-.017,X+a,low_hall.RETURN,z,p['交界'])
         for u in (-14.99,-13.49,-11.99,-10.49):
             cuboid(joints,u,Y-a-STEP,z,u+.0025,Y-a,z+.00065,p['交界'])
-    a,b=A0+10*PITCH,A0+23*PITCH
-    for i,(i0,i1,level) in enumerate(((-1,1,HI+.36),(1,3,HI+.014),(3,4,LO+.597),(4,6,LO+.303))):
-        # Four continuous timber caps, with stepped returns sitting on the flight.
-        r0=R-STEP*i1 if i1!=6 else R-1.626
-        r1=R-STEP*i0 if i0!=-1 else R+.168
-        radial(seat,X,Y,a,b,r0,r1,level-.042,level,p['弧座'],13)
-        for j in range(i0,i1):
-            base=HI-RISE*(j+1)
-            rr=max(r0,R-STEP*(j+1))
-            end=min(r1,R-STEP*j)
-            radial(seat,X,Y,a,b,rr+.0006,end-.0006,base,level-.042,p['弧座'],13)
-        radial(seat,X,Y,a,b,r0-.001,r0+.001,level-.026,level-.018,p['收口'],13)
     # Grout only on the flats. Curved end pieces are trimmed to the arc.
     for n in range(1,19):
         x=W+n*.99
@@ -201,14 +189,13 @@ def floors(st,p):
         y=.165+.99*n
         x0=W if y<Y-R else X+sqrt(R**2-max(Y-y,0)**2)
         cuboid(joints,x0+.01,y,HI,E,y+.0025,HI+.0006,p['交界'])
-        if y>Y-R+1.5:
-            x1=X+sqrt((R-1.5)**2-max(Y-y,0)**2)
+        if y>Y-R+5*STEP:
+            x1=X+sqrt((R-5*STEP)**2-max(Y-y,0)**2)
             cuboid(joints,W,y,LO,x1-.01,y+.003,LO+.0006,p['交界'])
     st.add('地面','门厅与低厅',floor)
     st.add('地面','磨石分仓',joints)
     st.add('地面','六级直段和弧段',run)
     st.add('地面','前沿和黑石踢脚',trim)
-    st.add('家具','内弧四段木座',seat)
 
 def surround(st,p):
     walls,returns,ceiling,rails=[Shape()for _ in range(4)]
@@ -216,7 +203,7 @@ def surround(st,p):
     cuboid(walls,W-.12,.295,LO-.06,W,5.47,5.536,p['暖墙'])
     cuboid(walls,W-.12,5.47,4.19,W,7.59,5.536,p['暖墙'])
     cuboid(walls,W-.12,7.59,LO-.06,W,BACK,5.536,p['暖墙'])
-    cuboid(walls,W-.12,BACK,LO-.06,E+.12,BACK+.12,5.536,p['暖墙'])
+    cuboid(walls,low_hall.EAST,BACK,LO-.06,E+.12,BACK+.12,5.536,p['暖墙'])
     cuboid(walls,E,.292,LO-.06,E+.12,BACK,5.536,p['暖墙'])
     for x0,x1 in ((W,-13.314),(.877,E)):
         cuboid(walls,x0,.309,HI,x1,.365,5.536,p['暖墙'])
@@ -239,13 +226,13 @@ def surround(st,p):
     returns.box(W-1.02,6.53,4.184,.37,.37,.018,p['灯芯'])
     # Raised centre, double reveal and flush-beam track heads.
     cuboid(ceiling,W,.26,5.476,E,BACK,5.533,p['顶面'])
-    for x in (W+.404,-5.068,E-.441):
-        ceiling.box(x,4.62,5.403,.235,8.72,.146,p['顶面'])
-        ceiling.box(x+.15,4.62,5.456,.062,8.72,.039,p['槽底'])
-    for y in (.59,8.63):
-        ceiling.box((E+W)/2,y,5.398,E-W,.298,.156,p['顶面'])
+    for x in (W+.404,E-.441):
+        end=7.806 if x<W+.5 else low_hall.PLASTER
+        ceiling.box(x,(end+.26)/2,5.403,.235,end-.26,.146,p['顶面'])
+        ceiling.box(x+.15,(end+.26)/2,5.456,.062,end-.26,.039,p['槽底'])
+    ceiling.box((E+W)/2,.59,5.398,E-W,.298,.156,p['顶面'])
     for j,(x,y,dx,dy,count) in enumerate(((W+.75,.74,0.,4.37,8),(-16.14,1.01,2.57,0.,4),
-                    (E-.77,.87,0.,7.64,11),(W+.58,BACK-.74,17.7,0.,16))):
+                    (E-.77,.87,0.,6.142,9),(-4.912,6.747,6.978,0.,7))):
         rails.box(x+dx*.5,y+dy*.5,5.298,dx+.038,dy+.038,.048,p['暖墙'])
         for n in range(count):
             u=x+dx*(n+.5)/count
@@ -339,7 +326,7 @@ def glazing(st,p):
         for z in (HI+.968,HI+1.225):
             g.rod((x,BACK-.135,z),(x,BACK-.218,z),.023,p['黄铜'],12)
     g.box(mx,BACK-.122,HI+.013,1.9,.252,.026,p['瓷黑'])
-    st.add('围合','北墙双扇弧纹磨砂门',g)
+    low_hall.high_door(st,p,g,mx,BACK)
 
 def displays(st,p):
     g,t,e=Shape(),Shape(),Shape()
@@ -383,36 +370,14 @@ def displays(st,p):
             e.box(W+.563+j*.921,.472,4.577-.424*k,.749,.012,.363,p['展板' if (j+k)%2 else '收口'])
             for l in range(4):
                 e.box(W+.326+j*.921+.15*l,.481,4.561-.424*k,.116,.006,.113+.05*((l+j)%4),p['枫色'])
-    e.box(E-.034,4.83,4.109,.061,6.34,2.23,p['纸面'])
-    e.box(E-.087,4.83,4.165,.038,6.3,.021,p['黄铜'])
+    e.box(E-.034,4.35,4.109,.061,5.38,2.23,p['纸面'])
+    e.box(E-.087,4.35,4.165,.038,5.34,.021,p['黄铜'])
     for i in range(11):
-        y=2.052+i*.554
+        y=1.98+i*.475
         e.box(E-.082,y,4.354,.028,.018,.39,p['朱砂'])
         e.box(E-.111,y,4.543,.026,.327,.133,p['朱砂'])
         for j in range(4):
             e.box(E-.090,y,3.946-j*.087,.011,.381-j*.027,.024,p['枫色'])
-    for x,w,fill in ((-5.65,3.1,'朱砂'),(-.08,3.15,'纸面')):
-        e.box(x,BACK-.045,4.096,w,.081,2.1,p[fill])
-        for j in range(3):
-            e.box(x-.14,BACK-.093,4.47-j*.303,w*.56-j*.13,.022,.046,p['纸面' if fill=='朱砂' else '朱砂'])
-    # Simple abstract, framed exhibits in the unphotographed return.
-    e.box(-12.,BACK-.048,3.562,7.632,.09,2.836,p['展牌'])
-    for i in range(4):
-        e.box(-14.774+i*1.86,BACK-.11,3.597,1.656,.038,2.113,p['枫色'])
-        e.box(-14.774+i*1.86,BACK-.137,3.597,1.605,.023,2.062,p['纸面'])
-        xx=-14.774+i*1.86
-        yy=BACK-.153
-        for k in range(8):
-            length=.586-.044*((k*11+i)%3)
-            e.box(xx+.098+length/2,yy,3.494-k*.087,length,.009,.010,p['收口'])
-        for k in range(3):
-            e.box(xx-.31,yy,4.22-k*.125,.612-.052*k,.009,.024,p['朱砂'])
-        for k in range(6):
-            h=.662+.203*sin(i+k*.79)
-            e.box(xx-.61+k*.11,yy,2.75+h/2,.08,.009,h,p['展板' if k%3 else '枫色'])
-        e.box(xx+.369,yy,3.966,.593,.012,.694,p['枫色'])
-        for k in range(5):
-            e.box(xx+.139+k*.114,yy-.008,3.895,.086,.006,.262+(k%2)*.182,p['纸面'])
     st.add('展陈','校训六屏与金边',g)
     st.add('展陈','校训与校名浮字',t,note='照片可辨的校训、校名、分栏标题与主要短句。开源书体近似，未复刻原版书法。')
     st.add('展陈','两侧展墙示意',e,note='展板外形和相对位置按现场拟合，内图、长文和不可读段落省略。')
@@ -486,14 +451,14 @@ def furniture(st,p):
         st.add('家具',a+'窗·弧架茶几',table)
     rng=Random(1369)
     for i,(x,y,z,r,h)in enumerate((
-        (W+.54,.891,HI,.194,.925),(-14.81,.77,HI,.173,.714),
+        (W+.54,.891,HI,.194,.925),(-14.81,.985,HI,.173,.714),
         (-10.54,.69,HI,.233,1.76),(-1.79,.951,HI,.205,1.64),
-        (.874,1.35,HI,.158,.664),(1.731,2.273,HI,.196,1.03),
-        (-4.159,BACK-.49,HI,.171,.62),(-1.698,BACK-.49,HI,.171,.62),
-        (1.64,BACK-.481,HI,.226,1.18),(-8.237,5.407,LO,.153,.65),
-        (W+.434,8.35,LO,.185,1.07))):
+        (1.219,1.35,HI,.158,.664),(1.731,2.273,HI,.196,1.03),
+        (-2.821,6.984,HI,.171,.917),(1.446,6.683,HI,.171,.842),
+        (1.717,5.492,HI,.226,1.18),(-7.566,5.207,LO,.153,.65),
+        (-10.92,12.548,LO,.181,1.07))):
         g=Shape()
-        pot(g,p,x,y,z,r,h,rng)
+        low_hall.plant(g,p,i,x,y,z,r,h,rng)
         st.add('绿植','花盆和叶片%02d'%(i+1),g)
 
 def forecourt(st,p):
@@ -571,13 +536,15 @@ def context(st,p):
 
 def apply(full):
     st=Study('42  达夫图书馆 · 校训展厅',KEY,FRAME,full,NOTE)
-    st.s['说明']='南门起步。11 帧校训墙，21 帧弧座，31 帧低厅回望，81 帧前庭。'
+    st.s['说明']='南门起步。11 帧校训墙，21 帧弧架，31 帧低厅回望，81 帧前庭。'
     p=palette()
     replaced=connect() if full else []
-    for make in (floors,surround,glazing,displays,furniture,forecourt,context):
-        make(st,p)
+    room=east.Room(st)
+    for make in (floors,surround,glazing,displays,furniture,forecourt,context,low_hall.install):
+        make(room,p)
     for (label,f,a,b,lens),k in zip(VIEWS,MASTERS,strict=True):
         st.view(label,f,a,b,lens,k)
+    room.finish(p)
     record=st.record()
     record.update(replaced=replaced,checks=verify(full))
     return record
@@ -606,6 +573,7 @@ def approach(x=-8.685,offset=0.):
             yield x+offset,2.433+i*.167,HI
 
 def verify(full):
+    local=verify(False) if full else None
     before=bpy.context.scene
     try:
         s=activate('42')
@@ -615,14 +583,16 @@ def verify(full):
         if full:
             sc=activate('31')
             check_views(sc,KEY,MASTERS)
-            require(all((o.name in sc.objects)==('参照' not in o.name) for o in geom),'Dafu room membership')
+            require(all((o.name in sc.objects)==east.shared(o.name) for o in geom),'Dafu room membership')
             for name in (FACE,SOUTH):
                 require(name in scene('01').objects and name not in sc.objects,'Original facade isolation')
         else:
             sc=s
         # Test actual edited surfaces and furniture, including the master shell.
+        independent=local['east'] if full else east.verify(s)
+        if full:east.isolated(s,sc)
         slab=tree([sc.objects[KEY+n] for n in ('门厅与低厅','六级直段和弧段')],FRAME)
-        candidates=nearby(sc,FRAME,(W,-10.,1.35),(E,BACK,5.18))
+        candidates=nearby(sc,FRAME,(W,-10. if full else -12.5,1.35),(E,BACK,5.18))
         unpaved=tree(candidates,FRAME)
         samples=0
         def clear(x,y,z):
@@ -637,9 +607,9 @@ def verify(full):
                 a=R+STEP*(.5-i)
                 level=HI-i*RISE
                 clear(W+.8+.512*j,Y-a,level)
-                clear(X+a,Y+.076+j*.132,level)
-                for shift in (0,25):
-                    t=(shift+j*.67+.3)*PITCH
+                clear(X+a,Y+.076+j*.115,level)
+                for shift in (0,36):
+                    t=(shift+j*(.415 if i==6 and not shift else .67)+.3)*PITCH
                     clear(X+a*sin(t),Y-a*cos(t),level)
         for xc in (-8.685,-3.746):
             for j in range(7):
@@ -652,7 +622,7 @@ def verify(full):
         for x0 in (-8.685,-3.746):
             for offset in (-.277,-.153,0.,.153,.277):
                 prev=None
-                for x,y,z in approach(x0,offset):
+                for x,y,z in east.route(approach(x0,offset),full):
                     foot=Vector((x,y,z+.028))
                     hit=unpaved.ray_cast(foot,Vector((0,0,-1)),.061)[0]
                     require(hit and abs(hit.z-z)<.015,f'Dafu ground {x} {y} {z} {hit}')
@@ -667,6 +637,7 @@ def verify(full):
         require(len([o for o in geom if '开启' in o])==4,'Missing hinged door')
         require(len([o for o in geom if '折面红伞' in o.name])==3,'Missing parasol')
         return dict(surfaces=samples,approach=walk,risers=6,rise_m=round(RISE,3),clearance_m=2.046,
-                    meshes=len(geom),door_pairs=2,parasols=3,glass_tables=2)
+                    meshes=len(geom),door_pairs=2,parasols=3,glass_tables=2,
+                    low_hall=low_hall.verify(sc),east=independent)
     finally:
         bpy.context.window.scene=before

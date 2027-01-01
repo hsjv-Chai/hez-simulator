@@ -123,6 +123,16 @@ def winter_bark(deciduous=False):
         chalk=tint('MIX',weight,skin,(.258,.279,.274,1.),436,639,'斑驳涂白')
         chalk=tint('MULTIPLY',marks,chalk,(.44,.34,.23,1.),693,661,'露底')
         chalk=tint('MULTIPLY',scratch,chalk,(.71,.67,.59,1.),925,715,'碎屑')
+        # Fresh brushwork on the recently visited bank. The height in
+        # metres is stored as 2 + height. Older trunks retain worn patches.
+        fresh=ramp(calc('SUBTRACT',paint.outputs['Fac'],2.,-82,1687),.1,.3,0.,1.,132,1703,'新灰')
+        edge=calc('SUBTRACT',paint.outputs['Fac'],z.outputs['Z'],367,1732)
+        edge=calc('ADD',edge,calc('MULTIPLY',weather,.064,396,1882),617,1802)
+        upper=ramp(calc('SUBTRACT',edge,1.76,591,2036),.253,.275,0.,1.,831,1872,'刷口')
+        pale=tint('MIX',grain,(.28,.305,.294,1.),(.639,.61,.57,1.),662,1645,'润白')
+        paint=tint('MULTIPLY',marks,pale,(.74,.71,.67,1.),959,1704,'薄裂')
+        brushed=tint('MIX',upper,skin,paint,932,1555,'石灰浆')
+        chalk=tint('MIX',fresh,chalk,brushed,1124,1113,'旧树新刷')
         mud=tint('MIX',root,(.023,.017,.011,1.),chalk,1153,751,'土痕')
         link(mud,bs.inputs['Base Color'])
         link(rough,bs.inputs['Roughness'])

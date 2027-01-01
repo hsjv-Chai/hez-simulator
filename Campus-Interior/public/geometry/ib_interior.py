@@ -11,10 +11,11 @@ IDENTITY=Matrix.Identity(4)
 NOTE='按实拍中的窗、桥、梯和门牌串联。外壳已配准，层高、隔墙、未展示的门位和开间均为近似。'
 UNKNOWN='按暗厅连续镜头复原。只保留厅内相对关系，尚无足够依据确定楼栋、楼层或走廊入口。'
 SPECS=(
-    ('55  国际部 · B区教学翼与竹庭','J14·B·',1801),
-    ('56  国际部 · C区与三层连桥','J14·C·',2101),
-    ('57  国际部 · 暗厅与木门〔待定位〕','J14·独立·',None),
+    ('60  国际部 · B区教学翼与竹庭','J14·B·',1801),
+    ('61  国际部 · C区与三层连桥','J14·C·',2101),
+    ('62  国际部 · 暗厅与木门〔待定位〕','J14·独立·',None),
 )
+B_SCENE,C_SCENE,HALL_SCENE=(title[:2] for title,_,_ in SPECS)
 
 
 def study(index,full):
@@ -90,6 +91,8 @@ def cameras(st,index,views):
 
 def apply(full):
     import ib_teaching,ib_north,ib_hall
+    for title,_,_ in SPECS:
+        require(not any(s.name.startswith(title[:3]) for s in d.scenes),'Occupied scene '+title[:2])
     m=Palette()
     b,c,lone=[study(i,full) for i in range(3)]
     print('IB interior: outside',flush=True)

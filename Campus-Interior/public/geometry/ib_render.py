@@ -21,6 +21,8 @@ def render(src,dest,number,frames,width=2560,samples=20,device='CPU',exposure=No
             dev.use=dev.type==device
         if not any(dev.use for dev in prefs.devices):
             raise RuntimeError('Requested accelerator unavailable')
+    if number!='31' and not any(sc.name.startswith(number+'  国际部') for sc in bpy.data.scenes):
+        raise ValueError('International rooms use 60–62 in r17-ib2, 55–57 in r16.2-ib2')
     sc=activate(number)
     daylight(sc,width,samples,device!='CPU')
     for ob in sc.objects:
@@ -50,7 +52,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('src',type=Path)
     parser.add_argument('dest',type=Path)
-    parser.add_argument('number',choices=('55','56','57','31'))
+    parser.add_argument('number',choices=('60','61','62','31','55','56','57'))
     parser.add_argument('frames',type=int,nargs='*')
     parser.add_argument('--width',type=int,default=2560)
     parser.add_argument('--samples',type=int,default=20)

@@ -29,7 +29,9 @@ _PLUM = ((.099,.151,.105), (.118,.155,.101), (.109,.135,.095),
 _FINE = ((.016,.049,.015), (.029,.071,.033), (.035,.094,.041),
          (.055,.126,.057), (.083,.176,.077), (.112,.205,.089),
          (.171,.271,.091), (.287,.398,.127), (.338,.484,.174))
-_PALETTES = {'修剪':(_TONES,.474), '紫叶':(_PLUM,.591), '细叶':(_FINE,.415)}
+_GOLD = ((.058,.087,.027),(.111,.159,.024),(.146,.194,.035),(.218,.248,.048),
+         (.352,.36,.082),(.387,.407,.109),(.562,.581,.179),(.663,.622,.212),(.719,.673,.263))
+_PALETTES = {'金边':(_GOLD,.503),'修剪':(_TONES,.474), '紫叶':(_PLUM,.591), '细叶':(_FINE,.415)}
 # Forks, height and lateral reach within the crown, average shoot inclination.
 _BELTS = ((13,.153,.625,-.48), (16,.277,.785,-.35),
           (18,.427,.854,-.17), (18,.552,.861,.01),
@@ -349,15 +351,15 @@ class _Hedge:
         return dict(name=ob.name,leaves=self.count,tips=self.red,triangles=len(me.loop_triangles))
 
 
-def install(st,arc,sites,purple_sites=(),narrow_sites=()):
+def install(st,arc,sites,purple_sites=(),narrow_sites=(),gold_sites=()):
     """Each site is (root x,y,z, canopy rx,ry,rz, yaw in radians)."""
     require(st.key==TAG and st.full and st.s is None,'Hedges belong to the lake walk in 31')
-    if not (sites or purple_sites or narrow_sites):
+    if not (sites or purple_sites or narrow_sites or gold_sites):
         return []
     require(not any(m.name.startswith((_LEAF,_WOOD)) for m in d.materials),'Hedge name collision')
     wood = material(_WOOD,(.087,.041,.019),.68)
     reports = []
-    for kind,plants in (('修剪',sites),('紫叶',purple_sites),('细叶',narrow_sites)):
+    for kind,plants in (('修剪',sites),('紫叶',purple_sites),('细叶',narrow_sites),('金边',gold_sites)):
         if not plants:
             continue
         tones,rough = _PALETTES[kind]
@@ -365,7 +367,7 @@ def install(st,arc,sites,purple_sites=(),narrow_sites=()):
         for i,site in enumerate(plants):
             label = kind+'绿篱%02d'%(i+1)
             if i==0 or (kind=='修剪' and i==1):
-                seed = {'修剪':41,'紫叶':46,'细叶':48}[kind]+198*i
+                seed = {'修剪':41,'紫叶':46,'细叶':48,'金边':517}[kind]+198*i
                 data = _Hedge(seed,kind,leaves,wood,close=kind=='修剪').add(st,label,site)
                 prototype = d.objects[data['name']]
                 _,_,_,width,depth,height,_ = site

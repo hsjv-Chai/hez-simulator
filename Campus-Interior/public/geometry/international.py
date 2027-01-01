@@ -119,6 +119,8 @@ def _verify(sc,initial):
             'culms':int(sc.objects[PREFIX+'逐节青竹与箨环']['竹秆数']),
             'patch_mesh_objects':sum(o.type=='MESH' and o.name.startswith(PREFIX) for o in sc.objects)}
     require(result['culms']>=80,'Bamboo grove')
+    import international_lane
+    result['east_approach']=international_lane.verify(sc,initial)
     result.update(verify_routes(sc))
     result.update(verify_frame(sc))
     result.update(verify_west(sc))
@@ -135,7 +137,7 @@ def verify_routes(sc):
     from international_bamboo import STONE_PATH, TO_STAIR
     from international_deck import HEAD, TOE, HALF, END, TOP, NSTEP
     from international_link import LX, RX, FLOOR, PASSAGES, GRID, BLUE_X, BLUE_Y, blue_point
-    from international_lane import BREAKS
+    from international_lane import BREAKS, APRON_X
     from mathutils import Vector
     down=Vector((0.,0.,-1.))
     east=Vector((1.,0.,0.))
@@ -225,7 +227,8 @@ def verify_routes(sc):
     for j,(a,b) in enumerate(BREAKS):
         for offset in (-.413,0.,.413):
             y=(a+b)*.5+offset
-            walk(approaches,-137.782,y,.119)
+            # The last opening now meets the r17 music hall apron at its western edge.
+            walk(approaches,APRON_X-.125 if j==3 else -137.782,y,.119)
             require(approaches.ray_cast(Vector((-140.337,y,1.05)),east,4.364)[0] is None,'Blocked hedge')
             rays+=1
     return dict(south_risers=21,north_risers=[10,10],north_landing_m=round(END-HALF,3),
