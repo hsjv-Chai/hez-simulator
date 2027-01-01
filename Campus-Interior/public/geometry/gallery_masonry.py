@@ -7,25 +7,10 @@ from mathutils import Vector
 from kit import Shape, material
 from survey_parts import beam,section,place,transform,require
 from gallery_fittings import TAG
-from gallery_surface import PREFIX,stone,Finish
+from gallery_surface import PREFIX,stone
+from gallery_flags import flags
 from gallery_cases import splice
 from gallery_bay import COLUMNS
-
-
-def aggregate():
-    f = Finish('廊下暖灰火烧面',(.364,.351,.291),.693)
-    val,scale,rough = f.tile('granite_tile',2.37,.122,.273)
-    haze = f.noise(.697,5.)
-    grit = f.noise(121.,3.)
-    mica = f.noise(517.,1.75)
-    level = f.mul(scale,f.ramp(haze,.31,.72,.685,1.187),f.ramp(grit,.26,.693,.767,1.216),
-                  f.ramp(mica,.31,.69,.445,1.519))
-    fleck = f.noise(22.3,4.3)
-    tint = f.mix(f.tint,(.225,.206,.156,1.),f.ramp(fleck,.563,.742,.0,.427),'MIX')
-    f.set('Base Color',f.mix(tint,level))
-    f.set('Roughness',f.add(f.ramp(rough,.16,.87,.309,.571),f.mul(grit,.121)))
-    f.relief(f.add(f.mul(val,.713),f.mul(grit,.55)),.0021,.53)
-    return f.ready()
 
 
 def coping(st,deck,base):
@@ -43,7 +28,7 @@ def coping(st,deck,base):
         v = (b-a).normalized()
         ns.append(Vector((v.y,-v.x)))
     last = spans[-1]
-    norms = [ns[0]]
+    norms = [Vector((0.,-1.))]
     for a,b in zip(ns,ns[1:]):
         m = (a+b).normalized()
         norms.append(m/m.dot(a))
@@ -98,23 +83,25 @@ def coping(st,deck,base):
             h = .89+rise
             run(g,start+.0017,stop-.0013,((.044,.7325),(-.263,.7325),
                 (-.263,h-.0021),(-.26,h),(.044,h),(.05,h-.0063),(.05,.74)),rng.choice(rim))
+    # The last step turns up against the short return. Carry the stone
+    # base around the corner without extending the flooring over the steps.
+    def endstone(y0,y1,a,b,z0,z1,mat):
+        def line(y,d):
+            return (pts[0].x+.00665*(y-pts[0].y)+d,y)
+        section(g,[line(y0,a),line(y0,b),line(y1,b),line(y1,a)],z0,z1,mat)
+    y0,y1 = pts[0].y,143.984
+    endstone(y0,y1,-.007,.035,.172,.872,shadow)
+    endstone(y0-.031,y1,-.034,.244,.733,.882,shadow)
+    for i in range(3):
+        span = (y1-y0)/3.
+        endstone(y0+i*span+.001,y0+(i+1)*span-.002,-.014,.039,.16,.715,granite[i])
+    for i in range(4):
+        span = (y1-y0+.05)/4.
+        endstone(y0-.05+i*span+.001,y0-.05+(i+1)*span-.002,-.05,.263,.734,.89,rim[i])
     st.add('廊道','外侧花岗岩与下切滴水线',g,note='台基侧面为立板和悬挑石盖。沿实模弧线重新分石，宽度、厚度和切槽据透视近似。')
-    g = Shape()
     for i,m in enumerate(deck.data.materials):
         if m.name=='铺装·灰石':
             deck.data.materials[i] = base
-    hair = stone('水磨石细缝',(.195,.183,.163),1.,.19)
-    # Flush mortar, retained only on the walking side of the cap.
-    def seam(a,b):
-        beam(g,(*a,.88548),(*b,.88548),.00204,.00071,hair)
-    for i in range(int(spans[-2]/.686)):
-        t = .654+i*.686
-        seam(edge(t,-.264),edge(t,-4.36))
-    for j in range(1,7):
-        d = -.258-j*.604
-        for s,t in zip(spans[:-2],spans[1:-1]):
-            seam(edge(s,d),edge(t,d))
-    st.add('廊道','弧形地坪细缝',g)
 
 
 def fittings(st,sites):
@@ -124,7 +111,7 @@ def fittings(st,sites):
     brass = stone('固定帽氧化铁',(.071,.063,.059),.36,.33,.0011,.57,.48)
     groove = material(PREFIX+'石材暗槽',(.065,.056,.046),.72)
     for i,pair in enumerate(sites):
-        for x,y in pair:
+        for x,y in (pair if i else pair[:1]):
             g.rod((x,y,.8897),(x,y,.993),.2186,trim,40)
             g.rod((x,y,.993),(x,y,1.),.2186,trim,40,.209)
             g.rod((x,y,.8889),(x,y,.901),.2191,groove,40)
@@ -213,17 +200,24 @@ def recess(st,base,arc):
 
 def pendants(st,arc):
     """The opal bowls are closer together than the structural beams."""
-    from gallery_bay import corner
+    from gallery_bay import advance
+    from gallery_sweep import point,rise
     mount = material(PREFIX+'灯盘旧铜',(.085,.072,.051),.44,.48)
-    bulb = material(PREFIX+'未点亮乳白罩',(.535,.557,.463),.37)
+    bulb = material(PREFIX+'未点亮乳白罩',(.589,.513,.408),.37)
     cap = material(PREFIX+'珠头与压环',(.041,.035,.025),.44,.37)
     g = Shape()
-    along = (2.187,4.14,6.53,8.797,11.097,13.21,16.54,18.85,22.593,
-             24.89,28.11,30.964,33.806)
+    # Adjust by the bowl centres in three overlapping views, then
+    # return to the older column spacing as the canopy turns southeast.
+    along = ((.366,-2.321),(1.974,-2.321),(3.845,-2.435),
+             (6.296,-2.474),(7.913,-2.28),(9.604,-2.128),
+             (12.116,-2.202),(14.203,-2.167),(16.203,-2.291)) + tuple(
+             (s,advance(s)-2.321) for s in (18.85,22.593,24.89,28.11,30.964,33.806))
     # Separate ceiling plate and ferrule. No imposed glow in the daylight rig.
-    for x,y in [corner(arc,s,-2.321) for s in along]+[(-41.975,121.177)]:
+    for x,y,h in [point(arc,s,d,rise(s)) for s,d in along]+[(-41.975,121.177,0.)]:
         def band(a,b,r1,r2,m,n=32):
-            g.rod((x,y,a),(x,y,b),r1,m,n,r2)
+            def z(t):
+                return 4.262+.45918*(t-4.209) if t>=4.209 else 4.262+.702*(t-4.209)
+            g.rod((x,y,z(a)+h),(x,y,z(b)+h),.885*r1,m,n,.885*r2)
         band(4.243,4.307,.143,.148,mount)
         band(4.254,4.274,.167,.161,cap)
         band(4.227,4.258,.182,.156,mount)
@@ -241,7 +235,7 @@ def pendants(st,arc):
 
 
 def install(st,deck,sites,arc):
-    base = aggregate()
+    base = flags()
     coping(st,deck,base)
     fittings(st,sites)
     recess(st,base,arc)

@@ -404,19 +404,26 @@ def form(kind,seed,detail=1.,step=.021,wrap=False):
 def variant(i):
     if i<len(TREES):
         return TREES[i]
+    from gallery_pond import TRUNKS
+    if 8<=i<8+len(TRUNKS):
+        return TRUNKS[i-8]
+    from gallery_verge import CANOPIES
+    n=8+len(TRUNKS)
+    if n<=i<n+len(CANOPIES):
+        return CANOPIES[i-n]
     # Additional winter trees keep stable labels and seeds if the sites expand.
     rng=random.Random(7189+i*347)
     return ('沿岸补株%02d'%(i+1),rng.uniform(-pi,pi),4100+97*i,i%4,
             rng.uniform(.18,.218),rng.uniform(.671,.97),rng.uniform(3.89,4.81),.54)
 
 
-def install(st,arc,sites):
+def install(st,arc,sites,offset=0):
     """Add individually editable trees. The first five correspond to TREES."""
     if not len(sites):
         return []
     mats=palette()
     planted=[]
-    for i,site in enumerate(sites):
+    for i,site in enumerate(sites,offset):
         label,angle,seed,kind,diameter,fork,height,detail=variant(i)
         # The eighth plotted tree is very close to the curving drive. Turn
         # its low fork towards the bank, without moving the root.
@@ -434,6 +441,26 @@ def install(st,arc,sites):
         lean=(-.128,-.178,.119,.057,-.122)[i%5]
         verts[:,0]+=lean*np.tanh(z/.987)
         verts[:,1]+=.028*np.sin(z*2.317+kind)*np.tanh(z)
+        if i>=8:
+            crown=np.clip((z-fork)/(height-fork),0.,1.)
+            z+=.328*np.sin(pi*crown)**2
+        if i>=16:
+            # The trees beside the music hall are grown in open ground.
+            # Each photographed main fork has a different spread. Keep
+            # continuous bark at the junction and broaden into the sky.
+            run,across,tilt,twist=(
+                (1.16,1.259,-.211,.074),(1.21,.948,.247,-.351),(.886,.967,.194,.072),
+                (1.263,1.087,-.165,.341),(1.246,1.288,.144,.153),(1.394,1.547,-.289,-.244),
+                (1.833,1.739,-.418,.163),(1.391,1.262,.296,-.288))[(i-16)%8]
+            w=np.clip((z-fork+.269)/(height*.412),0.,1.)
+            fade=w*w*(3.-2.*w)
+            x,y=verts[:,:2].T.copy()
+            c,s=np.cos(fade*twist),np.sin(fade*twist)
+            verts[:,0]=(x*c-y*s)*(1.+(run-1.)*fade)+tilt*fade
+            verts[:,1]=(x*s+y*c)*(1.+(across-1.)*fade)-.3*tilt*fade
+            foot=np.clip((.442-z)/.44,0.,1.)**2
+            verts[:,:2]*=(1.+foot*.186)[:,None]
+            z-=.318*fade*(.5+.5*np.sin(3.55*np.arctan2(y,x)+.59*i))*crown
         if i==7:
             crown=np.clip((z-fork)/(height-fork),0.,1.)
             z+=.316*np.sin(pi*crown)**2
@@ -445,11 +472,17 @@ def install(st,arc,sites):
         tree.indices=tree.mi
         tree.mats=mats
         ob=st.add('近树','低叉冬树·'+label,tree,(0.,0.,0.),angle=angle,
-                  note='01327、01348、01320、01322、01323、01328、01347。矮干分叉、旧涂白和疏枝按冬态估建。树位、树种和树高待核。')
+                  note=('V53 · 从木廊红坪往北，弧墙外草坡。' if i>=16 else
+                        '01327、01348、01320、01322、01323、01328、01347。')+
+                       '分叉、旧涂白和疏枝按冬态估建。树位、树种和树高待核。')
         ob.location=Vector(site)
         # Object-local paint retention, preserving instances of the winter
         # palette. The foreground tree on the right of 01347 has lost most.
         level=(.919,1.43,1.22,.046,1.59,1.21,.89,1.18)[i%8]
+        if i>=8:
+            # The foreground trunks on the later walk have new limewash.
+            # Its nearly horizontal cutoff is lower than the first fork.
+            level=(2.78,2.83,2.782,2.621,2.65,2.871,2.893,2.798)[(i-8)%8]
         wear=ob.data.attributes.new(name=WASH,type='FLOAT',domain='POINT')
         retain=np.full(len(verts),level,dtype='f')
         if i==3:

@@ -7,8 +7,9 @@ from gallery_surface import PREFIX
 from gallery_fittings import TAG
 from lake_details import _Arc, _DECK
 from hall_current import OUTER
-import gallery_boughs
+import gallery_roadtrees
 import gallery_hedge
+import gallery_shrubs
 import gallery_bay
 import gallery_masonry
 import gallery_stones
@@ -17,6 +18,11 @@ import gallery_sedge
 import gallery_willow
 import gallery_grass
 import gallery_spur
+import gallery_pond as pond
+import gallery_crag
+import gallery_pine
+import gallery_crossing
+import gallery_junction
 import gallery_litter
 import gallery_loggia
 import gallery_nosing
@@ -37,19 +43,21 @@ NARROW = ((-49.115,109.298,.253,.647,.516,.531,1.547),
           (-49.97,109.89,.236,.558,.49,.456,1.34))
 # Source instances remain available in 01. Keep a disabled alternative in
 # place in 31 as well, to compare the earlier estimate without replanting.
-DENSE = ('水杉.011','香樟.038','槭树.005','水杉.013','槭树.007','香樟.057')
-LEGACY = ('石楠.082','石楠.083','石楠.084','樟.144','樟.164','樟.145','桂.404')
+DENSE = ('垂柳','香樟.046','榉树.011','香樟.037','悬铃木.019','水杉.018','水杉.011','香樟.038','槭树.005','水杉.013','槭树.007','香樟.057')
+LEGACY = ('石楠.082','石楠.083','石楠.084','樟.144','樟.164','樟.145','桂.404','石楠.136','石楠.137')
 
 
 def season(sc,swaps):
     # From the stairs and in both reverse views the last tread is open.
     # Several generic hedges at the landing and the plaque used to cover it.
     displaced = tuple('灌木 · 桂.%03d'%j for j in (343,344,345,346,347,365,568)) + (
-        '灌木 · 金叶.085','灌木 · 金叶.086')
+        '灌木 · 金叶.085','灌木 · 金叶.086','灌木 · 樟.217','灌木 · 石楠.152',
+        '灌木 · 樟.218','湖畔修剪花木.006','湖畔修剪花木.007')
     for key in displaced+DENSE+('灌木 · 桂.567','灌木 · 金叶.084','灌木 · 石楠.149','灌木 · 桂.566',
                       '灌木 · 桂.565','灌木 · 桂.564','灌木 · 樟.216','灌木 · 桂.385',
+                      '灌木 · 石楠.153','灌木 · 桂.570','灌木 · 石楠.154',
                       '香樟.067','榉树.006','香樟.056','香樟.051',
-                      '香樟.062','悬铃木.020','常绿阔叶.026','常绿阔叶.025','垂柳.001',
+                      '香樟.062','水杉.022','悬铃木.020','常绿阔叶.026','常绿阔叶.025','垂柳.001',
                       *('廊后竹丛.%03d'%j for j in (*range(65,82),83,85))):
         src = sc.objects[key]
         require(src==scene('01').objects[key],key)
@@ -74,7 +82,14 @@ def season(sc,swaps):
             ob.matrix_world = Matrix.Translation((0,height,0) if j<6
                                               else (.6*height,.8*height,0)) @ src.matrix_world
             swaps[key] = ob
+    # Move the previous scatter off the new circulation line. Keep 01
+    # instancing intact. The courtyard at the lab has its own near bamboo.
+    from gallery_sweep import offset_planting
+    offset_planting(sc,swaps)
     gallery_spur.stone_tints(swaps)
+    gallery_junction.retain(swaps)
+    pond.season(swaps)
+    gallery_crossing.alter(swaps)
     on_master(swaps,local_roots=(OUTER,))
     for k in (82,84,86,88):
         old = sc.objects[TAG+'廊后竹丛.%03d'%k]
@@ -86,7 +101,7 @@ def season(sc,swaps):
         tree.hide_render = tree.hide_viewport = True
 
 
-def sedges(st,arc,bank):
+def sedges(st,arc,bank,slope,garden):
     from math import cos,sin
     # Two opposite views show the same leaning plaque.
     # Leave the face and path side clear, with taller growth behind it.
@@ -132,7 +147,7 @@ def sedges(st,arc,bank):
             q = bank.plant(u,v)
             if q:
                 sites.append((u,v,q[0].z-.007,scale,a))
-    return gallery_sedge.install(st,arc,sites)
+    return gallery_sedge.install(st,arc,sites+pond.tuft_sites(slope)+garden.sedges)
 
 
 def apply():
@@ -141,6 +156,13 @@ def apply():
     st = Study(None,PREFIX,Matrix.Identity(4),True,NOTE)
     changes,sites = gallery_bay.install(st,arc)
     season(sc,changes)
+    import gallery_trail
+    gallery_trail.install(st)
+    gallery_crossing.install(st)
+    pond.summer(st)
+    pond.bank(st)
+    slope = pond.Meadow()
+    pond.fittings(st,slope)
     gallery_loggia.install(st,arc)
     gallery_masonry.install(st,changes[_DECK],sites,arc)
     gallery_plate.install(st)
@@ -150,7 +172,16 @@ def apply():
         return [(x,y,bank.level(x,y)-.004,*v) for x,y,_,*v in sites]
     rocks = [(-50.137,108.52,.266,1.03,.717,1.062,-.88),(-48.81,108.848,.266,.457,.36,.284,-.37),
              (-58.07,127.41,.26,1.67,.725,.48,-.865)]
-    gallery_stones.install(st,arc,[(-47.54,109.93,.249,-1.604)],seat_on_ground(rocks))
+    garden = gallery_roadtrees.Bend()
+    import gallery_palm
+    gallery_palm.install(st,garden)
+    import gallery_slopes
+    incline = gallery_slopes.Ramp()
+    garden.gold = []
+    incline.plant(st,garden)
+    natural = gallery_stones.install(st,arc,[(-47.54,109.93,.249,-1.604)],seat_on_ground(rocks)+slope.rooted(pond.ROCKS)+garden.rocks)
+    gallery_crag.install(st,natural[3].data.materials[0])
+    gallery_pine.install(st)
     gallery_thicket.install(st,arc,seat_on_ground([(-51.35,117.82,.087,.87,.59,.54,2.11),
         (-51.86,118.35,.052,.95,.74,.53,1.86),(-53.18,119.2,.024,1.24,.68,.77,1.67),
         (-53.54,120.91,.102,1.27,.67,.54,1.78),(-55.73,123.28,.095,1.53,.61,.54,2.0),
@@ -172,16 +203,32 @@ def apply():
         (-65.85,131.68,0,1.007,0.8288,0.9418,2.9),
         (-64.755,130.99,0,1.0701,0.6608,1.0474,2.73),
         (-63.62,130.62,0,0.94525,0.8214,0.8026,2.48)]))
-    trees = gallery_boughs.install(st,arc,seat_on_ground(TREES))
-    hedges = gallery_hedge.install(st,arc,*(seat_on_ground(v) for v in (HEDGES,PURPLE,NARROW)))
+    trees = gallery_roadtrees.install(st,arc,seat_on_ground(TREES)+slope.rooted(pond.TREES),garden)
+    hedges = gallery_hedge.install(st,arc,seat_on_ground(HEDGES)+slope.rooted(pond.BUSH)+garden.regular,
+                                   seat_on_ground(PURPLE)+slope.rooted(pond.RUST)+garden.purple,
+                                   seat_on_ground(NARROW)+garden.narrow,slope.rooted(pond.YELLOW)+garden.gold)
+    gallery_shrubs.install(st,slope)
+    import gallery_understair
+    gallery_understair.shades(st)
     gallery_yard.install(st,arc)
+    gallery_junction.verge(st)
+    bpy.context.view_layer.update()
     gallery_spur.install(st,arc)
-    gallery_willow.install(st,arc,seat_on_ground([(-55.65,105.55,.19,1.,2.108),
-                                                  (-56.35,110.86,-.073,.91,-.45),
-                                                  (-58.52,126.90,.139,.915,-2.549)]))
-    sedges(st,arc,bank)
-    leaves = gallery_litter.install(st,arc,bank,TREES)
+    gallery_willow.install(st,arc,seat_on_ground([(-55.65,105.55,.19,1.,2.108)])+
+                                  [(-55.75,110.98,.126,.91,-.45)]+
+                                  seat_on_ground([(-58.52,126.90,.139,.915,-2.549)]))
+    sedges(st,arc,bank,slope,garden)
+    leaves = gallery_litter.install(st,arc,bank,TREES,slope,garden)
     grass = gallery_grass.scatter(st,bank)
+    for name,count in incline.carpet(st).items():
+        grass[name] += count
+    for name,count in garden.grass(st).items():
+        grass[name] += count
+    for name,count in pond.grass(st,slope).items():
+        grass[name] += count
+    for name,count in gallery_junction.install(st).items():
+        grass[name] += count
+    gallery_roadtrees.season()
     print('Sward',grass,flush=True)
     return dict(trees=[o.name for o in trees],hedges=hedges,leaves=leaves,grass=grass,study=st.record())
 
@@ -191,7 +238,7 @@ def verify():
     source = scene('01')
     bpy.context.view_layer.update()
     views = gallery_plate.inspect()
-    for title,n in (('东口弧顶与台基',10280),('八对廊柱与横梁',5504),('湖侧七跨三叶栏',22568)):
+    for title,n in (('东口弧顶与台基',10280),('八对廊柱与横梁',5168)):
         ob = sc.objects[PREFIX+title]
         old = source.objects[ob['HZ2_基准']]
         require(old.name not in sc.objects and ob.data!=old.data and len(ob.data.vertices)==n,title)
@@ -203,4 +250,7 @@ def verify():
     instances = sum(1 for v in bpy.context.evaluated_depsgraph_get().object_instances
                     if v.is_instance and v.parent and v.parent.name.startswith(PREFIX+'地被丛'))
     require(clusters==instances and blades>1050000,'Ground cover instances '+str((clusters,instances)))
-    return dict(views=views,items=len(items),instances=instances,blades=blades,templates=len(sward))
+    import gallery_sweep
+    return dict(curve=gallery_sweep.verify(),views=views,items=len(items),instances=instances,blades=blades,templates=len(sward),
+                crossing=gallery_crossing.verify(),pine=gallery_pine.verify(),roadtrees=gallery_roadtrees.verify(),
+                sparse=gallery_shrubs.verify(),crag=gallery_crag.verify(),junction=gallery_junction.verify())

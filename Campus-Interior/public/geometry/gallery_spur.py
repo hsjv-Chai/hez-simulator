@@ -14,9 +14,9 @@ _FORK = '低叉冬树·'
 # Keep the triangular islands separate on either side of the cross path.
 _SITES = (
     (_FORK+'沿岸补株08', -52.86,100.75,  .64, .70,.68,.873),
-    (_FORK+'沿路远株',   -57.53, 98.78, -1.06, .63,.62,.784),
+    (_FORK+'沿路远株',   -57.496,98.458,-1.06, .97,.936,1.07),
     (_FORK+'东阶远株',   -51.79, 99.17, 2.59, .69,.67,.774),
-    (_FORK+'沿路中株',   -58.97, 97.52, 1.33, .67,.65,.947),
+    (_FORK+'沿路中株',   -60.050,96.876,1.33, .91,.911,1.106),
     ('*香樟.172',        -53.59, 95.42,-.10, .503286,.514135,.968514),
     ('院槭01',           -57.15, 94.44,1.16, 1.041,.945351,2.30808),
     ('修剪绿篱02',       -51.86,103.50, .15, .493,.386,1.088),
@@ -24,22 +24,21 @@ _SITES = (
     ('修剪绿篱02',       -51.17,102.16, .29, .720,.60,1.207),
     ('细叶绿篱01',       -51.83,100.03, .33,1.024,.98,1.33),
     ('岸丛01',           -51.08, 99.27, .21, .541,.71,1.073),
-    ('修剪绿篱01',       -57.15, 97.58,1.27, .863,1.03,1.291),
-    ('紫叶绿篱01',       -58.75, 98.33,2.34, .812,.852,1.074),
-    ('细叶绿篱01',       -57.45, 99.86, .55, .757,.847,.982),
+    ('修剪绿篱01',       -56.748,97.493,1.27,.763,.91,1.197),
+    None,  # Open grass by the new bench. Preserve the later object numbers.
+    ('修剪绿篱01',       -56.596,99.236,-1.064,.780,.848,1.292),
     ('岸丛01',           -63.68, 99.23, .66, .871,1.06,1.27),
     ('*常绿阔叶.102',    -65.12, 98.19,1.06, .623,.61,.896),
     # Occlusion behind the two round bushes is visible in both directions.
     # Avoid the original paved triangle, seats and the near path.
     ('院槭02',           -53.128,98.511, .29,1.411125,1.094625,2.15930),
-    ('岸丛01',           -59.811,96.438,-1.37,1.095,1.175,1.06),
+    ('岸丛01',           -59.274,95.962,-1.37,.824,.936,1.06),
     ('岸丛01',           -57.881,96.422,-1.222,1.151,.87,1.286),
     ('岸丛02',           -53.791,98.780, .471,.84,.903,1.365),
     ('岸丛01',           -52.133,98.014,-1.069,.855,1.,1.63),
     # Plants beyond the turn, set on the existing grass at the fork.
     ('修剪绿篱02',-54.764,101.469,.861,.719,.383,1.061),
-    ('椅后低篱01',-58.45,99.735,-1.24,.96,.724,.763),
-    ('院槭01',-59.258,99.485,1.42,1.01,.83,1.191),
+    None, None,  # The four-board seat and its flagstones occupy these sites.
     ('院槭02',-52.04,96.73,.266,.988,.971,1.123),
     ('院槭02',-58.226,91.163,1.957,1.63,1.75,2.274),
 )
@@ -64,7 +63,6 @@ def stone_tints(changes):
             p.material_index = first+max(p.vertices)//16%4
             hits += 1
     require(hits==378,'Check the existing paver junction before remapping')
-    ob['HZ2_依据'] = '草缝沿石板延续至转弯。原来路口的位置、高差、分缝与底面保留，远端石色为估计。'
 
 
 def install(st,arc):
@@ -73,9 +71,14 @@ def install(st,arc):
     sc = scene('31')
     ground = collider(*(sc.objects[name] for name in (
         TAG+'东阶前收口和草地','林下 · 阴生草坪','场地基底')))
-    lawn = collider(sc.objects['湖面 · 贯通拱孔与东汊'])
+    from gallery_pond import LAKE
+    lawn = collider(sc.objects[PREFIX+LAKE])
     created = []
-    for i,(source,x,y,a,sx,sy,sz) in enumerate(_SITES,1):
+    berm = collider(sc.objects[PREFIX+'岔口凳侧缓坡'])
+    for i,site in enumerate(_SITES,1):
+        if site is None:
+            continue
+        source,x,y,a,sx,sy,sz = site
         name = PREFIX+'汀步远景%02d'%i
         require(name not in d.objects,name)
         hit = ground(x,y)[0]
@@ -84,6 +87,9 @@ def install(st,arc):
             sod = lawn(x,y)[0]
             if sod and sod.z>hit.z:
                 hit = sod
+        ridge = berm(x,y)[0]
+        if ridge and ridge.z>hit.z:
+            hit = ridge
         src = sc.objects[source[1:] if source.startswith('*') else PREFIX+source]
         ob = d.objects.new(name,src.data)
         # The first clipped hedge grows on a thin soil cap over a buried paver.
@@ -96,6 +102,8 @@ def install(st,arc):
                 slot.link = 'OBJECT'
                 slot.material = d.materials[PREFIX+'院槭叶'+str(variant)]
         ob['HZ2_依据'] = _NOTE
+        if i in (2,4,14):
+            ob['HZ2_依据'] = '回看长廊，木凳后为开敞草地与两株白干树。阔叶圆灌靠近岔路与斜石。树位、树形估计。'
         st.group('汀步远景').objects.link(ob)
         st.objects.append(name)
         created.append(name)
