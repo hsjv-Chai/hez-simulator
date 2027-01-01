@@ -5,7 +5,7 @@ from random import Random
 from kit import Shape
 from survey_parts import cuboid, section
 from international_parts import Face, GROUND, E, NORTH, mat
-from international_link import A,B,LX,RX
+from international_link import A,B,LX,RX,BLUE_X,BLUE_Y
 from international_frame import SURFACE
 from international_street import HALL_BACK
 from international_wings import END
@@ -37,6 +37,26 @@ def circle_ring(g,m,rng,x,y,r,w,z,stretch=1.):
         n=(j+1)%count
         faces.append((2*j,2*j+1,2*n+1,2*n))
     g.solid(pts,faces,m)
+
+
+def fence_plate(g,m):
+    """Two pictograms on the west face of the fence. There is no legible lettering."""
+    f=Face('W',FENCE+.044)
+    y,z=120.79,.926
+    red=mat('警示牌红印',(.486,.008,.023),.48)
+    f.box(g,y,.043,z,.62,.019,.358,m.band)
+    left,right=y+.151,y-.151
+    for c in (left,right):
+        ring=[f.xyz(c+r*cos(i*tau/36),.055,z+r*sin(i*tau/36))
+              for i in range(36) for r in (.111,.137)]
+        g.solid(ring,[(2*i,2*(i+1)%72,(2*i+3)%72,2*i+1) for i in range(36)],red)
+        f.rod(g,(c+.091,.057,z+.091),(c-.091,.057,z-.091),.013,red,8)
+    f.box(g,left,.054,z-.027,.153,.002,.024,m.shadow)
+    for v in (-.058,-.038):
+        for du,h,U,H in ((0.,0.,.01,.02),(.01,.02,-.005,.04),(-.005,.04,.003,.062)):
+            f.rod(g,(left+v+du,.054,z+h),(left+v+U,.054,z+H),.004,m.shadow,5)
+    flame=[(-.061,-.039),(-.041,.036),(-.018,.008),(.002,.089),(.059,-.02),(.032,-.063),(-.03,-.068)]
+    g.solid([f.xyz(right+u,.054,z+h) for u,h in flame],[tuple(range(len(flame)))],m.shadow)
 
 
 def sports(st,m,rng):
@@ -76,9 +96,17 @@ def sports(st,m,rng):
             k.box(x+(X-x)*(u if long else .5),y+(Y-y)*(.5 if long else u),z+.003,
                   .042 if long else .096,.096 if long else .042,.003,m.shadow)
     k.box(-149.644,122.613,COURT_Z+.001,12.54,.031,.004,m.shadow)
+    patch=mat('红场旧修补面',(.134,.117,.098),.852,detail=69,variation=.816)
+    fray=Random(25468)
     for x,y,w,h in ((-149.482,119.07,.857,.862),(-151.243,128.191,3.475,.656),
                     (-151.233,130.124,3.486,.641)):
-        k.box(x,y,COURT_Z+.001,w,h,.003,worn)
+        edge=[]
+        for dx,dy in ((-1,-1),(1,-1),(1,1),(-1,1)):
+            for j in range(14):
+                t=1-j/7
+                a,b=(dx*t,dy) if dx==dy else (dx,dy*t)
+                edge.append((x+a*(w*.5-fray.uniform(0,.034)),y+b*(h*.5-fray.uniform(0,.035))))
+        section(k,edge,COURT_Z-.009,COURT_Z+.002,patch)
     # Short surviving pieces of the old surface beside the projecting north foyer.
     grit=mat('红胶露底灰粒',(.063,.051,.043),.927,detail=164,variation=.866)
     chalk=mat('脚下残白漆',(.577,.571,.474),.882,detail=83,variation=.362)
@@ -93,10 +121,15 @@ def sports(st,m,rng):
         r=rng.uniform(.008,.036)
         s.solid([(x-r,y,z+.005),(x+r,y+.262*r,z+.005),(x+.218*r,y+r,z+.005)],
                 [(0,1,2)],chalk if j%6==0 else grit)
-    # Fixed fence behind the blue awning. The two supports are just inside its ends.
+    # The three blue-shade supports stand behind the rail, in front of the hedge.
     fence(k,m,Face('E',FENCE+.044),A+.03,134.412,COURT_Z,.997)
-    for y in (122.57,134.342):
-        k.box(FENCE-.019,y,.303,.365,.498,.21,m.dark)
+    for y in BLUE_Y:
+        k.box(BLUE_X,y,.182,.368,.417,.16,m.rise)
+    hedge(k,m,Random(12794),BLUE_X+.241,A+.188,-141.266,134.243,.103,1.886,m.leaf,.052)
+    fence_plate(k,m)
+    for j in range(124):
+        tuft(k,m,fray,FENCE+fray.uniform(.072,.27),fray.uniform(117.75,122.472),
+             .113,fray.uniform(.404,1.092),m.dry if j%3 else m.grass)
     st.add(GROUP,'橄榄绿草坪白线与两片红胶地',g)
     st.add(GROUP,'红场旧色环与局部磨耗',s,note='保留可见旧色块和圆环，磨损边缘按实拍近似。')
     st.add(GROUP,'场地排水带和蓝棚东栏',k)

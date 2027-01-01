@@ -134,7 +134,7 @@ def verify_routes(sc):
     import international_curve as spiral
     from international_bamboo import STONE_PATH, TO_STAIR
     from international_deck import HEAD, TOE, HALF, END, TOP, NSTEP
-    from international_link import LX, RX, FLOOR, PASSAGES
+    from international_link import LX, RX, FLOOR, PASSAGES, GRID, BLUE_X, BLUE_Y, blue_point
     from international_lane import BREAKS
     from mathutils import Vector
     down=Vector((0.,0.,-1.))
@@ -185,7 +185,7 @@ def verify_routes(sc):
             for u in (.23,.57,.813):
                 walk(t,x+u*(X-x),y+u*(Y-y),spiral.BOTTOM,.007)
 
-    roof=surface(sc,'架空四通道与石墙转角','桥下分缝地砖','外侧玻璃展板与端门',
+    roof=surface(sc,'架空四通道与石墙转角','桥下分缝地砖','外侧玻璃展板与端门','玻璃厅侧边嵌条',
                  '白色连廊过梁和背立面','连廊墙面锚座','场上五根白色圆管柱','五根蓝色防撞柱套')
     rays=0
     for a,b in PASSAGES:
@@ -196,6 +196,31 @@ def verify_routes(sc):
                 hit=roof.ray_cast(Vector((LX-.81,y,z)),east,RX-LX+1.415)[0]
                 require(hit is None,('Blocked bridge',a,y,z,hit))
                 rays+=1
+    # Looking across the bridge alone misses transverse partitions behind the cases.
+    lengthwise=0
+    for x in (LX+.79,(LX+RX)*.5,RX-.79):
+        for z in (.33,1.25,2.48):
+            hit=roof.ray_cast(Vector((x,111.53,z)),Vector((0.,1.,0.)),22.251)[0]
+            require(hit is None,('Blocked lengthwise arcade',x,z,hit))
+            lengthwise+=1
+    piers=GRID[1:4]
+    require(len(piers)==len(BLUE_Y)==3,'Bridge grid / awning supports')
+    for y in piers:
+        for z,x in ((1.41,LX-.032),(2.254,LX)):
+            hit=roof.ray_cast(Vector((LX-.4,y,z)),east,.56)[0]
+            require(hit is not None and abs(hit.x-x)<.013,('Missing arcade pier or wrap',y,z))
+    for name in ('蓝色遮阳布与边索','蓝篷三根白柱与墙上固定座','架空四通道与石墙转角'):
+        ob=sc.objects[PREFIX+name]
+        require(not ob.hide_render and not ob.hide_viewport,('Hidden arcade member',name))
+    fabric=surface(sc,'蓝色遮阳布与边索')
+    supports=surface(sc,'蓝篷三根白柱与墙上固定座')
+    for j,y in enumerate(BLUE_Y):
+        hit=supports.ray_cast(Vector((BLUE_X-.3,y,2.179)),east,.4)[0]
+        require(hit is not None and abs(hit.x-BLUE_X+.106)<.005,('Blue shade post',y))
+        for side in (0,1):
+            p=Vector(blue_point(side,j/2))
+            require(all(bvh.find_nearest(p,.031)[0] is not None for bvh in (fabric,supports)),
+                    ('Disconnected shade',j,side))
     approaches=surface(sc,'两翼门道及凹院浅坪','混凝土车道与路沿','东路修剪绿篱1','东路修剪绿篱2')
     for j,(a,b) in enumerate(BREAKS):
         for offset in (-.413,0.,.413):
@@ -205,7 +230,8 @@ def verify_routes(sc):
             rays+=1
     return dict(south_risers=21,north_risers=[10,10],north_landing_m=round(END-HALF,3),
                 curved_risers=spiral.COUNT,passages=len(PASSAGES),hedge_openings=len(BREAKS),
-                walk_samples=count,clearance_rays=rays)
+                walk_samples=count,clearance_rays=rays,bridge_lengthwise_rays=lengthwise,
+                bridge_piers=len(piers),shade_posts=len(BLUE_Y))
 
 
 def verify_frame(sc):

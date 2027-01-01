@@ -3,7 +3,7 @@
 from math import sin, pi, cos
 from kit import Shape
 from survey_parts import cuboid
-from international_parts import Face, frame, doors, partition, mat, glazing, gallery_wall, rail, paving
+from international_parts import Face, frame, doors, partition, mat, glazing, gallery_wall, rail, paving, gutter
 from international_wings import rainpipe
 from international_street import FAR, squares, bars
 ZONE='北院·连桥'
@@ -15,9 +15,46 @@ PASSAGES=((112.056,115.661),(118.069,121.65),(124.123,127.849),(130.183,133.795)
 GRID=(A,116.758,122.589,128.485,134.408,B)
 
 
+def wrapped_pier(g,m,low,high,padding):
+    """Free-standing pier with a short stone foot and a creased impact sleeve."""
+    cuboid(g,LX,low,.13,LX+.54,high,2.73,m.cream)
+    cuboid(g,LX-.024,low-.022,.15,LX+.564,high+.022,.394,m.rise)
+    # Round the four vertical edges. Shallow gathers tighten towards the corner seam.
+    cx,cy=LX+.27,(low+high)*.5
+    half=(high-low)*.5-.004
+    ring=[]
+    for j in range(4):
+        for i in range(4):
+            a=(j+i/3)*pi*.5
+            u,v=cos(a),sin(a)
+            x=(.265 if j in (0,3) else -.265)+.037*u
+            y=half*(1 if j<2 else -1)+.037*v
+            ring.append((x,y,u,v))
+        for i in range(1,10):
+            t=1-i/5
+            ring.append(((.265*t,-.302,-.265*t,.302)[j],
+                         (half+.037,half*t,-half-.037,-half*t)[j],u,v))
+    points,faces=[],[]
+    n=len(ring)
+    for j in range(57):
+        h=j/56
+        for i,(x,y,u,v) in enumerate(ring):
+            pinch=(1-h)**4+h**4
+            r=.005*sin(61*h+.59*i+cy)*pinch-.016*pinch**7
+            points.append((cx+x+u*r,cy+y+v*r,.386+1.346*h))
+            if j:
+                a=(j-1)*n+i
+                b=(j-1)*n+(i+1)%n
+                faces.append((a,b,b+n,a+n))
+    faces.extend((tuple(reversed(range(n))),tuple(range(56*n,57*n))))
+    g.solid(points,faces,padding,range(len(faces)-2))
+
+
 def arcade(st,m):
     g,s,b,k=Shape(),Shape(),Shape(),Shape()
-    # Four actual openings. The internal beam and reveals stop at the edges of the passages.
+    # A through arcade in both directions. Only the two ends close against doors.
+    padding=mat('架空层炭灰软包',(.089,.079,.095),.473,detail=64,variation=.12)
+    paint=mat('地砖边界旧红漆',(.451,.021,.037),.61,detail=94,variation=.37)
     east=Face('E',RX)
     west=Face('W',LX)
     holes=[(a,b,.103,2.699) for a,b in PASSAGES]
@@ -27,17 +64,32 @@ def arcade(st,m):
         y=GRID[j]
         low,high=max(a,y-.289),min(u,y+.27)
         cuboid(g,RX-.41,a,.087,RX-.19,u,2.72,m.cream)
-        cuboid(g,LX,low,.13,RX-.374,high,2.73,m.cream)
-        cuboid(g,LX-.028,low-.023,.12,LX+.33,high+.021,1.579,m.iron)
+        cuboid(g,RX-.426,a,.13,RX-.402,u,.346,m.rise)
         if j not in (0,4):
+            wrapped_pier(g,m,low,high,padding)
+            cuboid(g,RX-.578,low,.13,RX-.375,high,2.724,m.cream)
+            cuboid(g,RX-.598,low-.02,.13,RX-.391,high+.02,.346,m.rise)
             frame(k,east,m,(a+.052,u-.038,.486,1.584),1,d=.085,
                   metal=m.steel,glass=m.fog,rim=.062,depth=.119)
-        if not j or j==4:
+        else:
+            cuboid(g,LX,low,.13,RX-.374,high,2.73,m.cream)
             f=Face('N' if not j else 'S',high if not j else low)
-            doors(k,f,m,LX+.479,RX-.66,FLOOR,2.456,style='panel',d=.052)
-            f.slab(g,LX+.48,RX-.664,.031,-.011,FLOOR+.053,2.45,m.iron)
+            doors(k,f,m,LX+.633,RX-.999,FLOOR,2.235,style='panel',d=.052)
+            f.slab(g,LX+.632,RX-.998,.031,-.011,FLOOR+.053,2.23,m.iron)
+            for x in (LX+.283,RX-.738):
+                f.box(k,x,.024,1.337,.073,.05,2.246,m.iron)
+            f.box(k,(LX+RX-.455)/2,.024,2.457,RX-LX-.947,.05,.074,m.iron)
+            rainpipe(k,f,m,RX-.566,FLOOR,2.697)
+    for a,u in PASSAGES:
+        x,y=(LX+RX)*.5,(a+u)*.5
+        k.rod((x,y,2.647),(x,y,2.69),.151,m.alloy,24)
+        k.rod((x,y,2.635),(x,y,2.651),.137,m.band,24)
+        for side in (LX-.328,RX-.082):
+            for l,r in ((a+.042,a+.51),(a+.736,u-.117)):
+                cuboid(s,side-.024,l,FLOOR-.003,side+.024,r,FLOOR+.0016,paint)
     rainpipe(k,east,m,111.158,FLOOR,3.147)
-    paving(s,m,LX-.583,A,RX+.01,B,FLOOR,.571,start=(LX,A))
+    paving(s,m,LX-.424,A,RX+.01,B,FLOOR,.571,start=(LX,A))
+    gutter(s,m,west,A,B,.504,FLOOR,.138)
     # North return bay, glazed on the field side.
     rect=(134.746,140.284,1.022,2.711)
     west.infill(g,134.31,B,.061,3.193,[rect],m.cream)
@@ -118,6 +170,10 @@ def sail(g,m,x,y,X,Y,z,depth,tint,nx=20,ny=15):
         return (x+(X-x)*u+.246*(1-2*u)*sin(pi*v),
                 y+(Y-y)*v+.143*(1-2*v)*sin(pi*u),
                 z-depth*(.693*sin(pi*u)+.307*sin(pi*v))+.021*cos(pi*6*v))
+    fabric(g,m,at,tint,nx,ny)
+
+
+def fabric(g,m,at,tint,nx,ny):
     vs=[at(i,j) for i in range(nx+1) for j in range(ny+1)]
     faces=[]
     for i in range(nx):
@@ -133,20 +189,69 @@ def sail(g,m,x,y,X,Y,z,depth,tint,nx=20,ny=15):
             g.rod(at(i,j),at(i+1,j),.018,m.iron,6)
 
 
+# The east hedge supports a shallow, asymmetric span. The two halves share a centre cable.
+BLUE_X=-142.884
+BLUE_Y=(122.91,128.104,133.913)
+
+
+def blue_point(u,v):
+    i=int(v>=.5)
+    a=2*v-i
+    y=BLUE_Y[i]*(1-a)+BLUE_Y[i+1]*a
+    return ((RX+.212)*(1-u)+(BLUE_X-.38)*u+.192*(1-2*u)*sin(a*pi),
+            y+.119*(1-u)+.287*(1-2*v)*sin(pi*u),
+            5.584-1.536*u-1.048*sin(pi*u)-.219*sin(pi*a))
+
+
+def blue_cloth():
+    """Transmit daylight through the weave while keeping the underside blue."""
+    from international_weather import tint
+    mat_blue=mat('蓝色张拉遮阳布',(.006,.087,.272),.835,detail=74,variation=.23)
+    tint(mat_blue,'ib_weather_fabric',2.19,(.373,.406,.487),(.34,2.43,.725),(.23,.621))
+    t=mat_blue.node_tree
+    if not t.nodes.get('ib_blue_weave'):
+        bs=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED')
+        out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL')
+        sheer=t.nodes.new('ShaderNodeBsdfTranslucent')
+        sheer.location=(110.,458.)
+        for key in ('Base Color','Normal'):
+            t.links.new(bs.inputs[key].links[0].from_socket,
+                        sheer.inputs['Color' if key=='Base Color' else key])
+        mix=t.nodes.new('ShaderNodeMixShader')
+        mix.name='ib_blue_weave'
+        mix.location=(320.,172.)
+        mix.inputs[0].default_value=.217
+        out.location=(565.,172.)
+        t.links.new(bs.outputs[0],mix.inputs[1])
+        t.links.new(sheer.outputs[0],mix.inputs[2])
+        t.links.new(mix.outputs[0],out.inputs[0])
+    return mat_blue
+
+
 def blue(st,m):
     g,s=Shape(),Shape()
-    blue=mat('蓝色张拉遮阳布',(.016,.112,.304),.835,detail=74,variation=.19)
-    x,y,X,Y=RX+.002,122.57,-143.361,134.342
-    sail(g,m,x,y,X,Y,4.501,.726,blue,32,30)
-    for a in (x,X):
-        for b in (y,Y):
-            s.box(a,b,4.492,.181,.218,.21,m.alloy)
-        s.rod((a,y,4.462),(a,Y,4.462),.042,m.band)
-    for b in (y,Y):
-        s.rod((X,b,.099),(X,b,4.587),.104,m.cream,16)
-        s.rod((X,b,4.533),(X,b,4.639),.12,m.silver,16)
+    nx,ny=40,36
+    fabric(g,m,lambda i,j:blue_point(i/nx,j/ny),blue_cloth(),nx,ny)
+    for j in (3,18,30):
+        for i in range(nx):
+            g.rod(blue_point(i/nx,j/ny),blue_point((i+1)/nx,j/ny),
+                  .014 if j==18 else .008,m.iron,6)
+    patina=mat('旧柱箍',(.302,.151,.072),.652,detail=44,variation=.886)
+    for j,b in enumerate(BLUE_Y):
+        # Three tall white tubes outside the fence, distinct from the five padded court uprights.
+        s.rod((BLUE_X,b,.096),(BLUE_X,b,4.137),.106,m.cream,18)
+        for h in (3.373,3.607,4.076):
+            s.rod((BLUE_X,b,h),(BLUE_X,b,h+.051),.115,m.rise,18)
+            if h<4.:
+                s.box(BLUE_X-.107,b,h+.034,.029,.089,.099,patina)
+                s.rod((BLUE_X-.136,b,h+.042),(BLUE_X-.111,b,h+.042),.017,m.steel,8)
+        s.rod((BLUE_X,b,4.107),blue_point(1,j/2),.016,m.iron,8)
+        x,y,z=blue_point(0,j/2)
+        s.box(RX+.046,y,z,.112,.217,.256,m.alloy)
+        s.rod((RX+.082,y,z-.038),(x,y,z),.028,m.iron,8)
     st.add(ZONE,'蓝色遮阳布与边索',g)
-    st.add(ZONE,'蓝篷两根白柱与墙上固定座',s)
+    st.add(ZONE,'蓝篷三根白柱与墙上固定座',s,
+           note='东沿三柱与蓝布高低差取自两侧画面。布面弧度和固定件为近似。')
 
 
 def glass_front(st,m):

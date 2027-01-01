@@ -56,7 +56,7 @@ def install(st,m):
         if surface:
             tint(surface,'ib_weather_field',.477,(.586,.517,.479),ramp=(.199,.589))
             tint(surface,'ib_weather_sand',12.389,(.718,.739,.609),ramp=(.287,.567))
-    for name in ('旧阳光板','孔蓝防撞包柱','蓝色立柱包布','蓝绿立柱包布','褪色浅蓝柱套','蓝色张拉遮阳布'):
+    for name in ('旧阳光板','孔蓝防撞包柱','蓝色立柱包布','蓝绿立柱包布','褪色浅蓝柱套'):
         surface=d.materials.get('J13·'+name)
         if surface:
             tint(surface,'ib_weather_fabric',2.238,(.48,.452,.412),(2.721,.487,.742),(.273,.56))
