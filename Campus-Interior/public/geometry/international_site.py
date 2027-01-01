@@ -26,7 +26,7 @@ CUTS=(
     ('斜挑金属檐与三角拉撑','沿街斜挑檐与西楼屋面',1008,((960,1008),)),
     ('东折翼 · 三排窄竖窗','西楼屋面及设备',4880,((0,4464),(4584,4656))),
     ('西侧草坪与散植灌木','西侧草坪',3808,((16,3808),)),
-    ('高翼与玻璃边厅','北高楼原屋面及背墙',1336,((452,468),(664,728),(1088,1336))),
+    ('高翼与玻璃边厅','北高楼原屋面及背墙',1336,((0,16),(452,468),(664,744),(1088,1336))),
 )
 
 # Positions of trees in the covered court, on the field and in the painted lane were placeholders.
@@ -120,6 +120,34 @@ def relocate(sc,changes):
             changes[ob.name]=copy_link(ob,ob.name,Matrix.Translation(delta),'挪入东沿路侧绿带，避开蓝色路面。')
 
 
+def recessed_base(st,src):
+    """Rebuild just the four intersected boxes in 31, with a ground-floor recess.
+    Their full upper footprints, cladding and plinth heights come from the source.
+    """
+    from international_north import BAY, PORCH, SETBACK, GROUP
+    g=Shape()
+    for start,face in ((0,0),(8,6),(728,510),(736,516)):
+        pts=[src.matrix_world@src.data.vertices[i].co for i in range(start,start+8)]
+        finish=src.data.materials[src.data.polygons[face].material_index]
+        x,y,z=pts[0]
+        X,Y,Z=pts[6]
+        require(x<PORCH<X and y<SETBACK<Y and z<.1 and Z>1.,('North wing source',start))
+        require(all(min(abs(c-a),abs(c-b))<.0001 for p in pts
+                    for c,a,b in zip(p,pts[0],pts[6])),('North wing box',start))
+        # Keep the reveals, rear infill and lintel inside the existing stone facing.
+        back=SETBACK-.268
+        right=PORCH+.143
+        outline=[(x,y),(X,y),(X,Y),(right,Y),(right,back)]
+        if x<BAY:
+            outline.extend([(BAY-.138,back),(BAY-.138,Y),(x,Y)])
+        else:
+            outline.append((x,back))
+        section(g,outline,z,min(3.119,Z),finish)
+        if Z>3.119:
+            cuboid(g,x,y,3.119,X,Y,Z,finish)
+    st.add(GROUP,'北高楼门廊内凹基体',g,note='沿用原楼体与勒脚的材料和上层外轮廓，首层退入，给黑石墙后的四扇门让出空间。')
+
+
 def fit(st,m):
     sc=scene('31')
     changes=sources(sc)
@@ -135,6 +163,7 @@ def fit(st,m):
     old=sc.objects[gazebo]
     delta=Vector(GAZEBO)-old.matrix_world.translation
     changes[gazebo]=copy_link(old,'六角攒尖顶亭',Matrix.Translation(delta),'保留原亭，以西侧路径和角柱位置校正落点。')
+    recessed_base(st,sc.objects[CUTS[5][0]])
     for key,label,count,spans in CUTS:
         require(key in changes,key)
         part=clone(key,PREFIX+label)

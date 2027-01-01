@@ -14,8 +14,15 @@ PLAY='北侧·小院'
 WALL=154.646
 JUT=156.663
 WEST=-186.466
-EAST=-151.921
-PORCH=-156.577
+EAST=-151.74
+PORCH=-156.405
+# Centre lines of the two jambs seen from the drive and the grass return.
+GATE_W=-150.918
+GATE_E=-148.199
+BEND=-155.284
+EDGE=163.297
+BAY=-163.058
+SETBACK=152.653
 BASE=.166
 LOW=-142.126
 
@@ -80,7 +87,7 @@ def north_wall(st,m):
     for rect in ((-185.275,-184.503,2.154,2.982),(-185.947,-185.112,6.164,6.832)):
         holes.append(rect)
         partition(k,f,m,rect,1,opaque=True)
-    holes.extend([(-164.154,-156.577,.111,3.145),(-178.053,-175.94,3.378,5.797)])
+    holes.extend([(BAY,PORCH,.111,3.145),(-178.053,-175.94,3.378,5.797)])
     gallery_wall(g,f,m,WEST,EAST-.293,.057,14.745,holes,base=3.47,depth=.359)
     stone_joints(s,f,m,WEST,EAST-.293,holes)
     for a,b in ((WEST,-159.473),(-159.473,EAST-.291)):
@@ -91,26 +98,50 @@ def north_wall(st,m):
         f.slab(g,a,b,-.182,-1.077,top-.865,top-.739,m.asphalt)
     # The two-storey corner steps out from the line of the door.
     front=Face('N',JUT)
-    holes=[(-155.061,-153.184,1.561,2.873)]
+    holes=[(-155.111,-152.974,1.561,2.953)]
     for h in (4.193,6.953,9.71,12.46,15.188):
         rect=(-155.658,-153.412,h,h+1.769)
         holes.append(rect)
         partition(k,front,m,rect,2,blind=.527,opaque=True)
     stone_joints(s,front,m,PORCH,EAST,holes)
     gallery_wall(g,front,m,PORCH,EAST-.0018,.056,18.113,holes,base=3.461)
-    partition(k,front,m,holes[0],2,blind=.751)
-    front.slab(g,PORCH+.316,EAST-.313,-.409,-.467,1.481,2.899,m.iron)
+    # Two clear lights with the ironwork behind them.
+    frame(k,front,m,holes[0],2,d=-.081,metal=m.green,glass=m.glass)
+    a,b,z,Z=holes[0]
+    front.box(k,(a+b)/2,-.104,z+.006,b-a+.042,.295,.034,m.silver)
+    front.slab(g,PORCH+.316,EAST-.313,-.409,-.467,1.481,2.995,m.blind)
+    for h in (z+.117,Z-.343,Z-.27):
+        front.box(k,(a+b)/2,-.207,h,b-a-.044,.021,.027,m.iron)
+    for j in range(8):
+        u=a+(j+.5)*(b-a)/8
+        front.box(k,u,-.207,2.233,.015,.016,1.337,m.iron)
+        for side in (-1,1):
+            for h in (2.012,2.428):
+                front.rod(k,(u,-.207,h),(u+side*.071,-.207,2.22),.009,m.iron,7)
+            front.rod(k,(u,-.207,2.55),(u+side*.034,-.207,2.495),.009,m.iron,7)
+            front.rod(k,(u,-.207,2.44),(u+side*.034,-.207,2.495),.009,m.iron,7)
+    drip=mat('北院窗台水痕',(.262,.234,.227),.44,detail=45,variation=.63,stretch=(3.,3.,.18))
+    for u,w,bottom in ((-154.221,.013,.859),(-154.234,.006,.383),(-154.246,.009,1.074)):
+        front.slab(s,u,u+w,.0035,.0004,bottom,z-.012,drip)
     coping(g,m,front,PORCH,EAST,18.093,18.826)
     # Close the stepped side, with narrow lights and four small vent openings repeated upwards.
     east=Face('E',EAST)
-    holes=[]
-    for h in (3.457,7.648,11.832,15.356):
-        rect=(147.675,149.151,h,h+2.698)
+    # Stair window seen just beyond the grass. The ground-floor lights reach
+    # almost to the plinth, while the upper ones have white spandrels.
+    holes=[(147.782,149.212,.304,3.014)]
+    frame(k,east,m,holes[0],2,(1.187,2.048),d=-.079)
+    east.slab(k,147.782,149.212,-.172,-.201,.288,3.034,m.shadow)
+    for h,top in ((3.655,7.366),(7.648,11.359),(11.832,15.159),(15.356,18.016)):
+        rect=(147.782,149.212,h,top)
         holes.append(rect)
-        frame(k,east,m,rect,2,(h+.82,h+2.172))
-        east.slab(k,147.675,149.151,-.021,-.24,h,h+.684,m.cream)
+        split=h+.831
+        pitch=(top-split)/3
+        frame(k,east,m,rect,2,(split,split+pitch,split+2*pitch))
+        east.slab(k,rect[0],rect[1],-.021,-.24,h,h+.806,m.cream)
+        east.slab(k,rect[0],rect[1],-.277,-.344,h,rect[3],m.back)
     vents(k,east,m,155.169,holes,zs=(4.254,8.454,12.655,16.697),w=.424)
     gallery_wall(g,east,m,147.421,JUT-.281,.052,18.17,holes,base=3.463)
+    stone_joints(s,east,m,147.421,JUT-.281,holes)
     coping(g,m,east,147.45,JUT-.296,18.118,18.827)
     for z in (.78,1.679,2.581):
         east.slab(g,JUT-.282,JUT+.009,.009,-.011,z,z+.126,m.silver)
@@ -121,17 +152,34 @@ def north_wall(st,m):
     coping(g,m,side,WALL-.114,JUT-.238,18.095,18.821)
     cuboid(g,PORCH+.156,WALL-.381,18.02,EAST-.171,JUT-.103,18.19,m.asphalt)
     # Recess with an everyday clear approach, without wheeled gates, loose pipes or construction props.
-    inset=Face('N',154.38)
-    x1,x2=-162.925,-158.618
-    inset.infill(g,-164.173,PORCH,.067,3.183,[(x1,x2,BASE,2.371)],m.dark,.309)
-    doors(k,inset,m,x1,x2,BASE,2.371,n=4,style='panel',metal=m.teal)
-    inset.slab(g,x1,x2,-.139,-.194,BASE,2.373,m.iron)
-    inset.slab(g,-164.158,PORCH,1.524,-.217,3.071,3.447,m.dark)
-    inset.box(g,-164.047,.169,1.582,.223,.423,3.163,m.dark)
-    # White exposed service lines and their support clips.
-    for x in (-164.874,-164.037,-172.363):
-        rainpipe(s,f,m,x,BASE,3.076)
-    f.rod(s,(-172.402,.081,3.036),(-163.882,.081,3.036),.029,m.band,12)
+    inset=Face('N',SETBACK)
+    x1,x2=-161.522,-158.099
+    door=(x1,x2,BASE,2.48)
+    inset.infill(g,BAY,PORCH,.067,3.183,[door],m.dark,.309)
+    for side in (Face('E',BAY),Face('W',PORCH)):
+        side.slab(g,SETBACK,WALL,0.,-.263,.071,3.119,m.dark)
+        for h in (.78,1.679,2.581):
+            side.slab(s,SETBACK,WALL,.008,-.011,h,h+.126,m.silver)
+    for h in (.78,1.679,2.581):
+        inset.infill(s,BAY,PORCH,h,h+.126,[door],m.silver,.015,.009)
+    stone_joints(s,inset,m,BAY,PORCH,[door])
+    doors(k,inset,m,*door,n=4,style='panel',metal=m.green,cap=.115)
+    inset.slab(g,x1,x2,-.162,-.21,BASE,2.493,m.shadow)
+    inset.slab(g,BAY,PORCH,2.269,-.217,3.036,3.447,m.dark)
+    inset.box(s,-159.44,.39,3.019,.335,.644,.05,m.cream)
+    inset.box(s,-159.44,.39,2.984,.282,.589,.024,m.fog)
+    # A pair of tall drains in the reveal and exposed return by the barred window.
+    for x in (-162.921,-162.792):
+        rainpipe(s,inset,m,x,BASE,3.029)
+        inset.rod(s,(x,.117,1.068),(x,.185,1.068),.064,m.band,14)
+        inset.rod(s,(x,.185,1.068),(x,.2,1.068),.044,m.alloy,14)
+    for x in (-165.339,-172.363):
+        rainpipe(s,f,m,x,BASE,2.823)
+    s.rod((-162.795,SETBACK+.112,2.815),(-162.795,WALL+.123,2.815),.028,m.band,12)
+    f.rod(s,(-172.402,.116,2.815),(-162.795,.116,2.815),.029,m.band,12)
+    f.rod(s,(-165.339,.116,2.815),(-165.639,.116,3.411),.026,m.band,12)
+    for v in (SETBACK+.515,SETBACK+1.339):
+        s.rod((-162.795,v,2.747),(-162.795,v,3.055),.016,m.alloy,8)
     for j in range(6):
         x=-165.239+.136*j
         f.rod(s,(x,.04,1.47),(x,.1,1.537),.009,m.alloy,6)
@@ -225,30 +273,52 @@ def arch(st,m):
     """Only the permanent green round columns carry the curved canopy."""
     g,s,k=Shape(),Shape(),Shape()
     x,X,y,Y=-165.1,-154.33,154.561,162.036
-    teal=mat('雨棚圆柱青灰漆',(.09,.253,.262),.458,.16,detail=69,variation=.14)
-    board=glazing('旧阳光板',(.457,.322,.142),.442,.316)
+    teal=mat('雨棚圆柱青灰漆',(.169,.326,.358),.458,.16,detail=69,variation=.19)
+    board=glazing('旧阳光板',(.578,.486,.217),.684,.316)
+    fascia=mat('弧棚侧梁浅青面漆',(.18,.249,.258),.544,.25,detail=39,variation=.31)
     rust=mat('雨棚压条铜色',(.215,.129,.081),.52,.24,detail=90)
     def top(i):
         a=i/32
         return x+(X-x)*a,4.746-.94*(2*a-1)**2
+    # Light yellow, weathered translucent sheets. Use the panel's own shader
+    # so daylight filtering through the canopy does not darken like coated glass.
+    for n in board.node_tree.nodes:
+        if n.type=='BSDF_PRINCIPLED':
+            n.inputs['Metallic'].default_value=.11
+            n.inputs['Emission Color'].default_value=(.672,.546,.301,1.)
+            n.inputs['Emission Strength'].default_value=.165
     for i in range(32):
         a,z=top(i)
         b,Z=top(i+1)
-        s.solid([(a,y,z),(b,y,Z),(b,Y,Z),(a,Y,z)],[(0,1,2,3)],board)
+        # A step in the wall interrupts the first two bows. Split the crossing
+        # bay at the jamb so that the sheet terminates on both faces.
+        v0=JUT+.003
+        if a<PORCH:
+            c=min(b,PORCH)
+            h=z+(Z-z)*(c-a)/(b-a)
+            s.solid([(a,y,z),(c,y,h),(c,v0,h),(a,v0,z)],[(0,1,2,3)],board)
+            for v in (y+.135,(y+v0)/2):
+                beam(g,(a,v,z-.07),(c,v,h-.07),.084,.118,m.green)
+        s.solid([(a,v0,z),(b,v0,Z),(b,Y,Z),(a,Y,z)],[(0,1,2,3)],board)
         if i%4==0:
-            g.box(a,(y+Y)/2,z-.029,.066,Y-y,.067,m.green)
-            k.box(a,(y+Y)/2,z+.016,.043,Y-y,.016,rust)
-        for j in range(7):
-            v=y+.044+(Y-y-.088)*j/6
+            start=y if a<PORCH else v0
+            g.box(a,(start+Y)/2,z-.029,.066,Y-start,.067,m.green)
+            k.box(a,(start+Y)/2,z+.016,.043,Y-start,.016,rust)
+        for j in range(6):
+            v=v0+.044+(Y-v0-.088)*j/5
             beam(g,(a,v,z-.07),(b,v,Z-.07),.084,.118,m.green)
-    for a in (x,X):
-        g.box(a,(y+Y)/2,3.736,.091,Y-y,.149,m.green)
-    for a in (-154.623,-164.59):
+    for a,start in ((x,y),(X,JUT)):
+        g.box(a,(start+Y)/2,3.736,.091,Y-start,.149,fascia)
+        g.box(a,(start+Y)/2,3.811,.098,Y-start,.012,rust)
+        for j in range(1,10):
+            v=start+(Y-start)*j/10
+            g.box(a,v,3.765,.093,.009,.091,rust)
+    for a,start in ((-154.951,JUT),(-164.59,y)):
         z=top(32*(a-x)/(X-x))[1]
-        g.rod((a,161.457,.071),(a,161.457,z-.117),.113,teal,24)
-        g.rod((a,161.457,.103),(a,161.457,.195),.13,m.green,24)
-        g.box(a,161.457,z-.114,.381,.36,.097,m.green)
-        g.box(a,(y+Y)/2,z-.091,.113,Y-y,.122,m.green)
+        g.rod((a,161.519,.071),(a,161.519,z-.117),.113,teal,24)
+        g.rod((a,161.519,.103),(a,161.519,.195),.13,m.green,24)
+        g.box(a,161.519,z-.114,.381,.36,.097,m.green)
+        g.box(a,(start+Y)/2,z-.091,.113,Y-start,.122,m.green)
     st.add(PLAY,'弧形雨棚固定青色圆柱与曲梁',g)
     st.add(PLAY,'雨棚半透阳光板',s)
     st.add(PLAY,'顶板接缝压条',k)
@@ -293,6 +363,44 @@ def edging(g,m,x,y,z,turn=0.,r=.333):
                 beam(g,pt(u,dy-.017,r+.051),pt(u+.034,dy+.017,r+.051),.009,.007,tyre)
 
 
+def garden_gate(g,s,m):
+    """The grass fence makes a rounded return. Its short leaf folds back clear of the drive."""
+    z,h=.133,.882
+    r=BEND-PORCH
+    cy=EDGE-r
+    fence(s,m,Face('E',PORCH),JUT,cy,z,h)
+    fence(s,m,Face('N',EDGE),BEND,GATE_W,z,h)
+    fence(s,m,Face('N',163.231),GATE_E,-141.137,z,h)
+    arc=[(BEND+r*cos(pi*(1-i/28)),cy+r*sin(pi*(1-i/28))) for i in range(15)]
+    for i,(a,b) in enumerate(zip(arc,arc[1:])):
+        s.rod((*a,z+h),(*b,z+h),.028,m.sea,12)
+        for level in (z+.078,z+h-.164):
+            beam(s,(*a,level),(*b,level),.032,.035,m.sea)
+        if i:
+            s.box(*a,z+(h-.086)/2,.021,.024,h-.242,m.sea)
+    # A low threshold only in the clear opening. Curb and rail stop at each jamb.
+    section(g,arc+[(PORCH,EDGE)],.097,.14,m.paving[2])
+    cuboid(g,GATE_W,163.154,.097,GATE_E,163.384,.129,m.rise)
+    # A second line of metalwork is visible along the fixed run on its grass side.
+    f=Face('N',EDGE-.126)
+    a,b=GATE_W-1.339,GATE_W-.021
+    for u in (a,b):
+        f.box(s,u,0,.586,.035,.044,.809,m.sea)
+    for t in (.199,.817,.974):
+        f.box(s,(a+b)/2,0,t,b-a,.044,.034,m.sea)
+    f.rod(s,(a-.017,0,.982),(b+.017,0,.982),.023,m.sea,12)
+    for u in (a-.017,b+.017):
+        f.rod(s,(u-.003,0,.982),(u+.003,0,.982),.024,m.sea,12)
+    for j in range(1,10):
+        f.box(s,a+(b-a)*j/10,0,.507,.022,.027,.595,m.sea)
+    for t in (.271,.793):
+        f.box(s,b,.063,t,.051,.14,.069,m.sea)
+        f.rod(s,(b+.024,.058,t-.045),(b+.024,.058,t+.045),.013,m.steel,10)
+        for v in (.016,.107):
+            for hh in (t-.019,t+.019):
+                f.rod(s,(b+.024,v,hh),(b+.03,v,hh),.005,m.steel,8)
+
+
 def yard(st,m):
     g,s,k=Shape(),Shape(),Shape()
     rubber=mat('后院红色胶面',(.349,.075,.049),.825,detail=93,variation=.36)
@@ -302,27 +410,27 @@ def yard(st,m):
     for x,X,y,Y in ((PORCH,EAST,JUT,163.25),(EAST,-141.03,147.493,163.25)):
         cuboid(g,x,y,-.079,X,Y,.128,grass)
     garden(st,m,g,k,grass)
-    cuboid(g,-180.843,154.595,.026,-164.128,163.251,BASE,rubber)
-    cuboid(g,-164.129,154.312,-.036,PORCH,163.393,BASE,m.paving[2])
+    cuboid(g,-180.843,154.595,.026,BAY,163.251,BASE,rubber)
+    cuboid(g,BAY,SETBACK-.048,-.036,PORCH,163.393,BASE,m.paving[2])
+    for x,y,r,finish in ((-157.449,159.904,.113,m.iron),(-157.381,159.63,.102,m.green)):
+        g.rod((x,y,BASE-.02),(x,y,BASE+.002),r,finish,24)
+        g.rod((x,y,BASE+.002),(x,y,BASE+.004),r*.81,finish,24)
     cuboid(g,-198.433,163.25,-.141,-135.05,167.27,.117,m.asphalt)
-    for y in (163.499,167.045):
-        g.box(-162.914,y,.117,55.702,.064,.005,m.cream)
-    for a,b in ((-190.775,-164.126),(PORCH,-141.03)):
+    g.box(-162.914,167.045,.117,55.702,.064,.005,m.cream)
+    for a,b in ((-190.775,BAY),(BEND,GATE_W),(GATE_E,-141.03)):
         n=ceil(b-a)
         for j in range(n):
             dx=(b-a)/n
-            g.box(a+dx*(j+.5),163.284,.106,dx-.006,.13,.153,m.rise)
-    # Short return against the plinth, two low hinged gates and a break at the pedestrian entrance.
-    for f,a,b in ((Face('E',PORCH),JUT,162.89),(Face('W',-164.129),154.701,163.133),
-                  (Face('N',163.148),-180.697,-171.293),(Face('N',163.148),-171.226,-164.122),
+            g.box(a+dx*(j+.5),163.284,.066,dx-.006,.13,.153,m.rise)
+    garden_gate(g,s,m)
+    for f,a,b in ((Face('W',BAY),154.701,163.148),
+                  (Face('N',163.148),-180.697,-171.293),(Face('N',163.148),-171.226,BAY),
                   (Face('W',-180.719),159.58,163.149),(Face('W',-180.719),156.708,158.454),
-                  (Face('N',163.117),PORCH,-153.464),(Face('N',163.117),-151.493,-141.137),
-                  (Face('E',-141.132),147.496,163.112)):
-        fence(s,m,f,a,b,.14)
-    for x in (-171.26,-153.46):
-        for h in (.372, .892):
-            s.box(x,163.141,h,.164,.037,.073,m.sea)
-            s.rod((x,163.159,h-.063),(x,163.159,h+.063),.015,m.steel)
+                  (Face('E',-141.132),147.496,163.231)):
+        fence(s,m,f,a,b,BASE,.922)
+    for h in (.372,.832):
+        s.box(-171.26,163.141,h,.164,.037,.073,m.sea)
+        s.rod((-171.26,163.159,h-.063),(-171.26,163.159,h+.063),.015,m.steel)
     st.add(PLAY,'后院草坪与红色胶地',g)
     st.add(PLAY,'固定孔雀绿围栏及小门',s)
     st.add(PLAY,'草地半埋胎边界',k,note='草坪转角和轮胎方向根据树位、台阶和路缘拟合，个数与间距为近似。')

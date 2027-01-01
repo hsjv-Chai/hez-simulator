@@ -314,4 +314,25 @@ def verify_north(sc):
             test(Vector((x,y,.117+(j+1)*(3.382-.117)/20)))
     for x in (-177.266,-176.756,-176.173):
         test(Vector((x,155.694,3.382)))
-    return dict(north_drive_samples=route,rear_stair_samples=count-route)
+    # Keep these observations independent of the fence generator. A clear ray
+    # alone would also pass if the rail or its folded leaf went missing.
+    gate=surface(sc,'固定孔雀绿围栏及小门')
+    for point in [(-150.918,163.297,1.015),(-148.199,163.231,1.015),
+                  (-152.257,163.171,.974),(-156.405,162.176,1.015)]:
+        require(gate.find_nearest(Vector(point),.05)[0] is not None,('North garden fence',point))
+    rays=0
+    for x in (-150.52,-149.56,-148.59):
+        for h in (.52,.91):
+            hit=floor.ray_cast(Vector((x,164.,h)),Vector((0.,-1.,0.)),2.)[0]
+            require(hit is None,('North garden gate obstructed',x,h,hit))
+            rays+=1
+    # The four doors are at the back of a recess, about two metres behind
+    # the front granite. Check each leaf through the open porch.
+    porch=surface(sc,'北高楼原屋面及背墙','北高楼门廊内凹基体',
+                  '北墙黑石凹口与高翼转角','北侧青绿实门及三面开窗',
+                  '固定孔雀绿围栏及小门','弧形雨棚固定青色圆柱与曲梁')
+    for x in (-161.1,-160.24,-159.38,-158.52):
+        p=porch.ray_cast(Vector((x,162.,1.42)),Vector((0.,-1.,0.)),10.)[0]
+        require(p is not None and abs(p.y-152.58)<.12,('Recessed porch',x,p))
+    return dict(north_drive_samples=route,rear_stair_samples=count-route,north_gate_rays=rays,
+                north_porch_leaves=4)
