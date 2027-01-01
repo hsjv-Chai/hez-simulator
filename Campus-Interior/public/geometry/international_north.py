@@ -3,7 +3,7 @@
 from math import pi,sin,cos,ceil
 from kit import Shape
 from survey_parts import cuboid,beam,section
-from international_parts import Face, gallery_wall, frame, partition, doors, mat, glazing, rail
+from international_parts import Face, gallery_wall as outer_wall, frame, partition, doors, mat, glazing, rail
 from international_street import vents, bars, squares
 from international_wings import rainpipe, coping
 from international_link import sail, FLOOR, B
@@ -27,6 +27,11 @@ BASE=.166
 LOW=-142.126
 
 
+def gallery_wall(g,f,m,a,b,z,Z,holes=(),base=3.17,depth=.282):
+    outer_wall(g,f,m,a,b,z,Z,holes,base,depth)
+    f.infill(g,a,b,z,Z,holes,m.cream,.014,-depth+.003)
+
+
 def low_wing(st,m):
     """Four paired banks to east and south. Dark polished base and pale spandrels."""
     g,s,p=Shape(),Shape(),Shape()
@@ -43,10 +48,9 @@ def low_wing(st,m):
                 frame(s,f,m,(x-.361,x+.361,4.32,6.496),1,(5.09,5.693))
                 f.slab(s,x-.361,x+.361,-.029,-.24,6.493,6.76,m.brick)
                 partition(s,f,m,(x-.361,x+.361,6.757,7.393),1,blind=.922 if x>u else .758)
-                f.slab(s,x-.354,x+.354,-.271,-.331,4.31,6.512,m.back)
             rec=u-.659,u+.659,.314,2.802
             holes.append(rec)
-            partition(s,f,m,rec,1,(1.103,),grille=True,blind=.91)
+            partition(s,f,m,rec,1,(1.103,),grille=True,blind=.18)
         gallery_wall(g,f,m,a,b,.054,8.2,holes,base=3.392)
         for u,v in zip(centres,centres[1:]):
             q=(u+v)*.5
@@ -57,7 +61,6 @@ def low_wing(st,m):
     f=Face('W',-155.478)
     gallery_wall(g,f,m,134.616,B+.098,.054,8.222)
     cuboid(g,-155.451,134.643,3.195,LOW-.115,147.339,3.375,m.back)
-    cuboid(g,-155.377,136.673,.137,LOW-2.605,146.271,8.131,m.back)
     rainpipe(p,Face('S',134.432),m,-155.266,FLOOR,8.638)
     st.add(GROUP,'北侧矮翼深灰基座与砖墙',g)
     st.add(GROUP,'矮翼竖窗白裙与上亮',s)
@@ -80,20 +83,30 @@ def north_wall(st,m):
     holes=[(-171.088,-169.213,BASE,2.874)]
     for x in (-173.843,-166.507):
         bars(k,f,m,x,1.935,holes,z=1.047,Z=2.891)
-    doors(k,f,m,-171.088,-169.213,BASE,2.514,style='solid',metal=m.teal)
+    doors(k,f,m,-171.088,-169.213,BASE,2.514,style='slit',metal=m.teal)
     f.slab(k,-171.088,-169.213,-.014,-.103,2.514,2.875,m.teal)
     f.box(k,-170.15,.001,2.538,1.779,.037,.039,m.green)
-    squares(k,f,m,holes,(-174.123,-170.719,-167.322,-162.197),1.766,first=4.629,pitch=3.705,H=1.826)
+    # Two lights beside the padded room's green door. The upper floors have three
+    # square lights west of the rainwater stack and two east of it.
+    squares(k,f,m,holes,(-173.608,-169.349),1.817,first=4.597,H=1.826,high=1)
+    squares(k,f,m,holes,(-174.123,-170.719,-167.322),1.766,first=8.334,pitch=3.705,H=1.826,high=2)
+    squares(k,f,m,holes,(-161.009,-158.258),1.522,first=8.334,pitch=3.705,H=1.826,high=2)
     for rect in ((-185.275,-184.503,2.154,2.982),(-185.947,-185.112,6.164,6.832)):
         holes.append(rect)
         partition(k,f,m,rect,1,opaque=True)
     holes.extend([(BAY,PORCH,.111,3.145),(-178.053,-175.94,3.378,5.797)])
+    # The clerestories above the low basins are visible from the landing.
+    for u in (-159.815,-159.196,-158.245,-157.626):
+        rec=(u-.228,u+.228,5.537,6.041)
+        holes.append(rec)
+        frame(k,f,m,rec,1,d=-.183,metal=m.green,rim=.031)
+    holes.append((PORCH+.267,EAST-.289,.125,14.767))
     gallery_wall(g,f,m,WEST,EAST-.293,.057,14.745,holes,base=3.47,depth=.359)
     stone_joints(s,f,m,WEST,EAST-.293,holes)
     for a,b in ((WEST,-159.473),(-159.473,EAST-.291)):
         top=15.417 if a==WEST else 18.815
         if top>16:
-            f.slab(g,a,b,0.,-.36,14.732,18.289,m.brick)
+            f.slab(g,a,PORCH+.267,0.,-.36,14.732,18.289,m.brick)
         coping(g,m,f,a,b,14.674 if top<16 else 18.199,top)
         f.slab(g,a,b,-.182,-1.077,top-.865,top-.739,m.asphalt)
     # The two-storey corner steps out from the line of the door.
@@ -102,14 +115,13 @@ def north_wall(st,m):
     for h in (4.193,6.953,9.71,12.46,15.188):
         rect=(-155.658,-153.412,h,h+1.769)
         holes.append(rect)
-        partition(k,front,m,rect,2,blind=.527,opaque=True)
+        partition(k,front,m,rect,2,blind=.103)
     stone_joints(s,front,m,PORCH,EAST,holes)
     gallery_wall(g,front,m,PORCH,EAST-.0018,.056,18.113,holes,base=3.461)
     # Two clear lights with the ironwork behind them.
     frame(k,front,m,holes[0],2,d=-.081,metal=m.green,glass=m.glass)
     a,b,z,Z=holes[0]
     front.box(k,(a+b)/2,-.104,z+.006,b-a+.042,.295,.034,m.silver)
-    front.slab(g,PORCH+.316,EAST-.313,-.409,-.467,1.481,2.995,m.blind)
     for h in (z+.117,Z-.343,Z-.27):
         front.box(k,(a+b)/2,-.207,h,b-a-.044,.021,.027,m.iron)
     for j in range(8):
@@ -130,7 +142,6 @@ def north_wall(st,m):
     # almost to the plinth, while the upper ones have white spandrels.
     holes=[(147.782,149.212,.304,3.014)]
     frame(k,east,m,holes[0],2,(1.187,2.048),d=-.079)
-    east.slab(k,147.782,149.212,-.172,-.201,.288,3.034,m.shadow)
     for h,top in ((3.655,7.366),(7.648,11.359),(11.832,15.159),(15.356,18.016)):
         rect=(147.782,149.212,h,top)
         holes.append(rect)
@@ -138,7 +149,6 @@ def north_wall(st,m):
         pitch=(top-split)/3
         frame(k,east,m,rect,2,(split,split+pitch,split+2*pitch))
         east.slab(k,rect[0],rect[1],-.021,-.24,h,h+.806,m.cream)
-        east.slab(k,rect[0],rect[1],-.277,-.344,h,rect[3],m.back)
     vents(k,east,m,155.169,holes,zs=(4.254,8.454,12.655,16.697),w=.424)
     gallery_wall(g,east,m,147.421,JUT-.281,.052,18.17,holes,base=3.463)
     stone_joints(s,east,m,147.421,JUT-.281,holes)
@@ -164,7 +174,6 @@ def north_wall(st,m):
         inset.infill(s,BAY,PORCH,h,h+.126,[door],m.silver,.015,.009)
     stone_joints(s,inset,m,BAY,PORCH,[door])
     doors(k,inset,m,*door,n=4,style='panel',metal=m.green,cap=.115)
-    inset.slab(g,x1,x2,-.162,-.21,BASE,2.493,m.shadow)
     inset.slab(g,BAY,PORCH,2.269,-.217,3.036,3.447,m.dark)
     inset.box(s,-159.44,.39,3.019,.335,.644,.05,m.cream)
     inset.box(s,-159.44,.39,2.984,.282,.589,.024,m.fog)
@@ -193,8 +202,13 @@ def north_wall(st,m):
 def service_stairs(st,m):
     g,s=Shape(),Shape()
     f=Face('N',WALL)
-    doors(s,f,m,-178.052,-175.941,3.379,5.798,style='panel')
-    f.slab(g,-178.051,-175.939,-.156,-.326,3.351,5.838,m.shadow)
+    # Keep this exterior door closed. Its relation to the padded room is plausible,
+    # but the camera never went through it. Glazed upper lights replace the old dark fill.
+    for x,X in ((-178.052,-176.998),(-176.994,-175.941)):
+        f.slab(s,x,X,-.05,-.129,3.379,4.494,m.teal)
+        frame(s,f,m,(x,X,4.488,5.798),1,(5.315,),d=-.089,metal=m.green,glass=m.fog)
+        f.box(s,(x+X)/2,-.131,4.076,X-x-.131,.026,.652,m.green)
+    f.slab(g,-178.051,-175.939,-.038,-.417,3.336,3.661,m.rise)
     f.slab(g,-178.244,-175.28,2.442,-.133,5.888,6.153,m.cream)
     x,end=-185.196,-177.829
     high=3.382
@@ -263,7 +277,6 @@ def west_return(st,m):
     south=Face('S',B)
     gallery_wall(g,south,m,WEST+.282,-183.599,.05,14.673,base=3.468)
     coping(g,m,south,WEST+.283,-183.599,14.618,15.471)
-    cuboid(g,WEST+.321,B+.353,.083,-183.567,WALL-.208,14.684,m.back)
     cuboid(g,WEST+.098,B+.192,14.50,-183.612,WALL-.246,14.72,m.asphalt)
     st.add(GROUP,'北翼西侧转角',g)
     st.add(GROUP,'西侧分格窗与底层防护',k)

@@ -8,6 +8,11 @@ GROUND, DECK = .115, 3.055
 W, E = -188.36, -170.76  # masonry, inside faces of the two teaching wings
 YARD, NORTH = 85.95, 93.16
 RAIL = -182.08
+# Rectified from the bamboo court. Two wide barred lights, rain pipe, door and plain light.
+# Interior and exterior share the apertures. Values are approximate, fitted to the existing court.
+BAMBOO_LIGHTS = ((69.013,72.891,1.022,2.477),(75.651,79.553,1.022,2.477),
+                 (82.958,84.987,1.077,2.371))
+BAMBOO_DOOR = (81.252,82.242,.161,2.419)
 
 
 def mat(name, rgb, rough=.6, metal=0., detail=0., variation=.19, stretch=(1.,1.,1.)):
@@ -41,10 +46,17 @@ def glazing(key, tint, clarity=.75, rough=.09):
     fade.operation = 'MULTIPLY_ADD'
     fade.inputs[1].default_value = -clarity
     fade.inputs[2].default_value = clarity
+    # A single sheet has air on both sides. A bare Fresnel node treats a backface
+    # as exiting solid glass and goes opaque just past 42 degrees. Keep the street
+    # response, but remove that spurious internal reflection from the room side.
+    geom = node('NewGeometry', -610, 1084)
+    side = node('MixRGB', 6, 804)
+    side.inputs[2].default_value = (clarity, clarity, clarity, 1.)
     mix = node('MixShader', 300, 365)
     mix.name = 'ib_glass'
     out.location = 535, 365
-    for a,b in ((fresnel.outputs[0],fade.inputs[0]),(fade.outputs[0],mix.inputs[0]),
+    for a,b in ((fresnel.outputs[0],fade.inputs[0]),(geom.outputs['Backfacing'],side.inputs[0]),
+                (fade.outputs[0],side.inputs[1]),(side.outputs[0],mix.inputs[0]),
                 (bs.outputs[0],mix.inputs[1]),(transparent.outputs[0],mix.inputs[2]),
                 (mix.outputs[0],out.inputs[0])):
         tree.links.new(a,b)
@@ -233,7 +245,15 @@ def doors(g,f,m,a,b,z,Z,*,n=2,metal=None,d=-.076,style='clear',cap=.074):
         hand=1 if i%2==0 else -1
         handle=X-.115 if hand>0 else x+.115
         hinge=x if hand>0 else X
-        if style=='solid':
+        if style=='slit':
+            v=handle-hand*.121
+            lo,hi=Z-1.107,Z-.276
+            f.infill(g,x,X,z,Z,[(v-.102,v+.102,lo,hi)],metal,.049,d+.028)
+            frame(g,f,m,(v-.102,v+.102,lo,hi),1,(),d,m.iron,m.glass,.021,.056)
+            f.box(g,(x+X)/2,d+.036,z+.93,X-x,.016,.032,metal)
+            f.rod(g,(handle,d-.015,z+1.04),(handle,d-.101,z+1.04),.014,m.steel)
+            f.rod(g,(handle,d-.101,z+1.04),(handle-.126*hand,d-.101,z+1.04),.013,m.black)
+        elif style=='solid':
             f.slab(g,x,X,d+.028,d-.02,z,Z,metal)
             v=handle-hand*.073
             f.box(g,v,d+.029,Z-.655,.158,.017,.934,m.iron)
@@ -254,7 +274,7 @@ def doors(g,f,m,a,b,z,Z,*,n=2,metal=None,d=-.076,style='clear',cap=.074):
         for h in (.235,(Z-z)*.5,Z-z-.225):
             f.box(g,hinge,d+.053,z+h,.077,.025,.071,m.steel)
             f.rod(g,(hinge,d+.073,z+h-.045),(hinge,d+.073,z+h+.045),.011,m.alloy)
-        if style in ('panel','clear','solid'):
+        if style in ('panel','clear','solid','slit'):
             f.box(g,handle,d+.058,z+1.021,.036,.025,.195,m.iron)
             f.rod(g,(handle,d+.064,z+1.04),(handle,d+.119,z+1.04),.012,m.steel)
             f.rod(g,(handle,d+.119,z+1.04),(handle-.122*hand,d+.119,z+1.04),.012,m.black)

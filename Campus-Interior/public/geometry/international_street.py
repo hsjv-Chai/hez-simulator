@@ -2,7 +2,7 @@
 """The staggered classroom fronts and translucent stair lantern facing the blue lane."""
 from kit import Shape
 from survey_parts import cuboid
-from international_parts import Face, E, frame, doors, partition, gallery_wall, mat, masonry, glazing
+from international_parts import Face, E, frame, doors, partition, gallery_wall as outer_wall, mat, masonry, glazing
 from international_wings import END, ELBOW, LEVELS, glazed_bay, coping, rainpipe
 
 OUTER='东沿·教室与楼梯'
@@ -18,6 +18,12 @@ HALL_BACK=-164.937
 ROOF=14.69
 
 
+def gallery_wall(g,f,m,a,b,z,Z,holes=()):
+    outer_wall(g,f,m,a,b,z,Z,holes)
+    # The classrooms and stair returns have a plastered back to the brick facing.
+    f.infill(g,a,b,z,Z,holes,m.cream,.012,-.28)
+
+
 def vents(g,f,m,u,holes,zs=(5.278,9.176,13.075),w=.407):
     for z in zs:
         for x in (u-.292,u+.292):
@@ -25,7 +31,6 @@ def vents(g,f,m,u,holes,zs=(5.278,9.176,13.075),w=.407):
                 rec=(x-w*.5,x+w*.5,h,h+.379)
                 holes.append(rec)
                 frame(g,f,m,rec,1,d=-.179,rim=.029)
-                f.slab(g,rec[0],rec[1],-.296,-.326,h,h+.379,m.shadow)
 
 
 def bars(g,f,m,x,w,holes,*,z=1.17,Z=2.788,wide=False,cols=2):
@@ -40,7 +45,7 @@ def bars(g,f,m,x,w,holes,*,z=1.17,Z=2.788,wide=False,cols=2):
     if wide:
         for sign in (-1,1):
             f.box(g,x+sign*(w+ext)*.5,-.14,(z+Z)/2,ext,.24,Z-z,tile)
-    partition(g,f,m,(left,right,z,Z),cols,(),grille=True,opaque=True)
+    partition(g,f,m,(left,right,z,Z),cols,(),grille=True)
 
 
 def squares(g,f,m,holes,centres,w=1.732,*,first=4.294,pitch=3.878,H=1.764,high=3):
@@ -50,8 +55,8 @@ def squares(g,f,m,holes,centres,w=1.732,*,first=4.294,pitch=3.878,H=1.764,high=3
             rec=centre-w/2,centre+w/2,z,z+H
             holes.append(rec)
             # Ash green mullions, low opening transom, grey blinds at different heights.
-            blind=(0,.86,.945,.54,0,.312,0)[(3*j+i+i*j)%7]
-            partition(g,f,m,rec,2,(z+H*.305,),blind=blind,opaque=True)
+            blind=(0,.16,.295,.14,0,.122,0)[(3*j+i+i*j)%7]
+            partition(g,f,m,rec,2,(z+H*.305,),blind=blind)
             f.box(g,centre,-.127,z+.011,w+.064,.299,.042,m.silver)
 
 
@@ -62,7 +67,6 @@ def return_lights(g,f,m,holes,x,w=1.87):
         f.slab(g,a,b,-.021,-.28,h,h+.696,m.cream)
         rect=a,b,h+.677,h+2.906
         frame(g,f,m,rect,2,(h+1.339,h+2.432),rim=.036)
-        f.slab(g,a,b,-.369,-.511,h+.677,h+2.908,m.back)
         f.box(g,x,-.041,h+.71,w+.029,.215,.052,m.band)
 
 
@@ -74,14 +78,17 @@ def east_portico(st,m,a,b,side):
     door=Face('E',pocket)
     x=(a+b)*.5
     holes=[(x-.909,x+.909,.159,2.56)]
-    door.infill(g,a,b,.044,3.284,holes,m.cream)
+    start,end=(a,62.89) if side<0 else (98.244,b)
+    door.infill(g,start,end,.044,3.284,holes,m.cream)
+    # Ground-level shoulder turns around the stair rather than closing its first flight.
+    ret=Face('S' if side<0 else 'N',end if side<0 else start)
+    ret.slab(g,pocket,TIP,.018,-.121,.157,3.184,m.cream)
     doors(s,door,m,*holes[0],style='panel',metal=m.teal)
-    door.slab(g,x-.909,x+.909,-.205,-.241,.151,2.592,m.iron)
     for sign in (-1,1):
         u=x+sign*.419
         door.box(g,u,-.076,.453,.679,.035,.472,m.teal)
-    cuboid(g,pocket,a,.056,TIP+.469,b,.166,m.ground)
-    for u in (a+.092,b-.099):
+    cuboid(g,pocket,start,.056,TIP+.469,end,.166,m.ground)
+    for u in (start+.092,end-.099):
         f.box(g,u,(pocket-TIP)*.5,1.649,.212,TIP-pocket,3.093,m.dark)
     # The west side is part of the stair tower. Side returns overhang the granite plinth.
     for i,z in enumerate((3.185,7.103,11.021)):
@@ -89,7 +96,8 @@ def east_portico(st,m,a,b,side):
         hi=z+3.821
         if i==2:
             hi=14.856
-        f.slab(g,a,b,.061,-(TIP-pocket+.243),z-.039,lo,m.cream)
+        f.slab(g,a,b,.061,-.227,z-.039,lo,m.cream)
+        f.slab(g,start,end,-.225,-(TIP-pocket+.243),z-.039,z+.126,m.cream)
         u=b-2.289 if side<0 else a+2.289
         f.slab(g,u-.243,u+.239,.057,-.374,z+.121,hi,m.cream)
         for p,q in ((a,u-.235),(u+.235,b)):
@@ -100,7 +108,6 @@ def east_portico(st,m,a,b,side):
             glazed_bay(s,face,m,CORNER,TIP,lo+.341,hi,2)
     f.slab(g,a-.031,b+.043,.067,-(TIP-pocket+.168),14.809,15.485,m.cream)
     f.slab(g,a-.058,b+.073,.112,-(TIP-pocket+.211),15.483,15.539,m.band)
-    f.slab(g,a,b,pocket-TIP,pocket-TIP-.219,3.284,14.867,m.back)
     f.slab(k,a,b,-.338,-.344,14.474,14.829,m.blind)
     rainpipe(k,Face('E',CORNER),m,a-.126,.102,15.225)
     key='南' if side<0 else '北'
@@ -132,7 +139,7 @@ def south_end(st,m):
     for z in (1.941,3.785,5.641,7.494,9.352,11.206,13.059):
         rect=(66.174,66.742,z,z+1.226)
         holes.append(rect)
-        partition(k,f,m,rect,1,(z+.561,),opaque=True)
+        partition(k,f,m,rect,1,(z+.561,))
     gallery_wall(g,f,m,65.122,INNER,.035,ROOF,holes)
     coping(g,m,f,65.127,INNER)
     f=Face('N',INNER)
@@ -144,10 +151,8 @@ def south_end(st,m):
     return_lights(k,f,m,holes,-143.904,1.892)
     gallery_wall(g,f,m,LINE,CORNER-.278,.04,ROOF,holes)
     coping(g,m,f,LINE,CORNER-.233)
-    # Preserve roof plant. Support it at the recorded level and retain a short stair head behind the front.
-    for z in (3.314,7.18,11.071,14.669):
-        cuboid(s,ELBOW+.065,FRONT+.048,z-.187,CORNER-.043,INNER-.042,z,m.back if z<14 else m.asphalt)
-    cuboid(s,ELBOW+.319,56.16,3.25,ELBOW+.51,60.477,14.624,m.back)
+    # Interior slabs stop at the stair voids in ib_teaching. Keep the surveyed roof.
+    cuboid(s,ELBOW+.065,FRONT+.048,14.482,CORNER-.043,INNER-.042,14.669,m.asphalt)
     for u in (-154.076,-150.916):
         cuboid(s,u-.43,67.784,14.646,u+.408,68.904,14.686,m.silver)
     cuboid(s,-153.452,52.948,14.646,-149.178,56.932,16.12,m.brick)
@@ -162,7 +167,7 @@ def south_end(st,m):
 
 
 def glass_bricks(k,f,m,a,b,short=False):
-    block=glazing('玻璃砖·灰白',(.318,.341,.331),.29,.185)
+    block=glazing('玻璃砖·灰白',(.48,.584,.554),.77,.18)
     frost=mat('玻璃砖·边缝',(.632,.644,.615),.627)
     n=round((b-a)/.196)
     w=(b-a)/n
@@ -170,7 +175,6 @@ def glass_bricks(k,f,m,a,b,short=False):
     for z,Z in (levels[:1] if short else levels):
         count=round((Z-z)/.195)
         h=(Z-z)/count
-        f.slab(k,a,b,-.131,-.196,z,Z,m.iron)
         for j in range(n+1):
             f.box(k,a+j*w,-.065,(z+Z)*.5,.012,.143,Z-z,frost)
         for i in range(count+1):
@@ -187,7 +191,7 @@ def glass_bricks(k,f,m,a,b,short=False):
 
 
 def stair(st,m):
-    g,k,s=Shape(),Shape(),Shape()
+    g,k=Shape(),Shape()
     X=-149.222
     a,b=77.885,81.947
     for face in (Face('S',a),Face('N',b)):
@@ -213,18 +217,8 @@ def stair(st,m):
     coping(g,m,f,a,b,14.569,15.619)
     f.box(g,(a+b)/2,.018,13.807,b-a-.372,.153,.066,m.band)
     cuboid(g,LINE,a+.102,14.584,X-.18,b-.108,14.734,m.asphalt)
-    # Only the visible zigzag behind the landing windows. No inferred access through the interior.
-    for j in range(3):
-        z=2.31+j*3.581
-        cuboid(s,X-1.676,a+.26,z-.161,X-.184,b-.22,z,m.cream)
-        for i in range(12):
-            x=X-1.615-i*.26
-            h=i*1.7905/12
-            cuboid(s,x-.26,a+.21,z+h-.221,x,a+1.935,z+h,m.cream)
-            cuboid(s,x-.26,b-1.939,z-h-.204,x,b-.245,z-h,m.cream)
     st.add(OUTER,'东院外凸梯间侧墙与收顶',g)
     st.add(OUTER,'梯间三层白眉落地窗与侧窗',k)
-    st.add(OUTER,'梯间透窗可见折线',s,note='玻璃后可见斜梯，踏步、宽度和深度暂按立面推定，未接入室内动线。')
 
 
 def lightwell(st,m):
@@ -238,13 +232,13 @@ def lightwell(st,m):
             z=4.211+3.722*i
             rect=(x-.812,x+.812,z,z+2.238)
             holes.append(rect)
-            partition(k,f,m,rect,2,(z+1.607,),blind=.251,opaque=True)
+            partition(k,f,m,rect,2,(z+1.607,),blind=.251)
             f.box(k,x,-.036,z,1.829,.264,.09,m.band)
         if start==INNER:
             bars(k,f,m,71.325,2.741,holes,cols=3)
         else:
             holes.append((86.648,89.63,.158,2.832))
-            f.slab(g,86.646,89.635,-.026,-.345,.159,2.838,m.brick)
+            f.infill(g,86.646,89.635,.159,2.838,[(87.342,88.915,.181,2.453)],m.brick,.319,-.026)
             doors(k,f,m,87.342,88.915,.217,2.453,style='panel',d=.022)
             f.slab(g,87.14,89.046,.296,-.217,.103,.218,m.step)
             rainpipe(k,f,m,92.165,.145,14.806)
@@ -274,7 +268,7 @@ def rear_end(st,m):
         z=1.947+i*1.844
         rec=(93.362,93.878,z,z+1.182)
         holes.append(rec)
-        partition(k,f,m,rec,1,(z+.477,),opaque=True)
+        partition(k,f,m,rec,1,(z+.477,))
     gallery_wall(g,f,m,REAR+.281,96.209,.044,ROOF,holes)
     coping(g,m,f,REAR+.204,96.212,14.586,15.503)
     f=Face('E',CORNER)
@@ -292,27 +286,32 @@ def rear_end(st,m):
         squares(k,f,m,holes,(x,),1.769)
     wing=-159.028
     inset=105.414
+    holes.extend((wing+.263,-156.107,z,Z) for z,Z in
+                 ((3.203,6.563),(7.013,10.303),(11.124,14.279)))
     gallery_wall(g,f,m,wing+.282,CORNER-.282,.058,ROOF,holes)
     coping(g,m,f,wing+.27,CORNER-.218)
     # The shelter-side wall returns behind the tree. Two perspectives locate it well south
     # of the taller block. Leave the open strip clear from the bridge to the twin tree beds.
     f=Face('W',wing)
     holes=[(106.194,109.226,1.151,2.674)]
-    partition(k,f,m,holes[0],4,grille=True,opaque=True)
+    partition(k,f,m,holes[0],4,grille=True)
     f.infill(g,inset,FAR,.05,3.199,holes,m.cream,.278)
     glass=(105.687,110.61,3.189,6.565)
     frame(k,f,m,glass,5,(4.355,5.871),metal=m.green)
-    f.infill(g,inset,FAR,3.198,ROOF,[glass],m.brick,.281)
-    coping(g,m,f,inset,FAR)
+    # The top door is set back. On the way out the left side is an open rail,
+    # while the right side remains the tall brick return.
+    head=FAR-2.912
+    f.infill(g,inset,FAR,3.198,ROOF,[glass,(head,FAR,11.117,ROOF+.005)],m.brick,.281)
+    coping(g,m,f,inset,head)
+    f.slab(g,head-.107,head,.022,-.271,11.114,14.721,m.brick)
     f=Face('N',inset)
     rec=(-161.449,-159.517,1.123,2.662)
     f.infill(g,HALL_BACK,wing,.046,3.161,[rec],m.cream,.316)
-    partition(k,f,m,rec,3,grille=True,opaque=True)
+    partition(k,f,m,rec,3,grille=True)
     f.slab(g,HALL_BACK,-162.144,.018,-.032,.041,2.671,m.cream)
     f.slab(g,HALL_BACK,wing,.067,-.13,2.688,3.212,m.cream)
     for z in (3.207,7.097,10.986):
         top=min(z+3.29,14.497)
-        f.slab(g,HALL_BACK,wing,-.369,-.633,z,top,m.back)
         frame(k,f,m,(HALL_BACK+.038,wing-.017,z,top),6,(z+1.15,z+2.68),d=.055)
         f.slab(g,HALL_BACK,wing,.169,-.615,top,z+3.895,m.cream)
         for i in range(8):
@@ -333,25 +332,21 @@ def rear_end(st,m):
         for x in (-169.568,-168.487):
             rec=x-.354,x+.354,z+1.543,z+2.374
             holes.append(rec)
-            partition(k,f,m,rec,2,opaque=True)
+            partition(k,f,m,rec,2)
     rect=(-168.822,-166.006,1.032,2.731)
     holes.append((-169.805,HALL_BACK,.129,2.746))
     tile=masonry('米黄金砂踢面',(.738,.574,.356),(.293,.174,.102),(.692,.594,.446),.204,.066)
     f.infill(g,-169.805,HALL_BACK,.129,2.746,[rect],tile,.296,-.014)
-    partition(k,f,m,rect,4,grille=True,opaque=True)
+    partition(k,f,m,rect,4,grille=True)
     for x in (-170.542,-170.061):
         f.box(k,x,.065,.967,.466,.144,1.516,m.iron)
     gallery_wall(g,f,m,E+.282,HALL_BACK-.006,.04,ROOF,holes)
     for h in (.78,1.679,2.581):
         f.slab(g,E-.009,E+.282,.009,-.014,h,h+.126,m.silver)
     coping(g,m,f,E+.237,HALL_BACK)
-    for z in (3.317,7.237,11.152,14.717):
-        cuboid(s,LINE+.082,REAR+.121,z-.234,CORNER-.043,FAR-.067,z,
-               m.back if z<14 else m.asphalt)
-        cuboid(s,HALL_BACK+.074,END-.27,z-.23,LINE+.112,inset-.088,z-.006,
-               m.back if z<14 else m.asphalt)
-        cuboid(s,wing+.084,inset-.145,z-.217,LINE+.11,FAR-.103,z-.009,
-               m.back if z<14 else m.asphalt)
+    cuboid(s,LINE+.082,REAR+.121,14.483,CORNER-.043,FAR-.067,14.717,m.asphalt)
+    cuboid(s,HALL_BACK+.074,END-.27,14.487,LINE+.112,inset-.088,14.711,m.asphalt)
+    cuboid(s,wing+.084,inset-.145,14.5,LINE+.11,head+.07,14.708,m.asphalt)
     cuboid(s,CORNER-.28,REAR+.144,14.484,CORNER+1.112,96.216,14.716,m.asphalt)
     cuboid(s,-154.62,106.637,14.701,-153.361,107.856,14.826,m.silver)
     # Flat roofs meet, with no duplicate skin over the courtyard wing.

@@ -137,6 +137,12 @@ def grove(st,m):
                     scale*=.493
                 if t.x+scale*cos(angle)>-178.05 and t.y>77.:
                     continue
+            # Keep the original canes. New interiors make branch tips behind the
+            # curved glass visible, so trim the overgrowth against the fitted shell.
+            terminus=(t.x+scale*cos(angle),t.y+scale*sin(angle))
+            if (terminus[0]>E-.47 or (terminus[1]>75.67 and
+                    hypot(terminus[0]-CX,terminus[1]-CY)<R+.55)):
+                scale*=.31
             frond(leaf,rng,t,angle,scale,leaves,shade)
             if y<73.5 and t.z>7.33 and crowns.random()<.72:
                 phi=crowns.uniform(-2.776,-.417)

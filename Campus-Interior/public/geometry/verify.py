@@ -514,12 +514,23 @@ def main(src,target):
     check(mode==report['type'] and report['source_sha256']==checksum and report['format']==version(full),'Base release')
     check(report['sha256']==sha(target) and report['bytes']==target.stat().st_size,'Work copy digest')
     bpy.ops.wm.open_mainfile(filepath=str(target),load_ui=True,use_scripts=False)
-    initial='31' if full else '24'
+    initial='31' if full else '55'
     check(bpy.context.scene==scene(initial),'Startup scene')
+    if not full:
+        check(scene('55').frame_current==1 and scene('55').camera is not None
+              and scene('55').camera.name=='J14·B·视角·竹庭弧窗阶梯厅','International opening view')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(52 if full else 23),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==(55 if full else 26),'Scene count mismatch')
     result={'format':version(full),'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
+    import ib_interior
+    result['ib_interior']=ib_interior.verify(full)
+    before=report['ib_interior']['checks']
+    after=result['ib_interior']
+    different=sorted(k for k in set(before)|set(after) if before.get(k)!=after.get(k))
+    check(before==after,'International interior readback '+str(different))
+    from ib_checks import check_turns
+    result['ib_turns']=check_turns(full)
     if full:
         import arbor_check
         result['trees']=arbor_check.verify(report['trees'])

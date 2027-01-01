@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fit only the walkable campus. Source elevations in 01, 15, 17 and the 35 study remain linked."""
+from math import radians
 from mathutils import Matrix, Vector
 from kit import scene, d, Shape
 from survey_parts import clone, cut_components, on_master, cuboid, require, section
@@ -26,7 +27,10 @@ CUTS=(
     ('斜挑金属檐与三角拉撑','沿街斜挑檐与西楼屋面',1008,((960,1008),)),
     ('东折翼 · 三排窄竖窗','西楼屋面及设备',4880,((0,4464),(4584,4656))),
     ('西侧草坪与散植灌木','西侧草坪',3808,((16,3808),)),
-    ('高翼与玻璃边厅','北高楼原屋面及背墙',1336,((0,16),(452,468),(664,744),(1088,1336))),
+    # The original downpipes and their clips now sit inside the widened stair or
+    # behind the new window reveals. Keep the low wing coping, eastern gutter
+    # and downpipe, and the original roof finish above the stair penthouse.
+    ('高翼与玻璃边厅','北高楼原屋面及背墙',1336,((0,476),(664,744),(856,1336))),
 )
 
 # Positions of trees in the covered court, on the field and in the painted lane were placeholders.
@@ -44,7 +48,7 @@ TREES={
     '常绿阔叶.075':(-214.64,71.917,.089,.75),
     '悬铃木.109':(-216.719,89.712,.082,.632),
     '悬铃木.110':(-184.927,138.465,.146,.739),
-    '香樟.151':(-163.665,109.277,.353,.941),
+    '香樟.151':(-163.665,109.277,.353,.893),
     '常绿阔叶.078':(-194.409,135.387,.0,.854),
     '槭树.027':(-187.425,97.313,.179,.711),
     '榉树.048':(-195.265,127.892,.017,.86),
@@ -59,14 +63,14 @@ TREES={
     '香樟.162':(-178.148,98.011,.173,.721),
     '悬铃木.113':(-190.957,158.867,.121,1.056),
     '香樟.164':(-201.86,159.847,.035,.755),
-    '常绿阔叶.077':(-187.934,151.862,.116,.592),
-    '常绿阔叶.085':(-187.821,144.108,.116,.641),
+    '常绿阔叶.077':(-188.689,151.862,.116,.592),
+    '常绿阔叶.085':(-189.095,144.108,.116,.641),
     '常绿阔叶.083':(-203.27,155.393,.039,.606),
     '香樟.158':(-201.536,149.619,.048,.749),
     '常绿阔叶.084':(-202.662,139.256,.03,.669),
     '悬铃木.114':(-202.11,132.669,.006,.885),
     '常绿阔叶.088':(-195.33,131.07,.078,.642),
-    '常绿阔叶.089':(-188.154,138.925,.168,.825),
+    '常绿阔叶.089':(-188.99,138.925,.168,.825),
     '香樟.156':(-138.204,170.575,-.069,.88),
     '香樟.159':(-183.694,173.35,-.066,.893),
     '香樟.163':(-159.236,170.953,-.072,.929),
@@ -109,7 +113,10 @@ def relocate(sc,changes):
                                 for k,x in ROADSIDE.items()}}.items():
         ob=sc.objects[key]
         require(ob.data.name.startswith('乔木'),key)
-        matrix=Matrix.Translation(pose[:3])@Matrix.Scale(pose[3],4)@Matrix.Translation(-ob.matrix_world.translation)
+        # Keep the camphor rooted in its existing circular planter. Aim the long limb along
+        # the court, clear of both the classroom return and the glazed bridge.
+        rotate=Matrix.Rotation(radians(75),4,'Z') if key=='香樟.151' else Matrix.Identity(4)
+        matrix=Matrix.Translation(pose[:3])@rotate@Matrix.Scale(pose[3],4)@Matrix.Translation(-ob.matrix_world.translation)
         changes[key]=copy_link(ob,key,matrix,'避开实拍中的门廊、场地和蓝色路面。保留共享树模，树种、外围点位和冠幅为近似。')
     for ob in sc.objects:
         if not ob.name.startswith('灌木 · '):
@@ -121,9 +128,7 @@ def relocate(sc,changes):
 
 
 def recessed_base(st,src):
-    """Rebuild just the four intersected boxes in 31, with a ground-floor recess.
-    Their full upper footprints, cladding and plinth heights come from the source.
-    """
+    """Reuse the original foundation and porch outline, hollowing the occupied storeys."""
     from international_north import BAY, PORCH, SETBACK, GROUP
     g=Shape()
     for start,face in ((0,0),(8,6),(728,510),(736,516)):
@@ -134,7 +139,8 @@ def recessed_base(st,src):
         require(x<PORCH<X and y<SETBACK<Y and z<.1 and Z>1.,('North wing source',start))
         require(all(min(abs(c-a),abs(c-b))<.0001 for p in pts
                     for c,a,b in zip(p,pts[0],pts[6])),('North wing box',start))
-        # Keep the reveals, rear infill and lintel inside the existing stone facing.
+        if start not in (0,728):
+            continue
         back=SETBACK-.268
         right=PORCH+.143
         outline=[(x,y),(X,y),(X,Y),(right,Y),(right,back)]
@@ -142,10 +148,8 @@ def recessed_base(st,src):
             outline.extend([(BAY-.138,back),(BAY-.138,Y),(x,Y)])
         else:
             outline.append((x,back))
-        section(g,outline,z,min(3.119,Z),finish)
-        if Z>3.119:
-            cuboid(g,x,y,3.119,X,Y,Z,finish)
-    st.add(GROUP,'北高楼门廊内凹基体',g,note='沿用原楼体与勒脚的材料和上层外轮廓，首层退入，给黑石墙后的四扇门让出空间。')
+        section(g,outline,z,.137 if start==0 else .142,finish)
+    st.add(GROUP,'北高楼门廊内凹基体',g,note='保留旧基础与门廊凹口，上层实心体换为楼板、走廊和楼梯。')
 
 
 def fit(st,m):
@@ -177,6 +181,19 @@ def fit(st,m):
                 in_return=(v.index<8 or 2112<=v.index<2180) if key==CUTS[1][0] else v.index<144
                 if p.y>70. and in_return:
                     p.y-=8.043
+                    v.co=inv@p
+        if key==CUTS[5][0]:
+            # Return the parapet and gutter against the new walls. The low roof
+            # slab itself is L-shaped to clear the high windows at the bridge.
+            mat=sc.objects[key].matrix_world
+            inv=mat.inverted()
+            for v in part.data.vertices:
+                p=mat@v.co
+                if (476<=v.index<492 or 548<=v.index<556) and p.y>146:
+                    p.y=145.161
+                    v.co=inv@p
+                if (524<=v.index<540 or 556<=v.index<564 or 596<=v.index<604) and p.x<-153:
+                    p.x=-151.874
                     v.co=inv@p
         cut_components(part,[i for start,stop in spans for i in range(start,stop)],count)
         if key==CUTS[0][0]:

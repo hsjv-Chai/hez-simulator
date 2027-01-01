@@ -41,7 +41,7 @@ def pairs(g,f,m,x,z,holes,w=.801,off=.556):
         a=x+off*side
         rect=(a-w/2,a+w/2,z+1.54,z+2.418)
         holes.append(rect)
-        partition(g,f,m,rect,2,opaque=True)
+        partition(g,f,m,rect,2,opaque=f.coord!=E and f.coord!=SOUTH)
 
 
 def sill(g,f,m,x,X):
@@ -309,8 +309,11 @@ def brick_east(st,m):
     # Upper door, white cast canopy and the recessed green entrance below.
     a,b=89.673,91.179
     holes.extend(((a,b,3.319,6.442),(93.78,96.912,.084,2.708)))
-    gallery_wall(g,f,m,SOUTH,END,.034,ROOF,
-                 holes+[(69.328,76.477,.02,2.753)])
+    holes.extend([(67.024,69.33,.104,2.601),(69.328,76.477,.02,2.753),
+                  (76.51,85.753,.145,2.863),(76.521,85.721,3.316,6.817),
+                  (85.757,91.184,.098,2.609)])
+    gallery_wall(g,f,m,SOUTH,END,.034,ROOF,holes)
+    f.infill(g,SOUTH,END,.034,ROOF,holes,m.cream,.011,-.278)
     doors(k,f,m,a,b,3.319,5.417,style='clear')
     frame(k,f,m,(a,b,5.417,6.442),3,d=-.08)
     f.slab(g,85.22,93.027,1.468,-.093,6.809,7.54,m.band)
@@ -342,9 +345,6 @@ def brick_east(st,m):
     sill(g,Face('W',E),m,SOUTH+.001,69.271)
     for z in (*LEVELS,14.493):
         cuboid(h,E+.102,SOUTH+.145,z-.189,ELBOW+.18,END-.149,z-.01,m.back)
-    # Shadow returns keep windows looking into a building, not into the sky.
-    cuboid(h,E+3.316,64.376,.091,E+3.569,END-.206,14.452,m.back)
-    cuboid(h,E+.28,62.602,3.252,ENTRY,62.768,14.438,m.back)
     cuboid(h,E+.19,SOUTH+.063,14.463,ELBOW+.154,END,14.508,m.asphalt)
     for face,u,U in ((Face('W',E),SOUTH,END),(Face('S',SOUTH),E+.236,ENTRY)):
         coping(h,m,face,u,U)
@@ -414,12 +414,10 @@ def glass_entry(st,m):
             face.slab(g,A+3.769,A+4.275,.088,-.423,z,z+.119,m.black)
             glazed_bay(k,face,m,A,A+3.778,z,Z,4,True)
             glazed_bay(k,face,m,A+4.265,B,z,Z,4,True)
-    # Only the shallow visible part of the passage, with a dark threshold strip.
+    # The glass lobby opens into the cross hall. Upper infill is split at its doors.
     cuboid(g,ENTRY,F,3.173,ELBOW+.517,SOUTH,z,m.paving[0])
     cuboid(g,ENTRY,F,z,ENTRY+.154,SOUTH,z+.009,m.iron)
     cuboid(g,ENTRY+.14,56.633,z,ENTRY+1.966,59.588,z+.014,m.asphalt)
-    cuboid(g,ENTRY,SOUTH,3.302,ELBOW+.032,SOUTH+.266,14.414,m.brick)
-    cuboid(g,ELBOW+.015,F,3.233,ELBOW+.211,SOUTH,14.416,m.back)
     # White coffer grid under internal soffit, visible through clear glazing.
     for i in range(14):
         for j in range(7):
@@ -429,8 +427,7 @@ def glass_entry(st,m):
                 x,y=ENTRY+i*.602+.299,F+j*.612+.307
                 p.rod((x,y,6.255),(x,y,6.276),.084,m.alloy,14)
                 p.rod((x,y,6.253),(x,y,6.259),.064,m.band,14)
-    for zz in (6.34,10.612,14.448):
-        cuboid(p,ENTRY+.017,F+.029,zz-.055,ELBOW+.071,SOUTH+.166,zz+.16,m.back)
+    cuboid(p,ENTRY+.017,F+.029,14.393,ELBOW+.071,SOUTH+.166,14.608,m.back)
     cuboid(p,ENTRY+.009,F+.161,14.524,ELBOW+.092,SOUTH+.009,14.638,m.asphalt)
     st.add(EAST,'东门双阶与转角白框',g)
     st.add(EAST,'东门挑篷及五支撑',h)

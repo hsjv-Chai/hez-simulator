@@ -287,15 +287,22 @@ def placard(g,m,x,y):
         mark([(-.114,.114),(.114,-.114)],red,.019,.051)
 
 
-def road(st,m,rng):
+def terrace_screen(st,m):
     from international_lane import cover
-    from international_weather import tint
-    g,s,k,l=Shape(),Shape(),Shape(),Shape()
+    s=Shape()
     f=Face('W',N_EDGE)
     holes=[]
     bars(s,f,m,90.23,2.739,holes,z=1.16,Z=2.372,wide=True,cols=3)
     gallery_wall(s,f,m,YARD,OUTER,.012,3.009,holes,depth=.623)
     f.slab(s,YARD,OUTER,.013,-.18,2.946,3.045,m.silver)
+    cover(s,m,-191.372,98.761,.121,.338)
+    st.add(ROAD,'台基西侧米砖与横格窗',s)
+
+
+def road(st,m,rng):
+    from international_weather import tint
+    g,k,l=Shape(),Shape(),Shape()
+    terrace_screen(st,m)
     cuboid(g,-189.897,86.114,-.019,N_EDGE-.009,96.013,.121,m.earth)
     for t in range(6):
         x=-189.292+rng.uniform(-.134,.256)
@@ -316,7 +323,6 @@ def road(st,m,rng):
                (-194.326,94.854),(-195.021,93.573),(-197.647,90.885),(-200.17,89.398),(-202.781,88.105),
                (-233.075,88.105)],-.145,.121,road)
     cuboid(g,-193.912,96.159,-.113,-189.366,140.522,.121,road)
-    cover(s,m,-191.372,98.761,.121,.338)
     for p,q in (((-233.091,88.06),(-202.778,88.06)),((-225.009,84.349),(-211.991,84.349)),
                 ((-210.474,84.349),(-202.803,84.349)),((-189.947,86.047),(-189.947,94.56))):
         beam(g,(*p,.128),(*q,.128),.092,.104,m.rise)
@@ -373,7 +379,6 @@ def road(st,m,rng):
     litter(l,m,rng,-202.775,68.628,-198.134,83.149,.133,113)
     litter(l,m,rng,-222.176,87.409,-202.781,88.075,.121,227)
     st.add(ROAD,'六角亭石路与西侧弯道',g)
-    st.add(ROAD,'台基西侧米砖与横格窗',s)
     st.add(ROAD,'弯道路灯及双禁标牌',k)
     st.add(ROAD,'西院冬草与台基窄花圃',l)
 

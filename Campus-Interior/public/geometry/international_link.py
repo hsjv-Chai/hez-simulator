@@ -115,7 +115,7 @@ def bridge(st,m):
             cuboid(g,LX-.012,A,z,RX-.192,134.853,h,m.cream)
             cuboid(g,LX-.012,134.853,z,RX+.008,B,h,m.cream)
         else:
-            cuboid(g,LX,A,z,RX,B,h,m.cream)
+            cuboid(g,LX,A,z,RX,B,11.114 if z>10 else h,m.cream)
     for i,(left,right) in enumerate(zip(GRID,GRID[1:])):
         a,b=left+.279,right-.261
         for z,Z in ((3.254,6.554),(7.035,10.292)):
@@ -137,24 +137,32 @@ def bridge(st,m):
                                 outs.append(rec)
                                 frame(k,face,m,rec,1,d=-.135,metal=m.green,rim=.036)
                     face.infill(g,left,right,z,Z,outs,m.brick,.283)
-            g.box((LX+RX)/2,left+.143,(z+Z)/2,RX-LX-.387,.234,Z-z,m.cream)
+            # The window rhythm is carried by two returns and an open span.
+            east.box(g,left+.087,-.231,(z+Z)/2,.361,.368,Z-z,m.brick)
     west.slab(g,B-.271,B,.004,-.365,2.683,11.319,m.cream)
     west.box(g,(A+B)*.5,.038,6.925,B-A-.683,.084,.103,m.silver)
     # Low white parapet, horizontal guard and open, fixed red sun-breakers.
-    cuboid(g,LX+.036,A,11.345,RX-.037,B,11.43,m.asphalt)
+    cuboid(g,LX+.036,A+1.623,11.117,RX-.037,B-1.623,11.177,m.asphalt)
     for face in (east,west):
-        face.slab(g,A,B,.007,-.223,11.319,11.658,m.cream)
-        face.slab(g,A,B,.042,-.26,11.621,11.71,m.band)
-        rail(s,m,face,A+.028,B-.106,-.132,11.705,n=23,h=.944)
-    for u in (LX+.112,RX-.125):
+        start=A-2.912 if face is west else A
+        face.slab(g,start,B,.007,-.223,11.109,12.155,m.cream)
+        face.slab(g,start,B,.042,-.258,12.137,12.205,m.step)
+        for i in range(3):
+            h=12.325+.173*i
+            face.rod(s,(start+.025,-.112,h),(B-.039,-.112,h),.017 if i<2 else .029,m.steel,12)
+        n=25 if face is west else 23
+        for i in range(n):
+            face.box(s,start+.126+(B-start-.247)*i/(n-1),-.112,12.433,.034,.038,.471,m.steel)
+    # Fixed steel pergola. The poles are on the inside of the parapet.
+    for u in (LX+.314,RX-.314):
         for y in [A+.078+(B-A-.156)*i/10 for i in range(11)]:
-            s.box(u,y,12.724,.132,.149,2.138,m.lacquer)
-            s.box(u,y,11.788,.206,.192,.146,m.iron)
-        s.box(u,(A+B)/2,13.782,.151,B-A,.18,m.rafter)
-        s.box(u,(A+B)/2,13.272,.101,B-A,.106,m.lacquer)
-    for i in range(84):
-        y=A+.061+i*(B-A-.122)/83
-        s.box((LX+RX)/2,y,13.912,RX-LX+.909,.086,.127,m.lacquer)
+            s.box(u,y,12.776,.089,.105,2.701,m.lacquer)
+            s.box(u,y,11.496,.137,.164,.11,m.iron)
+        s.box(u,(A+B)/2,13.995,.087,B-A,.119,m.rafter)
+        s.box(u,(A+B)/2,13.754,.048,B-A,.06,m.lacquer)
+    for i in range(75):
+        y=A+.061+i*(B-A-.122)/74
+        s.box((LX+RX)/2,y,14.081,RX-LX+.909,.064,.062,m.lacquer)
     for y in GRID[1:-1]:
         west.box(k,y,.091,6.748,.29,.176,.219,m.iron)
         west.box(k,y,.184,6.754,.241,.017,.165,m.band)
@@ -270,13 +278,15 @@ def glass_front(st,m):
             holes.append(rec)
             partition(k,f,m,rec,1,opaque=True)
     holes.append((left,right,.099,14.418))
+    holes.extend((LX+.204,RX-.194,z,Z) for z,Z in
+                 ((3.218,6.567),(7.025,10.302),(11.146,14.279)))
+    holes.append((RX-.194,R,11.165,14.721))
     gallery_wall(g,f,m,L,R,.03,14.677,holes,depth=.416)
-    f.slab(g,L-.036,R,.029,-.748,14.632,15.411,m.brick)
-    f.slab(g,L-.076,R+.04,.079,-.82,15.339,15.471,m.band)
+    f.infill(g,L,R,.033,14.659,holes,m.cream,.013,-.413)
+    f.slab(g,L-.036,LX+.272,.029,-.748,14.632,15.411,m.brick)
+    f.slab(g,L-.076,LX+.289,.079,-.82,15.339,15.471,m.band)
     f.infill(g,left,right,.052,3.136,[(mid-.816,mid+.816,FLOOR,2.619)],m.cream)
     doors(k,f,m,mid-.816,mid+.816,FLOOR,2.619,style='panel',metal=m.teal)
-    f.slab(g,mid-.816,mid+.816,-.138,-.202,FLOOR,2.619,m.shadow)
-    f.slab(g,left,right,-.214,-.481,3.12,14.67,m.back)
     f.slab(g,left-.13,right+.14,3.322,-.125,.101,FLOOR,m.ground)
     f.box(g,mid,3.008,FLOOR+.002,4.709,.614,.017,m.paving[2])
     for x in (left+.263,right-.263):
@@ -299,8 +309,6 @@ def glass_front(st,m):
         z=3.074+i*3.906
         f.slab(g,left-.078,right+.078,reach,-.176,z-.047,z+.559,m.cream)
         f.slab(g,left+.094,right-.094,reach-.095,-.054,z+.535,z+.578,m.silver)
-        for j in range(5):
-            f.box(k,left+.295+1.25*j,-.152,z+2.159,.043,.037,3.118,m.iron)
         for face,a,b in ((Face('S',B-2.839),left+.097,right-.097),
                          (Face('E',right-.107),B-2.839,B),(Face('W',left+.107),B-2.839,B)):
             frame(k,face,m,(a,b,z+.569,z+3.907),6 if face.ns else 3,(z+1.664,z+3.348),
@@ -309,7 +317,7 @@ def glass_front(st,m):
             # The lowest glazed return remains open to the court behind the stainless rails.
             if i:
                 for j in range(7):
-                    face.box(s,(a+b)/2,.154,z+.621+.134*j,b-a,.044,.105,m.green)
+                    face.box(s,(a+b)/2,.154,z+.621+.134*j,b-a,.044,.044,m.green)
         if i==0:
             for q in range(3):
                 x=left+.256+q*1.812

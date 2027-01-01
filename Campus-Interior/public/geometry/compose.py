@@ -95,6 +95,8 @@ def combine(full):
         import international
         print('INTERNATIONAL fitting',flush=True)
         output['international']=international.apply()
+    import ib_interior
+    output['ib_interior']=ib_interior.apply(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

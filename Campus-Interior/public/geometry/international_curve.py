@@ -3,7 +3,7 @@
 from math import pi, sin, cos, ceil
 from kit import Shape
 from survey_parts import beam, cuboid, section, radial
-from international_parts import Face, DECK, GROUND, YARD, RAIL, E, partition, doors, frame
+from international_parts import BAMBOO_LIGHTS, BAMBOO_DOOR, Face, DECK, GROUND, YARD, RAIL, E, partition, doors, frame
 
 GROUP='竹院·弧墙和石梯'
 CX,CY,R=-166.96,84.25,10.77
@@ -37,7 +37,7 @@ def curved_room(st,m):
     door=(-171.98,-171.03,3.328,5.584)
     f.infill(g,CX-R,E,DECK-.022,6.978,ports+[door],m.brick)
     for w in ports:
-        partition(k,f,m,w,1,metal=m.green,opaque=True)
+        partition(k,f,m,w,1,metal=m.green)
         f.box(k,(w[0]+w[1])/2,.097,3.924,.245,.189,.51,m.cream)
     doors(k,f,m,*door,n=1,style='solid',metal=m.teal)
     f.slab(g,CX-R,E,.065,-.302,6.976,7.142,m.band)
@@ -51,17 +51,24 @@ def curved_room(st,m):
     ret.slab(g,CY,YARD+.069,.096,-.278,6.971,7.145,m.band)
     ret.slab(g,CY,YARD,.134,-.034,3.358,3.493,m.silver)
     # Structural arc and banded granite skirt. The arc continues a short distance below the last tread.
-    sector(g,m.dark,0,TIP,-.35,-.018,.06,3.488)
+    for a,b,low,high in ((0.,.601,.06,3.488),(.601,TIP,.06,.944),(.601,TIP,2.623,3.488)):
+        sector(g,m.dark,a,b,-.35,-.018,low,high)
     for h in (.739,1.57,2.398):
         sector(g,m.silver,0,TIP,-.029,-.008,h,h+.119)
     sector(g,m.silver,0,TIP,-.078,.104,3.35,3.484)
-    sector(g,m.brick,0,TIP,-.311,0.,3.482,6.976)
+    # Real radial reveals. Use the same angles on both sides of the masonry.
+    for low,high in ((3.482,4.65),(6.313,6.976)):
+        sector(g,m.brick,0,TIP,-.311,0.,low,high)
+    start=0.
+    for angle in (.257,.539,.755):
+        sector(g,m.brick,start,angle-.071,-.311,0.,4.65,6.313)
+        start=min(TIP-.014,angle+.071)
+    sector(g,m.brick,start,TIP,-.311,0.,4.65,6.313)
     sector(g,m.band,0,TIP,-.37,.109,6.976,7.139)
     for angle in (.257,.539,.755):
         a,b=angle-.071,min(TIP-.014,angle+.071)
         skin(k,m.cream,a,b,.009,3.875,4.643,8)
         skin(k,m.smoke,a,b,.047,4.65,6.313,8)
-        skin(k,m.shadow,a,b,.012,4.64,6.34,9)
         for d in (a,(a+b)/2,b):
             k.rod(point(d,.066,4.635),point(d,.066,6.365),.031,m.green,10)
         for j in range(10):
@@ -88,7 +95,7 @@ def curved_room(st,m):
             sector(k,m.green,a,b,.005,.072,z,z+.048,7)
     cy.infill(g,x,E,.04,3.357,[(x+.451,E-.426,.93,2.68)],m.dark)
     cy.slab(g,x+.45,E-.426,.013,-.082,.16,.932,m.brick)
-    partition(k,cy,m,(x+.451,E-.426,.93,2.68),2,(1.373,),opaque=True)
+    partition(k,cy,m,(x+.451,E-.426,.93,2.68),2,(1.373,))
     st.add(GROUP,'圆弧砖墙和三道花岗岩带',g)
     st.add(GROUP,'北侧三窄窗与曲面护窗',k)
     st.add(GROUP,'弧墙顶板与下层板',s)
@@ -98,8 +105,13 @@ def stair(st,m):
     g,r,k=Shape(),Shape(),Shape()
     # Fixed landing between the transverse walk and the first descending nose.
     left=CX-R-WIDTH
-    cuboid(g,left,CY,.081,CX-R,YARD,DECK,m.step)
-    sector(g,m.step,0,FIRST,0,WIDTH,.084,DECK-.036,4)
+    # The underside and the white edge beam are both visible across the plain green
+    # window. Keep the treads and handrail at the surveyed levels, with air below.
+    cuboid(g,left,CY,DECK-.269,CX-R,YARD,DECK,m.step)
+    cuboid(g,left+.014,CY,DECK-.436,left+.204,YARD,DECK-.198,m.cream)
+    cuboid(g,left+.17,CY+.112,.118,left+.461,CY+.419,DECK-.229,m.cream)
+    sector(g,m.step,0,FIRST,0,WIDTH,DECK-.269,DECK-.036,4)
+    sector(g,m.cream,0,FIRST,WIDTH-.204,WIDTH-.014,DECK-.436,DECK-.066,4)
     step=(LAST-FIRST)/(COUNT-1)
     rise=(DECK-BOTTOM)/COUNT
     for j in range(COUNT):
@@ -107,7 +119,14 @@ def stair(st,m):
         a=0. if j==0 else t-step
         z=DECK-j*rise
         if j:
-            sector(g,m.rise,a,t,0.,WIDTH,.085,z-.034,2)
+            # All treads sit on a continuous raking slab. Thickness is an estimate.
+            sector(g,m.rise,a,t,0.,WIDTH,max(.088,z-.212),z-.034,2)
+            for x1,x2,low,high,mat in ((-.012,WIDTH-.013,-.365,-.177,m.step),
+                                        (WIDTH-.209,WIDTH+.009,-.435,-.144,m.cream)):
+                def edge(h):
+                    return [point(u,v,max(.069,h+v0)) for u,v,v0 in
+                            ((a,x1,z+rise),(a,x2,z+rise),(t,x2,z),(t,x1,z))]
+                g.shell(edge(low),edge(high),mat)
         sector(g,m.paving[(3+j)%6],max(0,a+.00145),t+.00133,.018,WIDTH,z-.037,z,3)
         beam(g,point(t,.036,z-.087),point(t,WIDTH-.026,z-.087),.049,.104,m.rise)
         g.rod(point(t+.00065,.018,z-.017),point(t+.00065,WIDTH,z-.017),.016,m.edge,10)
@@ -148,7 +167,7 @@ def stair(st,m):
         z=DECK+.148+i*.144
         r.rod((t[0],t[1],z),(t[0],85.591,z),.011,m.steel)
     st.add(GROUP,'竹院弧形扇步和上平台',g,
-           note='两次下行和一次上行影像。弯曲方向、起终点有依据，按二十级估计，未现场丈量。')
+           note='两次下行和一次上行影像。弯曲方向、起终点有依据，工作间和竹院画面均见斜板，保留梯下空隙。按二十级估计，未现场丈量。')
     st.add(GROUP,'扇步单侧玻璃栏和圆管扶手',r)
     st.add(GROUP,'沿弧墙连续斜压顶',k)
 
@@ -156,39 +175,61 @@ def stair(st,m):
 def pit(st,m):
     g,s,h=Shape(),Shape(),Shape()
     f=Face('E',RAIL)
-    ws=[(v,v+2.566,1.052,2.522) for v in (68.754,72.375,78.061,81.818)]
-    door=(75.953,76.963,BOTTOM,2.419)
+    ws=list(BAMBOO_LIGHTS)
+    door=BAMBOO_DOOR
     f.infill(g,67.927,YARD,GROUND,2.82,ws+[door],m.brick,.217)
-    for rec in ws:
-        partition(s,f,m,rec,2,(),grille=True,opaque=True)
+    for j,rec in enumerate(ws):
+        if j<2:
+            partition(s,f,m,rec,4,(1.531,),grille=True)
+        else:
+            # The workroom looks straight through a pair of plain green sashes to the stair.
+            partition(s,f,m,rec,2)
+    for z in (.164,1.137,2.381):
+        f.box(s,80.82,.071,z,.153,.138,.039,m.alloy)
+    f.rod(s,(80.82,.118,.173),(80.82,.118,2.435),.057,m.cream,16)
+    f.rod(s,(80.82,.118,2.435),(80.82,.011,2.586),.057,m.cream,16)
+    f.rod(s,(80.82,.011,2.586),(80.82,.011,2.697),.057,m.cream,16)
     doors(s,f,m,*door,n=1,style='panel')
     f.slab(g,67.927,YARD,.063,-.322,2.661,DECK-.031,m.cream)
+    # Looking out from the five-light room, a narrow door stands at the left end
+    # of the barred horizontal window. Both are recessed one bay behind the lights.
     f=Face('N',67.966)
-    ws=[(-181.643,-179.812,1.,2.5)]
-    f.infill(g,RAIL,-179.569,.067,2.744,ws,m.brick)
-    partition(s,f,m,ws[0],2,grille=True,opaque=True)
+    west=(-181.988,-181.127,BOTTOM,2.498)
+    wide=(-181.104,-179.663,1.,2.498)
+    f.infill(g,RAIL,-179.569,.067,2.744,[west,wide],m.brick,.236)
+    f.infill(g,RAIL,-179.569,.067,2.738,[west,wide],m.cream,.029,-.229)
+    doors(s,f,m,*west,n=1,metal=m.green,style='clear')
+    partition(s,f,m,wide,2,grille=True,blind=.57)
     f.slab(g,RAIL,-179.55,.149,-.123,2.648,DECK,m.cream)
-    # Textured, individually set glass bricks at the sunny low end.
-    for f,a,b,has_door in ((Face('N',69.33),-179.565,E,True),
-                           (Face('W',E),69.33,76.476,False)):
-        u=-174.856
-        holes=[(u,u+1.545,.132,2.438)] if has_door else []
-        f.infill(g,a,b,.023,2.729,holes,m.silver,.106)
-        if has_door:
-            f.slab(s,u,u+1.545,.005,-.024,.158,1.101,m.teal)
-        n=round((b-a)/.204)
-        for i in range(n):
-            v=a+(b-a)*(i+.5)/n
-            for j in range(12):
-                z=.25+j*.203
-                if has_door and u-.097<v<u+1.642 and z<2.549:
-                    continue
-                f.box(h,v,.013,z,(b-a)/n-.009,.045,.193,m.fog)
-                f.box(h,v,.023,z,.156,.034,.152,m.glass)
-        if has_door:
-            doors(s,f,m,*holes[0],style='panel',d=.026)
-            f.slab(s,u+.063,u+1.471,.037,.01,.2,.92,m.teal)
-        f.slab(g,a,b,.045,-.312,2.657,DECK,m.cream)
+    f=Face('W',-179.565)
+    f.slab(g,67.919,69.341,0.,-.224,.116,2.751,m.brick)
+    # Narrow inner splays and the tripartite glazing seen looking back from that door.
+    f=Face('N',69.33)
+    windows=[(x-.132,x+.132,.287,2.593) for x in (-178.968,-178.073,-177.185,-176.296,-175.397)]
+    f.infill(g,-179.559,-174.863,.02,2.694,windows,m.dark,.202)
+    f.infill(g,-179.559,-174.863,.152,2.693,windows,m.cream,.032,-.194)
+    for light in windows:
+        frame(s,f,m,light,1,(1.074,1.841),metal=m.green,glass=m.glass,rim=.028,depth=.061)
+    # Individually set glass bricks continue round the corner. A real double door faces the bamboo.
+    for f,a,b,door in ((Face('N',69.33),-174.863,E,None),
+                       (Face('W',E),69.33,76.476,(71.111,72.716,.171,2.541))):
+        f.slab(g,a,b,-.037,-.177,.032,.152,m.silver)
+        if door:
+            doors(s,f,m,*door,style='panel',d=.026)
+            for k in range(2):
+                u=door[0]+k*(door[1]-door[0])*.5
+                for d in (-.027,.071):
+                    f.slab(s,u+.063,u+.744,d+.018,d,.189,1.045,m.teal)
+        spans=((a,door[0]),(door[1],b)) if door else ((a,b),)
+        for left,right in spans:
+            n=round((right-left)/.204)
+            for i in range(n):
+                v=left+(right-left)*(i+.5)/n
+                for j in range(12):
+                    z=.2515+j*.203
+                    f.box(h,v,.013,z,(right-left)/n-.007,.068,.196,m.fog)
+                    f.box(h,v,.036,z,.158,.035,.153,m.glass)
+        f.slab(g,a,b,.045,-.291,2.575,DECK,m.cream)
     f=Face('N',69.214)
     frame(s,f,m,(-176.34,E,3.12,6.653),5,(4.16,5.783),d=.0,metal=m.green)
     f.slab(g,-176.44,E,.04,-.215,6.591,6.854,m.cream)

@@ -17,8 +17,7 @@ VERSION='BJ-GEO-1.2.0-r16.2'
 
 
 def version(full):
-    # The exterior patch leaves the interior-only project on its previous revision.
-    return VERSION+'-ib1' if full else VERSION
+    return VERSION+'-ib2'
 
 def sha(path):
     digest=hashlib.sha256()
@@ -28,10 +27,8 @@ def sha(path):
 
 def frame(full):
     from kit import d,activate,scene
-    initial=activate('31' if full else '24')
-    initial.frame_set(156 if full else 41)
-    T=Vector((29.,104.,1.))if full else Vector((-3.38,87.38,6.21))
-    origin=Vector((295.,-224.,308.))if full else Vector((4.32,86.22,6.16))
+    initial=activate('31' if full else '55')
+    initial.frame_set(156 if full else 1)
     # Show the new interior on open without modifying the campus render format.
     for area in bpy.context.window.screen.areas:
         if area.type!='VIEW_3D':continue
@@ -51,19 +48,15 @@ def frame(full):
         space.lens=34 if full else 28
         region=space.region_3d
         region.view_perspective='CAMERA'
-        region.view_rotation=(T-origin).to_track_quat('-Z','Y')
-        region.view_distance=(origin-T).length
-        region.view_location=T
         space.camera=initial.camera
         region.view_camera_zoom=0. if full else 2.
-        if full:
-            region.view_rotation=initial.camera.matrix_world.to_quaternion()
-            region.view_distance=14.
-            region.view_location=initial.camera.matrix_world@Vector((0.,0.,-14.))
+        region.view_rotation=initial.camera.matrix_world.to_quaternion()
+        region.view_distance=14. if full else 7.
+        region.view_location=initial.camera.matrix_world@Vector((0.,0.,-region.view_distance))
     for s in d.scenes:
         # Newly copied reference scenes can have zero users in background Blender.
         # Explicit retention is required so they survive save, close and reopen.
-        if s.name.startswith(('35 ','37 ','38 ','39 ','40 ','41 ','42 ','43 ','44 ','45 ','46 ','47 ','48 ','49 ','50 ','51 ','52 ','53 ','54 ')):s.use_fake_user=True
+        if s.name.startswith(('35 ','37 ','38 ','39 ','40 ','41 ','42 ','43 ','44 ','45 ','46 ','47 ','48 ','49 ','50 ','51 ','52 ','53 ','54 ','55 ','56 ','57 ')):s.use_fake_user=True
         s['HZ2_版本']=version(full)
     for n in ('24','25','27','32','37'):
         scene(n)['HZ2_基线']='由 v1.2.0 原件生成的工作副本。实拍校正和尺寸估计请分别核查。'
@@ -104,11 +97,15 @@ def run(src,out):
         detail['atlas']=gallery_hedge.bind()
         detail['checks']=gallery_detail.verify()
         bpy.data.orphans_purge(do_recursive=True)
+        # The native tree pass replaces the original crown vertices in-place.
+        # Check the final silhouettes and record the same meshes that will be saved.
+        import ib_interior
+        result['ib_interior']['checks']=ib_interior.verify(full)
     import badminton_section
     badminton_section.check_clean()
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     if bpy.data.libraries:raise RuntimeError('New external library')
-    assert len(bpy.data.scenes)==(52 if full else 23)
+    assert len(bpy.data.scenes)==(55 if full else 26)
     assert not result['metric_uv']['skipped_noneditable']
     temp=out.with_name('.'+out.stem+'.'+uuid.uuid4().hex+'.blend')
     if temp.exists():raise FileExistsError(temp)

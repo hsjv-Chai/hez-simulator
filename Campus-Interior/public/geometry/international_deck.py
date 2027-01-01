@@ -5,7 +5,7 @@ from international_green import palette, litter
 from kit import Shape
 from survey_parts import cuboid, section, beam
 from international_parts import (Face, GROUND, DECK, W, E, RAIL, YARD, NORTH, bench, gutter, paving,
-                                 rail, frame, doors)
+                                 rail, pane)
 
 HEAD=52.278
 LEFT,RIGHT=-194.72,-182.798
@@ -15,6 +15,13 @@ OUTER=96.11
 N_EDGE=-188.31
 SOUTH_ZONE='前庭·石台'
 BACK_ZONE='北梯·坡脚与平台'
+# The blue HIS "Community Library" plaques on the glass agree with the hours on B010.
+# This door opens into the service counter bay under the terrace, not a blind recess.
+LIB_LEFT,LIB_RIGHT=-176.32,-172.23
+LIB_PORTAL=91.638
+LIB_CENTER=(LIB_LEFT+LIB_RIGHT)*.5
+LIB_END=-181.922
+LIB_GLASS=NORTH+.089
 
 
 def apron(st,m):
@@ -28,18 +35,30 @@ def apron(st,m):
         if x==N_EDGE:
             x+=.621  # Recess for the green screened window on the west side.
         if Y==NORTH:
-            cuboid(g,x,y,-.001,X,89.64,DECK-.081,m.dark)
-            cuboid(g,x,89.64,-.001,-176.32,Y,DECK-.081,m.dark)
-            cuboid(g,-172.23,89.64,-.001,X,Y,DECK-.081,m.dark)
-            cuboid(g,-176.32,89.64,2.406,-172.23,Y,DECK-.081,m.dark)
+            cuboid(g,x,y,2.796,X,Y,DECK-.081,m.cream)
+            for west,east in ((x,LIB_LEFT),(LIB_RIGHT,E)):
+                cuboid(g,west,NORTH-.206,.035,east,NORTH,2.797,m.dark)
+            cuboid(g,LIB_LEFT,NORTH-.229,2.418,LIB_RIGHT,NORTH,2.797,m.dark)
+            # The small south-facing light is visible beside the foot of the curved handrail.
+            # A separate teaching room borrows the existing three-bay screened west window.
+            cuboid(g,-178.98,y,.061,-177.495,y+.176,2.797,m.dark)
+        elif y==HEAD:
+            # The recorded south corridor turns towards a dim timber threshold
+            # under the plaza. Leave only its observed vestibule below the paving.
+            cuboid(g,x,y,-.001,-159.524,Y,DECK-.081,m.dark)
+            cuboid(g,-159.524,y,-.001,X,55.767,DECK-.081,m.dark)
+            cuboid(g,-159.524,55.767,2.788,X,Y,DECK-.081,m.cream)
         elif y==67.927 and X==E:
-            cuboid(g,x,y,-.001,X,Y-.921,DECK-.081,m.back)
-            cuboid(g,x,Y-.921,2.652,X,Y,DECK-.081,m.cream)
+            # Continuous occupied undercroft behind the five slit windows and glass blocks.
+            cuboid(g,x,y,2.774,X,Y,DECK-.081,m.cream)
         elif y==60.24:
-            cuboid(g,x,y,-.001,X,Y-.451,DECK-.081,m.dark)
-            cuboid(g,x,Y-.451,2.652,X,Y,DECK-.081,m.cream)
+            cuboid(g,x,y,-.001,X,61.187,DECK-.081,m.dark)
+            cuboid(g,x,61.187,-.001,-182.205,Y,DECK-.081,m.dark)
+            cuboid(g,-182.205,61.187,2.776,X,Y,DECK-.081,m.cream)
         elif X==RAIL:
-            cuboid(g,x,y,-.001,X-.236,Y,DECK-.081,m.dark)
+            cuboid(g,x,y,2.796,X-.236,Y,DECK-.081,m.cream)
+            cuboid(g,x,y,.061,x+.305,Y,2.796,m.dark)
+            cuboid(g,x+.303,y-.004,.069,X-.215,y+.145,2.797,m.dark)
             cuboid(g,X-.236,y,2.786,X,Y,DECK-.081,m.cream)
         else:
             cuboid(g,x,y,GROUND-.116,X,Y,DECK-.081,m.dark)
@@ -183,21 +202,27 @@ def north_flight(st,m):
 def lower_entry(st,m):
     g,s,b=Shape(),Shape(),Shape()
     f=Face('N',NORTH)
-    a,c=-176.32,-172.23
-    f.slab(g,a,c,-3.43,-3.525,.102,2.408,m.cream)
-    for x in (a+.017,c-.017):
-        f.box(g,x,-1.76,1.248,.038,3.515,2.315,m.cream)
-    for k in range(20):
-        f.box(g,(a+c)/2,-.0875-.175*k,.125,c-a,.175,.051,m.paving[1] if k%2 else m.silver)
-    f.box(g,(a+c)/2,-1.76,2.396,c-a,3.52,.035,m.band)
-    # Recessed glazed doors and side lights behind the brushed-steel reveal.
+    a,c=LIB_LEFT,LIB_RIGHT
+    depth=NORTH-LIB_PORTAL
+    # A shallow, striped entry mat and painted side walls. The inner oak surround,
+    # swing leaves and printed bands are part of B010 in both editions.
+    for x in (a+.024,c-.024):
+        f.box(g,x,-depth*.5,1.287,.048,depth,2.361,m.cream)
+        f.box(g,x,-depth*.5,.219,.058,depth,.117,m.step)
+    f.box(g,(a+c)/2,-depth*.5,2.434,c-a,depth,.062,m.band)
+    f.box(g,(a+c)/2,-depth*.5,.116,c-a,depth,.075,m.paving[1])
+    for k in range(17):
+        f.box(g,(a+c)*.5,-depth*(k+.5)/17,.155,3.077,depth*.464/17,.006,m.silver)
     for x in (a,c):
         f.box(g,x,.086,1.299,.134,.18,2.35,m.alloy)
     f.box(g,(a+c)/2,.077,2.432,c-a+.11,.18,.18,m.alloy)
     f.box(g,(a+c)/2,.084,.133,c-a,.201,.057,m.step)
     for x1,x2 in ((a+.067,a+1.015),(c-1.015,c-.067)):
-        frame(s,f,m,(x1,x2,.16,2.342),1,d=.087,metal=m.alloy,glass=m.glass,rim=.023)
-    doors(s,f,m,a+1.015,c-1.015,.16,2.342,style='plain',metal=m.alloy,d=.096)
+        # Fixed sidelights with no opaque mullion along the free edge.
+        d=LIB_GLASS-NORTH
+        pane(s,f,x1,x2,.162,2.342,d,m.glass)
+        for h in (.173,2.333):
+            f.box(s,(x1+x2)*.5,d,h,x2-x1,.051,.019,m.alloy)
     for h in (.836,1.669,2.606):
         for x,X in ((TOP,a-.082),(c+.081,E)):
             f.box(g,(x+X)/2,.019,h,X-x,.052,.127,m.silver)
