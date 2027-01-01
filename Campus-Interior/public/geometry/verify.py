@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build import SOURCES, VERSION, sha
+from build import SOURCES, version, sha
 from kit import d, scene, activate
 
 
@@ -511,7 +511,7 @@ def main(src,target):
     mode=SOURCES[checksum]
     full=mode=='campus'
     report=json.loads(target.with_suffix('.geometry.json').read_bytes())
-    check(mode==report['type'] and report['source_sha256']==checksum and report['format']==VERSION,'Base release')
+    check(mode==report['type'] and report['source_sha256']==checksum and report['format']==version(full),'Base release')
     check(report['sha256']==sha(target) and report['bytes']==target.stat().st_size,'Work copy digest')
     bpy.ops.wm.open_mainfile(filepath=str(target),load_ui=True,use_scripts=False)
     initial='31' if full else '24'
@@ -519,7 +519,7 @@ def main(src,target):
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
     check(totals==report['scenes'] and len(totals)==(52 if full else 23),'Scene count mismatch')
-    result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
+    result={'format':version(full),'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
     if full:
         import arbor_check
         result['trees']=arbor_check.verify(report['trees'])
@@ -590,6 +590,9 @@ def main(src,target):
         import porch
         result['porch']=porch.verify()
         check(result['porch']==report['porch']['checks'],'Porch route readback')
+        import international
+        result['international']=international.verify()
+        check(result['international']==report['international']['checks'],'International campus readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

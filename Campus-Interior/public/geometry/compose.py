@@ -92,6 +92,9 @@ def combine(full):
         import porch
         print('PORCH fitting',flush=True)
         output['porch']=porch.apply()
+        import international
+        print('INTERNATIONAL fitting',flush=True)
+        output['international']=international.apply()
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

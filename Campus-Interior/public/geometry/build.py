@@ -15,6 +15,11 @@ SOURCES={
 }
 VERSION='BJ-GEO-1.2.0-r16.2'
 
+
+def version(full):
+    # The exterior patch leaves the interior-only project on its previous revision.
+    return VERSION+'-ib1' if full else VERSION
+
 def sha(path):
     digest=hashlib.sha256()
     with path.open('rb')as f:
@@ -59,7 +64,7 @@ def frame(full):
         # Newly copied reference scenes can have zero users in background Blender.
         # Explicit retention is required so they survive save, close and reopen.
         if s.name.startswith(('35 ','37 ','38 ','39 ','40 ','41 ','42 ','43 ','44 ','45 ','46 ','47 ','48 ','49 ','50 ','51 ','52 ','53 ','54 ')):s.use_fake_user=True
-        s['HZ2_版本']=VERSION
+        s['HZ2_版本']=version(full)
     for n in ('24','25','27','32','37'):
         scene(n)['HZ2_基线']='由 v1.2.0 原件生成的工作副本。实拍校正和尺寸估计请分别核查。'
     for obj in list(bpy.context.selected_objects):obj.select_set(False)
@@ -107,7 +112,7 @@ def run(src,out):
     assert not result['metric_uv']['skipped_noneditable']
     temp=out.with_name('.'+out.stem+'.'+uuid.uuid4().hex+'.blend')
     if temp.exists():raise FileExistsError(temp)
-    result.update(format=VERSION,source_sha256=fingerprint,type=expected,blender=bpy.app.version_string,
+    result.update(format=version(full),source_sha256=fingerprint,type=expected,blender=bpy.app.version_string,
                   scenes={s.name:len(s.objects)for s in bpy.data.scenes})
     status=bpy.ops.wm.save_as_mainfile(filepath=str(temp),check_existing=False,
                                      compress=True,relative_remap=False,copy=True)

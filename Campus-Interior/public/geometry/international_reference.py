@@ -27,15 +27,22 @@ def inspect():
         print(sc.name, frame if frame is not None else "活动相机", camera_at(sc, frame))
 
     # These are existing objects in the r16.2 file, not measurements of the building.
-    shared = (court, aerial, campus)
+    shared = (court, aerial)
+    revised = "HZ2_国际部" in campus
     for name in (
         "长方形花台 · 白色石压顶", "深门洞 · 双扇门及侧亮", "薄雨篷与门侧标板",
         "深红色门廊 · 瓦楞和起翘收头", "国际部 · 七道拱梁与檩条", "国际部 · 中吊索和两侧张弦杆",
     ):
         obj = original.objects.get(name)
         if obj is None or obj.type != "MESH" or any(sc.objects.get(name) != obj for sc in shared):
-            raise ValueError(f"01、15、17、31 的原件不一致，需复核 {name}")
-        print("01 / 15 / 17 / 31 共用", name)
+            raise ValueError(f"01、15、17 的原件不一致，需复核 {name}")
+        retained = not revised or name.startswith("国际部 · ")
+        if campus.objects.get(name) != (obj if retained else None):
+            raise ValueError(f"场景 31 引用不符，需复核 {name}")
+        print("01 / 15 / 17 / 31 共用" if retained else "01 / 15 / 17 留作对照", name)
+    if revised:
+        for frame in (1501, 1541, 1581, 1601, 1631, 1681, 1701, 1741, 1751, 1761, 1771):
+            print(campus.name, frame, camera_at(campus, frame))
 
     # Check the actual scene links, including the case where the reviewer has
     # switched 35 back to the original courtyard with west.set_enabled().
@@ -44,7 +51,7 @@ def inspect():
         raise ValueError("未找到西区大阶备选构件")
     enabled = alternative["显示南阶备选"]
     for obj in kit.objects:
-        if any(obj.name in sc.objects for sc in (original, *shared)):
+        if any(obj.name in sc.objects for sc in (original, *shared, campus)):
             raise ValueError(f"其他场景中出现大阶备选构件 {obj.name}")
         if (obj.name in alternative.objects) != enabled:
             raise ValueError(f"场景 35 中的备选状态与构件不符 {obj.name}")
