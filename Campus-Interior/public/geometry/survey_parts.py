@@ -172,7 +172,7 @@ def cut_components(ob, indices, expected):
         bm.free()
     ob.data.update()
 
-def on_master(changes, *, local_roots=()):
+def on_master(changes, *, local_roots=(), source_scene='01'):
     """Fork just the paths in scene 31. Source views keep their own original collections."""
     sc = scene('31')
     original = {o.name for o in sc.objects}
@@ -213,7 +213,7 @@ def on_master(changes, *, local_roots=()):
     bpy.context.view_layer.update()
     expected = (original-wanted)|{o.name for o in changes.values() if o}
     require({o.name for o in sc.objects}==expected,'Unexpected scene changes')
-    require(all(n in scene('01').objects for n in wanted),'Exterior master changed')
+    require(all(n in scene(source_scene).objects for n in wanted),'Source scene changed')
     return sorted(changes)
 
 def clone(name, key):

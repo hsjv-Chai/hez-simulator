@@ -170,7 +170,35 @@ def verify(report, standalone=False):
         for k,src in (('05','香樟.172'),('16','常绿阔叶.102')):
             ob = sc.objects[PREFIX+'汀步远景'+k]
             require(ob in campus and ob.data==sc.objects[src].data,'Lake site '+k)
-        require(all(after['scene_counts'][k]==n for k,n in [('31',543),('01',541),('02',2440)]),
+        # At the north landing and cycle shelters six stock crowns stood in
+        # the photographed buildings/ramps. Reconcile every template with 01,
+        # including the two grafted instances with their "合 · " prefix.
+        src = scene('01')
+        retired = ('香樟.070','悬铃木.024','槭树.008','悬铃木.027','榉树.014','常绿阔叶.027')
+        # Scene 31 replaces the generic crowns along the surveyed walk
+        # with small trees fitted to the bank. Check their identities in
+        # 01 and the independent replacement runs, not just a new total.
+        from admin_glazing import OLD, PLANE
+        from gallery_meadow import TREES as lawn
+        from gallery_underwood import FORMER
+        baseline = {ob.name for ob in trees(src)}
+        grove = tuple(k for k,_ in FORMER if k in baseline)
+        require(len(lawn)==22 and len(grove)==6 and len(OLD)==3,
+                'Timber and west-wing planting groups')
+        retired += lawn+grove+OLD[:2]
+        require(len(set(retired))==36 and set(retired)<=baseline,
+                'Duplicate or unknown former crown')
+        west = sc.objects[PLANE]
+        require(OLD[2] not in sc.objects and west in campus and
+                west.data==src.objects[OLD[2]].data,'Retained west-wing plane')
+        def inventory(group):
+            return Counter(o.data.name.removeprefix('合 · ') for o in group)
+        expected = inventory(trees(src))
+        require(all(key not in sc.objects for key in retired),'Old crowns in rebuilt planting beds')
+        expected.subtract(inventory(src.objects[key] for key in retired))
+        expected.update(inventory(sc.objects[PREFIX+'汀步远景'+k] for k in ('05','16')))
+        require(inventory(campus)==expected,'Integrated tree variants')
+        require(all(after['scene_counts'][k]==n for k,n in [('31',541-len(retired)+2),('01',541),('02',2440)]),
                 'campus trees')
         context = [o for o in trees(scene('02')) if o.data.name not in EXTRAS]
         require(len({tuple(o.location) for o in context})==2440,'duplicate tree locations')

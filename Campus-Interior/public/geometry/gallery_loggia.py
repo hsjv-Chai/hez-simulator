@@ -140,7 +140,7 @@ def window(g,m,u,curtains):
     # Three paired sashes per light, white uprights under a shallow transom.
     w = 4.106
     # Keep transoms below the existing canopy ties at z=3.420.
-    z0,rail,z1 = 1.808,3.049,3.382
+    z0,rail,z1 = 2.101,3.099,3.382
     g.box(u,-.05,(z0+z1)/2,w,.121,z1-z0,m.shade)
     pitch = (w-.084)/6
     for i in range(6):
@@ -160,7 +160,7 @@ def window(g,m,u,curtains):
         g.box(x,-.155,(z0+top)/2,.073 if i%2==0 else .046,.088,top-z0,m.frame)
         if i%2:
             g.box(x+.043,-.177,(z0+rail)/2,.021,.042,rail-z0,m.frame)
-            g.box(x-.032,-.202,2.48,.014,.027,.149,m.black)
+            g.box(x-.032,-.202,2.605,.014,.027,.149,m.black)
     for z,h in ((z0+.037,.074),(rail,.089),(z1-.036,.072)):
         g.box(u,-.165,z,w,.089,h,m.frame)
     g.box(u,-.117,z0-.011,w+.104,.264,.061,m.sill)
@@ -171,16 +171,16 @@ def corner(st,m):
     # Stone base. The original concrete slab starts high above grade. Carry
     # the plinth below the existing stair and terminate at the porch return.
     a,b = -.866,12.892
-    g.box((a+b)/2,.126,.822,b-a,.403,1.784,m.seam)
-    for i in range(5):
-        lo = -.062+.362*i
+    g.box((a+b)/2,.126,.989,b-a,.403,2.108,m.seam)
+    for i in range(6):
+        lo = -.062+.351*i
         k = a
         while k<b-.001:
             end = min(b,k+(.513 if i%2 and k==a else 1.026))
-            g.box((k+end)/2,-.092,lo+.18,end-k-.005,.074,.356,m.sill)
+            g.box((k+end)/2,-.092,lo+.174,end-k-.005,.074,.346,m.sill)
             k = end
-    g.box((a+b)/2,-.086,1.769,b-a,.203,.067,m.sill)
-    g.box((a+b)/2,-.107,1.718,b-a,.135,.015,m.seam)
+    g.box((a+b)/2,-.086,2.072,b-a,.203,.067,m.sill)
+    g.box((a+b)/2,-.107,2.035,b-a,.135,.015,m.seam)
     for i,u in enumerate((3.485,8.695)):
         window(g,m,u,(0,1,4) if i==0 else (0,1,2,4,5))
         g.box(u-.202,-.033,4.596,4.021,.108,.492,m.plaster)
@@ -191,7 +191,7 @@ def corner(st,m):
         g.rod((6.371,-.254,z-.023),(6.371,-.254,z+.023),.047,m.stem,14)
         g.box(6.371,-.113,z,.044,.257,.034,m.stem)
     st.add('教学廊','转角半层窗与石裙',transform(g,RETURN),
-           note='转角低窗、分格、窗裙及外露立管。低窗角点与两侧方柱反推标高，窗扇位置与帘褶为近似。')
+           note='转角低窗、分格、窗裙及外露立管。低窗角点与两侧方柱反推标高，窗台高于上平台，窗扇位置与帘褶为近似。')
 
 
 def outdoor(m,st,swaps):
@@ -240,11 +240,39 @@ def outdoor(m,st,swaps):
            note='两幅斜向照片可见窗旁凸出的百叶箱体和上下收边。内机规格与用途未核。')
 
 
+GLASS_ROOF = '现状航拍 · 半透灰顶雨棚'
+
+
+def roof_point(p):
+    # The old eave passed just below head height at the outer half of
+    # the new top step. Retain the high wall flashing, ease the rafter
+    # pitch over just the return, and carry the scalloped fringe with it.
+    from gallery_return import local
+    s,t,z = local(p)
+    progress = max(0.,min(1.,(s+7.165)/14.30))
+    weight = min(1.,max(0.,(4.259-z)/.682))
+    return Vector((p[0],p[1],z+.548*progress*weight))
+
+
+def return_roof():
+    roof = clone(GLASS_ROOF,PREFIX+'转角遮棚')
+    require(len(roof.data.vertices)==2555,'Return canopy changed')
+    to_local = roof.matrix_world.inverted()
+    for v in roof.data.vertices:
+        p = roof.matrix_world@v.co
+        q = roof_point(p)
+        if q.z>p.z+.00001:
+            v.co = to_local@q
+    roof.data.update()
+    roof['HZ2_依据'] = '转角棚近石阶一头微抬，檐口与折边共用坡度。依据现有墙根、上层百叶及踏面净空估算。'
+    return roof
+
+
 def trim(st,m):
     # Scalloped return on the two existing gutter edges. Trace each section
     # in the horizontal direction of its eave, with a sloping lip below.
     g = Shape()
-    def fringe(a,b,n):
+    def fringe(a,b,n,corner=False):
         u = Vector(b)-Vector(a)
         v = Vector((-u.y,u.x,0.)).normalized()*.018
         for i in range(n):
@@ -252,16 +280,18 @@ def trim(st,m):
             q = Vector(a)+u*((i+1)/n)
             poly = [p,p-Vector((0.,0.,.071)),(p+q)*.5-Vector((0.,0.,.127)),
                     q-Vector((0.,0.,.071)),q]
+            if corner:
+                poly = [roof_point(vtx) for vtx in poly]
             g.shell([tuple(t) for t in poly],[tuple(t-v) for t in poly],m.zinc)
     fringe((-41.719,114.849,3.558),(-41.719,91.976,3.558),89)
-    fringe((-41.71,91.997,3.471),(-51.974,81.805,3.471),56)
+    fringe((-41.71,91.997,3.471),(-51.974,81.805,3.471),56,True)
     st.add('教学廊','檐外折边',g,note='沿现有两边雨棚檐沟补波齿折边，节距估计。')
 
 
 def install(st,arc):
     m = finishes()
     wall,points = teaching(m)
-    swaps = {_WALL:wall}
+    swaps = {_WALL:wall,GLASS_ROOF:return_roof()}
     inner(st,m,points)
     corner(st,m)
     outdoor(m,st,swaps)

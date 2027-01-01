@@ -502,7 +502,21 @@ def verify(full):
                (o.name.startswith(PREFIX) or o.name in (FRAME,DRAPE,GRID,LAMP))]
         _require(len(stage)==11,'对象数量',len(stage))
         for key in (('29','31','33') if full else ('29','33')):
-            _require(all(o.name in scene(key).objects for o in stage),'舞台缺件',key)
+            objects=scene(key).objects
+            names={o.name for o in stage}
+            if key=='31':
+                from gallery_audience import OLD_DECK,PLATFORM
+                if PLATFORM in objects:
+                    names.remove(OLD_DECK)
+                    names.add(PLATFORM)
+                    _require(OLD_DECK not in objects and
+                             list(objects[PLATFORM].users_scene)==[scene('31')],'31 的台唇副本')
+                from gallery_seats import MONITOR_SRC, MONITOR, check_monitor
+                if MONITOR in objects:
+                    names.remove(MONITOR_SRC)
+                    names.add(MONITOR)
+                    check_monitor()
+            _require(all(n in objects for n in names),'舞台缺件',key)
         _require(all(o.name not in scene('32').objects for o in stage),'剖面混入新件')
         _require(all(n in scene('32').objects and n not in s.objects
                      for n in (PIANO,BENCH,DECK)),'旧件隔离')

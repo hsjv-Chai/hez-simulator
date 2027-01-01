@@ -6,7 +6,7 @@ from kit import Shape, scene
 from survey_parts import place, require, section, transform
 from gallery_cases import splice
 from gallery_fittings import TAG, finish
-from gallery_terrace import EAST, LOW, WEST, lip, GOING
+from gallery_terrace import EAST, LOW, curb
 
 ROAD = .216
 WIDTH = 2.728
@@ -37,6 +37,9 @@ def relocate(arc):
         angle = pi/6 if name=='水杉.020' else 0.
         moved.matrix_world = (Matrix.Translation(dst) @ Matrix.Rotation(angle,4,'Z')
                               @ Matrix.Translation(-pivot) @ ob.matrix_world)
+        if name=='水杉.020':
+            moved.hide_render = moved.hide_viewport = True
+            moved['HZ2_依据'] = '草地端为低位分叉的冬树。暂存早期杉树位置用于对比。'
         swaps[name] = moved
     # Keep the garden opening clear. Existing shrubs were stacked around
     # one trunk on the end lawn. Two of them make up the photographed low
@@ -118,45 +121,35 @@ def lawn(g,lines,mat):
     g.solid(vs,fs,mat)
 
 
-def stone_verges(g,grass):
-    # A splayed clearing under the two side planting strips. Stay below the
-    # existing stones, keeping the original footpath visible throughout.
-    lines = []
-    for y,c,z in ((126.6,-74.,-.09),(127.83,-74.213,.153),(129.6,-74.63,.174),
-                  (131.58,-75.07,.177),(132.91,-75.39,.179),(133.89,-75.74,.181),
-                  (134.88,-76.11,.177),(135.39,-76.26,.171)):
-        lines.append([(x,y,h) for x,h in ((-81.4,-.094),(-79.32,z*.88),(c-1.44,z),
-                                          (c-1.,z-.006),(c+1.,z-.006),(c+1.47,z),
-                                          (-72.156,z*.839),(-71.045,-.09))])
-    lawn(g,lines,grass)
-
-
 def drive_edge(g,stone,grass):
-    # Continue the low kerb below the arc of five steps. Use exactly the same
-    # variable width as the lower apron, including its wider middle.
-    def y(i):
-        x = WEST+(EAST-WEST)*i/36
-        return x,lip(x)-4*GOING-1.525-1.207*(4*i*(36-i)/1296)
-    # The original path already extends under the roadway. Reveal its last
-    # stone courses between the two photographed ends of the planting bed.
-    for lo,hi in ((0,29),(34,36)):
-        edge = [y(j) for j in range(lo,hi+1)]
-        for j in range(0,hi-lo,2):
+    from gallery_trail import ENTRY
+    # The lamp is immediately behind the last western kerbstone. The angled
+    # lead-in is wider than the flagstone path, with a short east return.
+    for start,end,n in ((-84.78,ENTRY[0],20),(ENTRY[1],EAST,2)):
+        edge = [(x,curb(x)) for x in (start+(end-start)*j/n for j in range(n+1))]
+        for j in range(0,n,2):
             a = edge[j:j+3]
             b = [(x,v-.131) for x,v in a]
             top = [(x,v+.006) for x,v in a]
             section(g,top+b[::-1],-.092,LOW+.086,stone)
         lines = []
-        for depth in (2.25,1.235,.357,0.):
+        for depth in (2.25,1.405,.812,.556,.231,0.):
             row = []
-            for i,(x,v) in enumerate(edge,lo):
+            for i,(x,v) in enumerate(edge):
                 f = min(1.,depth/1.15)
                 t = max(0.,min((x+81.)/1.3,1.))
-                z = TURF - f*(.104*t+.325*(1.-t))
-                row.append((x+(depth*.266 if 28<i else 0.),v-depth,z))
+                z = TURF-f*(.104*t+.325*(1.-t))
+                if start<-80.:
+                    dx = .25*depth*i/n
+                    if x>-76.2:
+                        z = max(z,.267-.11*max(0.,depth-.602))
+                else:
+                    dx = .315*max(0.,depth-.129)
+                    if depth>.129:
+                        z = min(z,.179+.076*min(1.,(x-start+.036+dx)/.426))
+                row.append((x+dx,v-depth,z))
             lines.append(row)
         lawn(g,lines,grass)
-    stone_verges(g,grass)
 
 
 def teaching(put,m):

@@ -84,7 +84,7 @@ class Autumn:
         return ob
 
 
-def install(st,arc,bank,roots):
+def install(st,arc,bank,roots,shore,garden):
     rng = Random(247)
     u = rng.uniform
     leaves = Autumn()
@@ -155,5 +155,72 @@ def install(st,arc,bank,roots):
             if any(abs(x-a)<.072 and abs(y-b)<.06 for a,b in loc):
                 continue
             drop(x,y,'lawn')
+    # Wind collects dark old leaves under the seat, small fresh ones
+    # amongst the lawn and in the joints. Fit the underside at the stem
+    # and the tip, giving sloping patches a consistent point of contact.
+    from gallery_trail import rows
+    grid = rows()
+    placed = set()
+    on_lawn = on_stone = 0
+
+    def scatter(x,y,r,limit=.115):
+        nonlocal on_lawn,on_stone
+        zone = (int(x*17),int(y*17))
+        if zone in placed:
+            return
+        p = shore.slab(x,y)[0]
+        patch = False
+        if not p:
+            p = shore.joints(x,y)[0]
+        if not p:
+            hit = shore.plant(x,y)
+            if not hit:
+                return
+            p,n = hit
+            if n.z<.848:
+                return
+            patch = True
+        if p.z<limit or p.z>.538:
+            return
+        age = u(.206,.731) if patch else u(.345,.813)
+        if patch:
+            # The thatch lifts a few dry leaves above the soil.
+            h = u(.006,.019)
+            on_lawn += 1
+        else:
+            h = .00058
+            on_stone += 1
+        start = len(leaves.g.verts)
+        leaves.leaf(x,y,p.z+h,r,age)
+        if patch:
+            for k in range(start,len(leaves.g.verts)):
+                a,b,c = leaves.g.verts[k]
+                leaves.g.verts[k] = (a,b,c-((a-x)*n.x+(b-y)*n.y)/n.z)
+        placed.add(zone)
+
+    for cx,cy,k,dx,dy in ((-73.774,114.601,51,.29,.553),
+                            (-74.259,112.761,59,.327,.418),
+                            (-73.361,115.673,42,.174,.472),
+                            (-75.129,112.613,38,.613,.126),
+                            (-74.404,113.542,24,.349,.296),
+                            (-77.241,112.937,44,.61,.137),
+                            (-76.742,121.796,29,.306,.688),
+                            (-72.076,136.947,71,.594,.315),
+                            (-71.271,136.79,41,.614,.509),
+                            (-72.726,128.493,31,.382,.903)):
+        for _ in range(k):
+            scatter(rng.gauss(cx,dx),rng.gauss(cy,dy),u(.037,.097))
+    for j,(p,q,z) in enumerate(grid):
+        if j==7:
+            continue
+        for _ in range(rng.randrange(2,10)):
+            t = u(-.121,1.071) if j%4 else u(-.07,.13)
+            pt = p.lerp(q,t)
+            scatter(pt.x+u(-.028,.028),pt.y+u(-.043,.045),u(.022,.077))
+    for _ in range(448):
+        x,y = u(-81.557,-75.719),u(118.76,130.34)
+        scatter(x,y,u(.046,.081))
+    verge = garden.autumn(leaves)
     leaves.finish(st)
-    return dict(berm=count[0],kerb=count[1],walk=count[2])
+    return dict(berm=count[0],kerb=count[1],walk=count[2],
+                lakeside=on_lawn,flagstones=on_stone,verge=verge)

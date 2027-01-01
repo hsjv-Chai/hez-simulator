@@ -223,8 +223,8 @@ def install(st,deck):
     bend(ob)
     bpy.context.view_layer.update()
     shoulder(st,ob,deck)
-    front(st,ob)
     gallery_return.install(st,ob)
+    front(st,ob)
     refit_caps(ob)
     footing = sc.objects[TAG+'教学廊柱脚和落水管']
     for i,m in enumerate(footing.data.materials):
