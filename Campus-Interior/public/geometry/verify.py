@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build import SOURCES, VERSION, sha
+from build import SOURCES, VERSION, SCENE_COUNT, sha
 from kit import d, scene, activate
 
 
@@ -58,6 +58,35 @@ def fingerprint(objs):
             check(np.isfinite(values).all() and len(values)>0,o.name)
             h.update(values.tobytes())
         h.update(json.dumps([m.name if m else '' for m in o.data.materials],ensure_ascii=False).encode())
+    return h.hexdigest()
+
+
+def section_surface(objects):
+    """Compare cut faces even when Blender renumbers the bisected vertices.
+    Keep the strict index fingerprint too. Rotation of a loop's first corner
+    is immaterial here, reversal, smoothing, position and material are not.
+    """
+    h=hashlib.sha256()
+    for ob in sorted(objects,key=lambda o:o.name):
+        mesh=ob.data
+        slots=[m.name if m else None for m in mesh.materials]
+        header=(ob.name,len(mesh.vertices),len(mesh.edges),len(mesh.polygons),slots)
+        h.update(json.dumps(header,ensure_ascii=False).encode())
+        h.update(np.asarray(ob.matrix_world,dtype='<f4').tobytes())
+        points=array(mesh.vertices,'co','<f4',3).reshape(-1,3)
+        points[points==0]=0.  # Signed zeros are the same position.
+        corners=points[array(mesh.loops,'vertex_index')].tobytes()
+        starts=array(mesh.polygons,'loop_start').tolist()+[len(mesh.loops)]
+        materials=array(mesh.polygons,'material_index')
+        smooth=array(mesh.polygons,'use_smooth','?')
+        faces=[]
+        for j,(a,b) in enumerate(zip(starts,starts[1:])):
+            loop=corners[12*a:12*b]
+            ring=min(loop[i:]+loop[:i] for i in range(0,len(loop),12))
+            faces.append((int(materials[j]),bool(smooth[j]),ring))
+        for slot,shade,ring in sorted(faces):
+            h.update(f'{slot},{int(shade)},{len(ring)}:'.encode())
+            h.update(ring)
     return h.hexdigest()
 
 
@@ -412,12 +441,13 @@ def survey(report):
 
 def garden_view(au,full):
     s=activate('31' if full else '29')
-    wall=s.objects['29 面园后墙 · 七组高窗与窗间砖墙']
+    from gallery_understair import BACK, ARC, REAR
+    wall=s.objects[BACK if full else REAR]
     glass=tree(wall,'室内 · 玻璃')
     trim=tree(wall,'室内 · 米白铝')
     blockers=[s.objects['29 弧形隔墙 · 柱套与踢脚'],s.objects['29 后墙吸声木条 · 暗缝与黑色衬布'],
               s.objects['29 浅木顶面 · 内嵌铝线与侧光槽']]
-    if full:blockers.extend([s.objects[au.JOIN],s.objects[au.GAR],s.objects[au.BOWWALL]])
+    if full:blockers.extend([s.objects[au.JOIN],s.objects[ARC],s.objects[au.BOWWALL]])
     covers={o.name:tree(o)for o in blockers}
     normal=Vector((-au.U[1],au.U[0],0.))
     count=0
@@ -456,16 +486,30 @@ def auditorium(report,full):
     base=activate('29')
     hall=[base.objects[k]for k in sorted(package['meshes'])]
     check(len(hall)==10 and len(package['lights'])==21,'Auditorium components')
-    for sid in (['33','31']if full else ['33']):
-        check(all(o.name in scene(sid).objects for o in hall),'Incomplete auditorium '+sid)
+    check(all(scene('33').objects.get(o.name)==o for o in hall),'Incomplete auditorium 33')
     check(all(o.name not in scene('32').objects for o in hall),'Cutaway must stay independent')
     result=dict(parts=len(hall),mesh_sha256=fingerprint(hall),windows=garden_view(au,full))
     if not full:return result
     s=activate('31')
     exterior=data['exterior']
+    import gallery_east as east
+    from gallery_audience import OLD_WALL,TARGET_WALL
+    from gallery_understair import BACK, REAR
+    walls={east.LINING:east.INNER,OLD_WALL:TARGET_WALL,REAR:BACK}
+    for origin,new in walls.items():
+        check(origin in package['meshes'] and origin not in s.objects and new in s.objects
+              and list(s.objects[new].users_scene)==[s] and s.objects[new].data!=base.objects[origin].data,
+              'Music-hall lining '+origin)
+    check(all(s.objects.get(o.name)==o for o in hall if o.name not in walls),'Incomplete auditorium 31')
+    check(east.INNER in s.objects and east.CORNICE in s.objects and east.WALL not in s.objects,
+          'Unpaired north-east openings')
     for sid in ['01','27','31']:
-        check(all(n in scene(sid).objects for n in exterior['new']),'Hall roof missing '+sid)
+        names=[east.CORNICE if sid=='31' and n==east.WALL else n for n in exterior['new']]
+        check(all(n in scene(sid).objects for n in names),'Hall roof missing '+sid)
     sheet=tree(s.objects[au.PANEL])
+    # The reference and event editions keep their own window geometry.
+    # Test both the original and the matched lining against the same roof.
+    hall=hall+[s.objects[name] for name in walls.values()]
     # Check full triangles too. An overlong face could meet the low line
     # even if each vertex stayed under one of the two slopes.
     clearance=100.
@@ -514,12 +558,25 @@ def main(src,target):
     check(mode==report['type'] and report['source_sha256']==checksum and report['format']==VERSION,'Base release')
     check(report['sha256']==sha(target) and report['bytes']==target.stat().st_size,'Work copy digest')
     bpy.ops.wm.open_mainfile(filepath=str(target),load_ui=True,use_scripts=False)
-    initial='31' if full else '24'
+    import ib_interior
+    initial='31' if full else ib_interior.B_SCENE
     check(bpy.context.scene==scene(initial),'Startup scene')
+    if not full:
+        check(scene(initial).frame_current==1 and scene(initial).camera is not None
+              and scene(initial).camera.name=='J14·B·视角·竹庭弧窗阶梯厅','International opening view')
     check(not d.libraries and not any(t.use_module for t in d.texts),'Unexpected libraries or embedded scripts')
     totals={s.name:len(s.objects)for s in d.scenes}
-    check(totals==report['scenes'] and len(totals)==(52 if full else 23),'Scene count mismatch')
+    check(totals==report['scenes'] and len(totals)==SCENE_COUNT[mode],'Scene count mismatch')
+    check(len({s.name.split(' ',1)[0] for s in d.scenes})==len(totals),'Duplicate scene numbers')
+    check(all(s.get('HZ2_版本')==VERSION for s in d.scenes),'Inconsistent scene versions')
     result={'format':VERSION,'file':mode,'sha256':report['sha256'],'scenes':len(totals)}
+    result['ib_interior']=ib_interior.verify(full)
+    before=report['ib_interior']['checks']
+    after=result['ib_interior']
+    different=sorted(k for k in set(before)|set(after) if before.get(k)!=after.get(k))
+    check(before==after,'International interior readback '+str(different))
+    from ib_checks import check_turns
+    result['ib_turns']=check_turns(full)
     if full:
         import arbor_check
         result['trees']=arbor_check.verify(report['trees'])
@@ -548,6 +605,8 @@ def main(src,target):
         result['hall_survey']=survey(report)
     import badminton_section
     result['badminton_section']=badminton_section.verify(full,fingerprint)
+    cut=d.collections[badminton_section.GROUP]
+    result['badminton_section']['surface_sha256']=section_surface(o for o in cut.all_objects if o.type=='MESH')
     result['auditorium']=auditorium(report,full)
     result['classroom']=classroom(report,full)
     if full:
@@ -570,10 +629,14 @@ def main(src,target):
     check(result['zhongyun_stair']==report['zhongyun_stair']['checks'],'Stair readback')
     for name in ('gallery_rain','dafu','tower','annual_ring',
                  'admin_yard','north_landing','garden_canopy','qian_link',
-                 'heqin_stair','dorm_landing')+(('east_garden',) if full else ()):
+                 'heqin_stair','dorm_landing','admin_meeting','admin_hub','admin_north','admin_entry')+(('east_garden',) if full else ()):
         print('READBACK',name,flush=True)
         result[name]=__import__(name).verify(full)
         check(result[name]==report[name]['checks'],name+' readback')
+    import teaching_roof
+    result['teaching_roof']=teaching_roof.verify()
+    check(result['teaching_roof']==report['teaching_roof']['checks'],'Teaching roof readback')
+    activate('31' if full else '24')
     import photo_gallery
     result['photo_gallery']=photo_gallery.verify(full,report['photo_gallery'])
     check(result['photo_gallery']==report['photo_gallery']['checks'],'Teaching gallery readback')
@@ -582,7 +645,9 @@ def main(src,target):
     check(result['living_walk']==report['living_walk']['checks'],'Residential walk readback')
     if full:
         import lakeside
-        result['lakeside']=lakeside.verify()
+        # JSON encodes the window extents and panel counts as arrays.
+        # Compare the same representation, without coercing numeric types to text.
+        result['lakeside']=json.loads(json.dumps(lakeside.verify(),allow_nan=False))
         import gallery_detail
         result['gallery_detail']=gallery_detail.verify()
         check(result['gallery_detail']==report['lakeside']['detail']['checks'],'Gallery detail readback')
@@ -590,6 +655,9 @@ def main(src,target):
         import porch
         result['porch']=porch.verify()
         check(result['porch']==report['porch']['checks'],'Porch route readback')
+        import international
+        result['international']=international.verify()
+        check(result['international']==report['international']['checks'],'International campus readback')
     check(sha(src)==checksum and sha(target)==report['sha256'],'Inputs changed on disk')
     print('VERIFIED '+json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False),flush=True)
 

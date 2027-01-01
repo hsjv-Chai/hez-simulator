@@ -68,12 +68,19 @@ def combine(full):
     output['tower']=tower.apply(full)
     output['annual_ring']=annual_ring.apply(full)
     for name in ('admin_yard','north_landing','garden_canopy','qian_link',
-                 'heqin_stair','dorm_landing'):
+                 'heqin_stair','dorm_landing','admin_meeting','admin_hub','admin_north','admin_entry'):
         activate('31' if full else '24')
+        if full and name=='north_landing':
+            import admin_glazing
+            admin_glazing.prepare()
         output[name]=__import__(name).apply(full)
     if full:
         import east_garden
         output['east_garden']=east_garden.apply(full)
+    import teaching_roof
+    output['teaching_roof']=teaching_roof.apply()
+    output['teaching_roof']['checks']=teaching_roof.verify()
+    activate('31' if full else '24')
     import photo_gallery
     print('GALLERY fitting',flush=True)
     gallery=photo_gallery.apply(full,output['classroom']['sections']['planes'])
@@ -92,6 +99,11 @@ def combine(full):
         import porch
         print('PORCH fitting',flush=True)
         output['porch']=porch.apply()
+        import international
+        print('INTERNATIONAL fitting',flush=True)
+        output['international']=international.apply()
+    import ib_interior
+    output['ib_interior']=ib_interior.apply(full)
     output['metric_uv']=metric_uv.apply(before=baseline)
     activate('31' if full else '24')
     return output

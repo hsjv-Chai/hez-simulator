@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Two real recesses, visitor-side details and the independent medal wall."""
 from math import pi, sin, cos, tau
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 from kit import Shape
-from gallery_seat import corner_seat
 from survey_parts import beam, ball, grain, place, transform
 from gallery_fittings import disc, finish, letter, masonry, seal
 
@@ -323,47 +322,6 @@ def arcs(g,span,m):
             g.rod((x,y,z),(x,y,1.339),.017,m.green,9)
 
 
-def easel(g,w,m,white,k):
-    """One self-supporting folding leaf, with a pitched display surface."""
-    rim_mat = m.bronze if white else m.green
-    paper = (finish('临展乳白板',(.855,.855,.84),.79,glow=.054) if white
-             else finish('青绿喷绘',(.043,.241,.202),.77))
-    edge = m.red if white else m.chalk
-    y,z = .173,2.156
-    # The page leans in along with its frame. A real back leg reaches the deck.
-    for sign in (-1,1):
-        x = (w/2-.021)*sign
-        for p in (-y,y):
-            beam(g,(x,p,.885),(x,0,z+.031),.022,.022,rim_mat)
-            g.box(x,p,.897,.048,.058,.023,m.iron)
-        g.rod((x,-.112,1.295),(x,.112,1.295),.0075,m.iron,7)
-        g.rod((x-.02,0,z),(x+.02,0,z),.019,m.brass,8)
-    mat = place(0.,-.075,1.635) @ Matrix.Rotation(-.135,4,'X')
-    def box(x,y,z,w,h,material):
-        item = Shape()
-        item.box(x,-y,z,w,.009,h,material)
-        g.solid([tuple(mat@Vector(p)) for p in item.verts],item.faces,material)
-    box(0,0,0,w-.033,1.04,rim_mat)
-    box(0,.009,0,w-.06,1.006,paper)
-    box(0,.015,.357,w-.082,.062,edge)
-    for sign in (-1,1):
-        box(sign*(w*.5-.061),.015,-.016,.013,.942,edge)
-        box(0,.016,sign*.466,w-.109,.014,edge)
-    if white:
-        for j in range(5):
-            box(-.017*(j%2),.018,.226-.069*j,w*.61-.035*(j%2),.012,m.iron)
-        for j in (-1,1):
-            box(j*w*.176,.018,-.223,w*.232,.125,m.chalk if j==1 else m.satin)
-        box(0,.018,-.382,.326,.022,m.red)
-    else:
-        for j in range(2):
-            box(0,.016,.263-j*.068,w*.598,.029,m.gold)
-        for i in range(4):
-            box((1 if i%2 else -1)*w*.19,.017,-.019-(i//2)*.24,w*.355,.214,
-                (m.blue,m.chalk,m.wood,m.stone,m.bronze)[(i+k)%5])
-            box((1 if i%2 else -1)*w*.19,.026,-.061-(i//2)*.24,w*.355,.025,m.white)
-
-
 def splice(g,part):
     first = len(g.verts)
     g.verts.extend(part.verts)
@@ -374,24 +332,3 @@ def splice(g,part):
         g.faces.append(tuple(first+j for j in face))
         g.indices.append(g.mats.index(mat))
         g.smooth.append(smooth)
-
-
-def temporary(put,arc,m):
-    from math import atan2
-    from gallery_bay import advance
-    for first,last,count,white,label in ((8.22,14.95,10,True,'白底红边'),(14.95,26.10,14,False,'青绿展面')):
-        pitch = (last-first)/count
-        g = Shape()
-        for j in range(count):
-            s = first+pitch*(j+.5)
-            def centre(at):
-                # Keep the first three bays clear. The last feet are nearer
-                # the bench as seen from the drain and from under the board.
-                inset = .30 * (max(0.,at-16.9)/9.20)**2
-                return Vector(arc.pos(at,advance(at)-3.17-inset,.0))
-            a,b = centre(s-pitch/2),centre(s+pitch/2)
-            u,v = centre(s),b-a
-            leaf = Shape()
-            easel(leaf,v.length-.028,m,white,j)
-            splice(g,transform(leaf,place(u.x,u.y,0,atan2(v.y,v.x))))
-        put('临展可隐藏',label,g,'按正反两边可数的立边布置白板十面、青板十四面。端点与板宽为估计，图文用简化色块表示。')

@@ -24,8 +24,12 @@ def width(s):
     def ease(t):
         f = min(1.,max(0.,t))
         return f*f*(3.-2.*f)
-    return (WIDTH - .591*ease((s-3.25)/5.78) + .591*ease((s-8.82)/6.22)
-            + .954*ease((s-14.74)/15.49) + (SHIFT-.954)*ease((s-30.23)/9.19))
+    if s<15.04:
+        # Green lamp, rectangular drain and the two trees on the outside
+        # of the curve fix the approach. Join the retained east survey C1.
+        return (3.506-.341*ease((s-.51)/4.7)-.184*ease((s-5.21)/3.902)
+                -.253*ease((s-9.112)/5.928))
+    return (WIDTH + .954*ease((s-15.04)/15.19) + (SHIFT-.954)*ease((s-30.23)/9.19))
 
 
 def verge(arc,s,offset=0.):
@@ -194,7 +198,7 @@ def slab(g,poly,mat,rng):
 
 def pavers(g):
     rng = Random(1347)
-    stones = [stone('汀步花岗石'+str(j),(.187*b,.172*b,.138*b),.72,.312,.0023,
+    stones = [stone('汀步花岗石'+str(j),(.213*b,.166*b,.147*b),.72,.267,.0025,
                     tile='granite_tile',avg=.122) for j,b in enumerate((.909,1.,1.054,.963))]
     # The near photograph shows one diagonal entrance cut, then alternate
     # long and short stones with grass-filled joints instead of a square grid.

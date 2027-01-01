@@ -36,17 +36,67 @@ def fracture(g,points,z,rng,width,mat):
         section(g,[(a+c,b+e),(a-c,b-e),(u-c,v-e),(u+c,v+e)],z-.002,z+rng.random()*.00019,mat)
 
 
-def drains(arc):
-    rng = Random(21848)
-    g = Shape()
+def _cast():
     shade = material(PREFIX+'泄水暗口',(.009,.008,.006),.98)
     joint = stone('填缝沥青',(.052,.047,.037),.62,.31,.0011)
     rim = stone('井圈旧铁',(.093,.081,.068),.69,.33,.00097,.42,.52)
+    return shade,joint,rim
+
+
+def grate(bay,t=0.):
+    shade,joint,rim = _cast()
     iron = stone('篦顶磨光',(.119,.128,.119),.61,.26,.0011,.68,.45)
-    mortar = stone('检查井回填水泥',(.159,.157,.144),1.08,.374,.0016)
+    # Cast skirt, flush border and two banks of eleven open horizontal
+    # slots. Each row spans half the width and ends with rounded cheeks.
+    section(bay,rounded(0,t,.507,.389,.013),-.001,.0036,joint)
+    section(bay,rounded(0,t,.496,.377,.012),.0034,.0059,rim)
+    section(bay,rounded(0,t,.454,.337,.009),.0057,.0062,shade)
+    for side in (-1,1):
+        edge(bay,rounded(side*.237,t,.024,.363,.007),.0053,.006,.04,iron)
+        edge(bay,rounded(0,t+side*.174,.455,.018,.006),.0053,.0059,.025,iron)
+    edge(bay,rounded(0,t,.455,.021,.004),.0054,.0061,.015,iron)
+    for i in range(10):
+        x = (i-4.5)*.041
+        edge(bay,rounded(x,t,.014,.344,.004),.0055,.006,.047,iron)
+    # Small fillets cut the four corners of each slot.
+    for i in range(11):
+        for side in (-1,1):
+            for sign in (-1,1):
+                for end in (-1,1):
+                    x = (i-5)*.041+sign*.0148
+                    y = t+side*.0878+end*.0785
+                    section(bay,[(x,y),(x-sign*.007,y),
+                               (x-sign*.0024,y-end*.0024),(x,y-end*.007)],
+                            .0059,.01123,iron)
+
+
+def cover(bay,rng):
+    shade,joint,rim = _cast()
     oxide = stone('锈边',(.143,.069,.031),.36,.31,.0011,.22)
     tile = [stone('水泥方块'+str(i),(.197*c,.194*c,.174*c),.57,.28,.0015)
             for i,c in enumerate((.94,1.04,1.15))]
+    # 5 x 5 grid. The openings share one station, with three raised blocks
+    # between the rims. Their sides descend into two dark lifting sockets.
+    section(bay,rounded(0,0,.485,.485,.009),-.001,.0031,joint)
+    edge(bay,rounded(0,0,.475,.475,.01),.003,.0046,.014,rim)
+    for i in range(5):
+        for j in range(5):
+            x,y = (i-2)*.089,(j-2)*.089
+            outline = rounded(x,y,.0805,.0805,.0043)
+            if i==2 and j in (1,3):
+                section(bay,outline,.006,.00787,shade)
+                for h in (-1,1):
+                    bay.box(x+h*.039,y,.00895,.0027,.074,.0024,oxide)
+                    bay.box(x,y+h*.039,.00861,.076,.0025,.00194,rim)
+            else:
+                edge(bay,outline,.0074,.00415+rng.uniform(-.00046,.00041),.052,rng.choice(tile))
+
+
+def drains(arc):
+    rng = Random(21848)
+    g = Shape()
+    joint = stone('填缝沥青',(.052,.047,.037),.62,.31,.0011)
+    mortar = stone('检查井回填水泥',(.159,.157,.144),1.08,.374,.0016)
     for s in (6.96,39.508):
         bay = Shape()
         # Each photographed joint has chipped edges and local repairs. One
@@ -64,58 +114,23 @@ def drains(arc):
         fracture(bay,poly+[poly[0]],.00265,rng,.0034,joint)
         fracture(bay,[(.217,-1.37),(.305,-1.179),(.278,-.942),(.35,-.76),
                       (.314,-.61),(.35,-.54),(.486,-.428)],.00257,rng,.0021,joint)
-        # Cast skirt, flush border and two banks of eleven open horizontal
-        # slots. Each row spans half the width and ends with rounded cheeks.
         j_start = len(bay.verts)
         t = -1.023
-        section(bay,rounded(0,t,.507,.389,.013),-.001,.0036,joint)
-        section(bay,rounded(0,t,.496,.377,.012),.0034,.0059,rim)
-        section(bay,rounded(0,t,.454,.337,.009),.0057,.0062,shade)
-        for side in (-1,1):
-            edge(bay,rounded(side*.237,t,.024,.363,.007),.0053,.006,.04,iron)
-            edge(bay,rounded(0,t+side*.174,.455,.018,.006),.0053,.0059,.025,iron)
-        edge(bay,rounded(0,t,.455,.021,.004),.0054,.0061,.015,iron)
-        for i in range(10):
-            x = (i-4.5)*.041
-            edge(bay,rounded(x,t,.014,.344,.004),.0055,.006,.047,iron)
-        # Small fillets cut the four corners of each slot.
-        for i in range(11):
-            for side in (-1,1):
-                for sign in (-1,1):
-                    for end in (-1,1):
-                        x = (i-5)*.041+sign*.0148
-                        y = t+side*.0878+end*.0785
-                        section(bay,[(x,y),(x-sign*.007,y),
-                                   (x-sign*.0024,y-end*.0024),(x,y-end*.007)],
-                                .0059,.01123,iron)
+        grate(bay,t)
         # The photograph shows slightly different rotations for the two irons.
         if s>30:
             for i in range(j_start,len(bay.verts)):
                 x,y,z = bay.verts[i]
                 bay.verts[i] = (x*1.106+.057*(y-t),y-.063*x,z)
         k_start = len(bay.verts)
-        # 5 x 5 grid. The openings share one station, with three raised blocks
-        # between the rims. Their sides descend into two dark lifting sockets.
-        section(bay,rounded(0,0,.485,.485,.009),-.001,.0031,joint)
-        edge(bay,rounded(0,0,.475,.475,.01),.003,.0046,.014,rim)
-        for i in range(5):
-            for j in range(5):
-                x,y = (i-2)*.089,(j-2)*.089
-                outline = rounded(x,y,.0805,.0805,.0043)
-                if i==2 and j in (1,3):
-                    section(bay,outline,.006,.00787,shade)
-                    for h in (-1,1):
-                        bay.box(x+h*.039,y,.00895,.0027,.074,.0024,oxide)
-                        bay.box(x,y+h*.039,.00861,.076,.0025,.00194,rim)
-                else:
-                    edge(bay,outline,.0074,.00415+rng.uniform(-.00046,.00041),.052,rng.choice(tile))
+        cover(bay,rng)
         if s>30:
             for i in range(k_start,len(bay.verts)):
                 x,y,z = bay.verts[i]
                 bay.verts[i] = (x*1.103-y*.095,y*1.103+x*.095,z)
             splice(g,transform(bay,place(-46.265,114.193,ROAD,-1.121)))
         else:
-            append_at(g,bay,arc,s,1.364,ROAD)
+            append_at(g,bay,arc,s,1.729,ROAD)
     return g
 
 
@@ -290,14 +305,19 @@ def light_body(extension=0.,turn=1.15):
 
 def lamps(arc):
     out = Shape()
-    for s,t in ((2.31,3.315),(8.15,2.47)):
-        append_at(out,light_body(),arc,s,t,TURF)
+    # The end bollard sits in the verge just west of the stepping
+    # stones. It faces the flight, not the long axis of the colonnade.
+    splice(out,transform(light_body(.026,1.018),place(-75.405,137.395,.268,-.052)))
+    append_at(out,light_body(),arc,8.15,3.387,TURF)
     for x,y,h,angle in ((-50.93,119.68,TURF,.30),(-56.005,126.54,.268,.47),
                         (-61.45,130.94,.266,.552),
-                        (-46.72,106.093,.271,-.13),(-46.194,98.074,.209,.31),
-                        (-56.48,101.11,.19,.54)):
+                        (-46.72,106.093,.271,-.13),(-46.194,98.074,.209,.31)):
         # The two close views of the path light constrain the same printed face.
         extension = (.104 if y>104 else .167) if y<107. else 0.
         turn = 1.018 if extension else (1.14 if y<122. else 1.32)
         splice(out,transform(light_body(extension,turn),place(x,y,h,angle)))
+    # The grass-side bench and the wedge on the right fix a different lamp
+    # from the one at the kerb. Aim its pierced leaves towards the approach.
+    from gallery_junction import frame, LAMP, EXTENSION
+    splice(out,transform(light_body(EXTENSION,1.018),frame()@place(*LAMP,-2.855)))
     return out
