@@ -13,7 +13,13 @@ vec2 sphereUV(vec3 d) {
 const vertex = `
 attribute vec3 color;
 #ifndef GREENERY
-  attribute float _surface;
+  #ifdef FINISHES
+    // Untagged meshes supply only X. WebGL fills the missing Y with zero.
+    attribute vec2 _surface;
+    flat varying float finishId;
+  #else
+    attribute float _surface;
+  #endif
 #endif
 uniform mat4 sunSpace;
 varying vec3 world, N, base, shadowCoord;
@@ -105,6 +111,9 @@ void main() {
   #endif
   #ifdef GREENERY
     kind = 9.;
+  #elif defined(FINISHES)
+    kind = _surface.x;
+    finishId = _surface.y;
   #else
     kind = _surface;
   #endif
@@ -124,7 +133,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * pos;
 }`
 
-const frag = `
+const frag = (finishShader) => `
 varying vec3 world, N, base, shadowCoord;
 varying float kind;
 varying vec2 leafUV;
@@ -214,6 +223,9 @@ vec3 glazing(vec3 ray,vec3 normal,float dist) {
   return mix(env,skyReflection(ray),smoothstep(85.,150.,dist));
 }
 #endif
+#ifdef FINISHES
+${finishShader}
+#endif
 float visibility(vec3 n) {
   vec3 p = shadowCoord;
   if(any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return 1.;
@@ -279,6 +291,9 @@ void main() {
         // The thin coat of lime leaves the relief visible but mutes the grain.
         float paint=step(.45,base.r);
         float tone=mix(1.27+.38*ridges,1.+.15*ridges,paint);
+        #ifdef FINISHES
+          if(finishZone.x>0. && reflection==0.) finishBark(p,paint,dist,n,tone);
+        #endif
         tone*=.56+.44*smoothstep(-.035,.32,bark.w+.024*ridges);
         albedo*=mix(max(.25,tone),1.,smoothstep(8.,26.,dist));
       }
@@ -302,7 +317,8 @@ void main() {
     #endif
     float sun = max(0.,dot(n,sunDir));
     vec3 amb = mix(vec3(.179,.147,.13),vec3(.344,.454,.637),n.y*.5+.5);
-    vec3 radiance = amb + vec3(1.225,1.086,.878)*sun*visibility(n);
+    float visibleSun = visibility(n);
+    vec3 radiance = amb + vec3(1.225,1.086,.878)*sun*visibleSun;
     vec2 coord = abs(n.y)>.7 ? world.xz : vec2(dot(world.xz,normalize(vec2(n.z,-n.x)+.0001)),world.y);
     if(k==1) {
       float b = texture2D(brickTex,coord/vec2(2.34,2.23),detailBias).r;
@@ -376,7 +392,7 @@ void main() {
       if(k==12)radiance=vec3(1.65,1.58,1.49);
       else if(interior>0. && k>=10 && k<=15) {
         vec3 soft=vec3(.75,.725,.68)*(.8+.21*n.y+.10*n.x);
-        radiance=mix(radiance,soft,.89)+vec3(.22,.19,.16)*sun*visibility(n);
+        radiance=mix(radiance,soft,.89)+vec3(.22,.19,.16)*sun*visibleSun;
         if(contactRect.z>0. && n.y>.55) {
           vec2 xy=(vec2(world.x,-world.z)-contactRect.xy)/contactRect.zw;
           if(all(greaterThan(xy,vec2(0.)))&&all(lessThan(xy,vec2(1.)))) {
@@ -390,6 +406,10 @@ void main() {
       }
     #endif
     rgb = radiance*albedo;
+    #ifdef FINISHES
+      if(finishZone.x>0. && reflection==0. && dist<32.)
+        finishSurface(k,n,v,coord,visibleSun,dist,radiance*base,rgb);
+    #endif
     if(k==2 || k==4 || k==18) {
       vec3 r = reflect(-v,n);
       #ifdef CAMPUS
@@ -435,7 +455,7 @@ void main() {
   #include <colorspace_fragment>
 }`
 
-export function makeSurfaces(textures, campus = false) {
+export function makeSurfaces(textures, campus = false, finishShader = '') {
   const uniforms = {
     sunSpace: { value: new T.Matrix4() },
     shadowTex: { value: null },
@@ -456,6 +476,8 @@ export function makeSurfaces(textures, campus = false) {
     poolMatrix: { value: new T.Matrix4() },
     wallMatrix: { value: new T.Matrix4() },
     ...(campus && {
+      finishMap: { value: null },
+      finishZone: { value: new T.Vector2() },
       silver: { value: textures.probe },
       campusSky: { value: textures.sky },
       glassGrid: { value: null },
@@ -480,10 +502,12 @@ export function makeSurfaces(textures, campus = false) {
       contactRect: { value: new T.Vector4(0, 0, 0, 0) },
     }),
   }
+  const fragmentShader = frag('')
+  const finished = finishShader && frag(finishShader)
   const solid = (defines) =>
     new T.ShaderMaterial({
       vertexShader: vertex,
-      fragmentShader: frag,
+      fragmentShader: defines.FINISHES ? finished : fragmentShader,
       side: T.DoubleSide,
       uniforms,
       defines: campus ? { CAMPUS: 1, ...defines } : defines,
@@ -568,11 +592,11 @@ export function makeSurfaces(textures, campus = false) {
     }`,
   })
   return {
-    static: solid({}),
+    static: solid(finished ? { FINISHES: 1 } : {}),
     floor: solid({ GROUND: 1 }),
     branch: solid({ GREENERY: 1 }),
     ...(campus && {
-      trunk: solid({ GREENERY: 1, TRUNK: 1 }),
+      trunk: solid({ GREENERY: 1, TRUNK: 1, ...(finished && { FINISHES: 1 }) }),
       crown: solid({ GREENERY: 1, CROWN: 1 }),
       shoot: solid({ GREENERY: 1, SHOOT: 1 }),
       herb: solid({ GREENERY: 1, HERB: 1 }),

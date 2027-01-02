@@ -11,7 +11,7 @@ export function observe() {
     offscreen = false,
     size = [],
     captures = [],
-    camera
+    camera = {}
   const log = (window.waterTest = { frames: [], phase: '' })
   function tap(method, before) {
     const original = gl[method]
@@ -42,6 +42,12 @@ export function observe() {
   tap('bindFramebuffer', (target, buffer) => {
     if (target !== WebGL2RenderingContext.READ_FRAMEBUFFER) offscreen = !!buffer
   })
+  // The sky carries the main camera. Enhanced rendering draws it after
+  // opaque water, while standard rendering draws it first. Share one
+  // record per main pass so both orders sample the same frame's camera.
+  tap('clear', (mask) => {
+    if (!offscreen && mask & WebGL2RenderingContext.COLOR_BUFFER_BIT) camera = {}
+  })
   tap('viewport', (x, y, w, h) => {
     size = [w, h]
   })
@@ -50,11 +56,11 @@ export function observe() {
       const view = { world: active.cameraWorld, inv: active.inverseProjection, size }
       if (offscreen) captures.push(view)
       else {
-        camera = view
+        Object.assign(camera, view)
         log.camera = view
       }
     }
-    if (!offscreen && active?.water && camera) {
+    if (!offscreen && active?.water) {
       log.frames.push({
         phase: log.phase,
         t: document.timeline.currentTime,

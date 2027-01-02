@@ -120,7 +120,7 @@ export function setupMap(yard, state, choose, locate, thumb, requestDraw) {
     plan = $('plan')
   const atlas = $('atlas'),
     list = $('places')
-  const study = studyViewer()
+  const study = studyViewer(state, requestDraw)
   atlas.addEventListener('close', study.hide)
   const image = new Image()
   image.onload = () => {

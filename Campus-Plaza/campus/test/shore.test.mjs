@@ -7,7 +7,7 @@ import { byId } from '../src/stations.js'
 
 test('all tufts fit their source bounds and share four draw calls close to the shore', () => {
   const bytes = Buffer.from(data.points, 'base64')
-  assert.equal(bytes.length, 22150 * 9)
+  assert.equal(bytes.length, 48318 * 9)
   const counts = [0, 0, 0, 0]
   for (let i = 8; i < bytes.length; i += 9) {
     assert.ok(bytes[i] < 4)

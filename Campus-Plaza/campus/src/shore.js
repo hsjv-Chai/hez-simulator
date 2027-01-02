@@ -25,7 +25,7 @@ function blades(template) {
 }
 
 // Group on a 3 m lattice. Rebuild a visible prefix only as a group enters
-// or leaves view, keeping at most four draws across all 22,150 growth points.
+// or leaves view, keeping at most four draws across all 48,318 growth points.
 export function meadow(root, source, material, compact) {
   const { lo, hi, templates } = source
   const points = atob(source.points)
@@ -74,7 +74,7 @@ export function meadow(root, source, material, compact) {
     root.add(mesh)
     return { mesh, bins }
   })
-  const radius = (compact ? 6.5 : 10) ** 2
+  const radius = (compact ? 4.8 : 6.45) ** 2
   return (frustum, eye) => {
     for (const { mesh, bins } of batches) {
       let changed = false

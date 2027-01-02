@@ -4,10 +4,13 @@ import { controls } from '../../src/controls.js'
 import { views, byId, featured, closest, outsideViews } from './stations.js'
 import lakeside from '../assets/lakeside.json'
 import summit from '../assets/summit.json'
+import west from '../assets/west.json'
+import international from '../assets/international.json'
 import { elevation, move, cast, nearest } from './grid.js'
 import { paths, walkGrid } from './navigation.js'
 import { adjoining } from './levels.js'
 import { createWorld } from './world.js'
+import { finishMode } from './finishes.js'
 import { setupMap } from './map.js'
 import { $, hud, toast, thumb, failure } from './hud.js'
 
@@ -26,6 +29,7 @@ const state = {
   current: 0,
   ready: false,
   hd: true,
+  finishes: true,
   air: false,
   meter: false,
   loading: false,
@@ -120,7 +124,7 @@ function finish() {
 }
 function eyeAt(grid, p) {
   const ground = elevation(grid, p)
-  if (p.house === 'tower') {
+  if (p.house === 'tower' || p.house === 'international') {
     // Several fitted views are unusually high or low. Leave the camera
     // exactly on its mark, easing to standing height on the first steps.
     const t = p.tripod
@@ -140,10 +144,16 @@ function walkAt(v, grid, position, look) {
   if (!start) throw Error('No reachable floor for ' + v.id)
   state.grid = grid
   const p = { ...v, ...start, lens: look?.lens || v }
-  if (look?.frame || v.house === 'tower') p.tripod = look?.frame ? look : v
+  if (look?.frame || v.house === 'tower' || v.house === 'international')
+    p.tripod = look?.frame ? { ...look, ...start } : v
   if (p.house) p.eyeHeight = (p.tripod || v).eye - elevation(grid, start)
   p.eye = eyeAt(grid, p)
-  if (look) Object.assign(p, { yaw: look.yaw, pitch: clamp(look.pitch, -79, 84), fov: clamp(look.fov, 27, 76) })
+  if (look)
+    Object.assign(p, {
+      yaw: look.yaw,
+      pitch: clamp(look.pitch, -79, 84),
+      fov: look.frame ? look.fov : clamp(look.fov, 27, 76),
+    })
   state.current = position === v ? v.i : -1
   state.p = p
   state.air = false
@@ -178,13 +188,19 @@ async function choose(v, look = null, position = v) {
     toast('暂时无法载入该地点，已保留原视角')
   }
 }
-const cameras = [...lakeside, ...summit]
+const cameraGroups = [
+  ['竺可桢长廊', lakeside],
+  ['二中之巅', summit],
+  ['木廊与草坪口', west],
+  ['国际部', international],
+]
+const cameras = cameraGroups.flatMap(([, list]) => list)
 function visitFrame(frame) {
   $('lakeView').value = String(frame.frame)
   const station = frame.level
     ? byId[frame.level === 'stone' ? 'landing' : frame.level]
     : closest(frame, outsideViews)
-  return choose(station, { ...frame, lens: frame }, frame)
+  return choose(station, { ...frame, lens: frame }, frame.footing || frame)
 }
 function resume() {
   if (state.loading) {
@@ -256,7 +272,7 @@ function turn(dx, dy) {
 }
 function zoom(delta) {
   const p = state.p
-  p.fov = clamp(p.fov + delta, state.air ? 12 : 27, 76)
+  p.fov = clamp(p.fov + delta, state.air ? 12 : Math.min(p.lens.fov, 27), 76)
   interact()
 }
 function translate(p, dx, dy) {
@@ -367,7 +383,9 @@ function render(now, moving, photo = false) {
     camera.position.set(p.x, p.eye, -p.y)
   }
   camera.updateProjectionMatrix()
-  wet = world.draw(camera, reduced ? 0 : now, moving, hd, state.air)
+  const finishes = finishMode(state, moving && !quality.fullScale())
+  wet = world.draw(camera, reduced ? 0 : now, moving, hd, state.air, finishes)
+  guide.showFinish(world.finishStatus(), moving)
   movingLast = moving
   lastDraw = now
   dirty = photo
@@ -503,6 +521,11 @@ async function start() {
     shortcut: guide.shortcut,
     choose: (i) => choose(featured[i]),
     key: (e) => {
+      if (e.code === 'KeyB' && !$('finish').hidden) {
+        e.preventDefault()
+        if (!e.repeat) guide.shortcut('finish')
+        return true
+      }
       if (e.code !== 'KeyV') return false
       e.preventDefault()
       if (!e.repeat) air()
@@ -510,10 +533,7 @@ async function start() {
     },
   })
   map = setupMap(yard, state, choose, locate, thumb, redraw)
-  for (const [label, views] of [
-    ['竺可桢长廊', lakeside],
-    ['二中之巅', summit],
-  ]) {
+  for (const [label, views] of cameraGroups) {
     const group = document.createElement('optgroup')
     group.label = label
     for (const t of views) group.append(new Option(t.frame + ' · ' + t.name, t.frame))

@@ -1,10 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import chunks from '../assets/chunks.json' with { type: 'json' }
+import lakeside from '../assets/lakeside.json' with { type: 'json' }
+import summit from '../assets/summit.json' with { type: 'json' }
+import west from '../assets/west.json' with { type: 'json' }
+import international from '../assets/international.json' with { type: 'json' }
 import { bounds, selection, stream } from '../src/stream.js'
 import { byId, views } from '../src/stations.js'
 
-test('selection prioritizes the fountain, avoids interiors, and only adds surroundings in the air', () => {
+test('selection prioritizes the fountain, avoids interiors, and retains both shells in the air', () => {
   const names = Object.keys(chunks)
     .filter((k) => k !== 'core' && !k.startsWith('room-'))
     .concat('fountain')
@@ -17,12 +21,79 @@ test('selection prioritizes the fountain, avoids interiors, and only adds surrou
   assert.ok(!initial.some((x) => x.item.name === 'leaves-lake'))
   assert.deepEqual(
     selection(records, byId.spring, true, true).map((x) => x.item.name),
-    ['city'],
+    ['west-shell', 'city'],
   )
   assert.ok(!selection(records, byId.dining, false).some((x) => ['city', 'fountain'].includes(x.item.name)))
   const mobile = selection(records, byId.lake, true)
   assert.ok(mobile.length < selection(records, byId.lake, false).length)
   assert.ok(mobile.some((x) => x.item.name === 'leaves-lake'))
+})
+
+test('turning in place retains close vegetation and the current ground tile under the touch budget', async (t) => {
+  const previous = globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame = queueMicrotask
+  t.after(() => {
+    if (previous) globalThis.requestAnimationFrame = previous
+    else delete globalThis.requestAnimationFrame
+  })
+  const blocks = new Map()
+  const cache = stream(
+    chunks,
+    true,
+    async (name) => {
+      const block = { name, root: {} }
+      blocks.set(name, block)
+      return block
+    },
+    (block) => blocks.delete(block.name),
+    () => {},
+  )
+  const foliage = Object.keys(chunks).filter((k) => k.startsWith('leaves-'))
+  const spots = [
+    ...views,
+    ...west,
+    ...lakeside,
+    ...summit.map((c) => ({ ...c, house: 'tower' })),
+    ...international.map((c) => ({ ...c, ...c.footing, house: c.level && 'international' })),
+  ]
+  for (const p of spots) {
+    const near = foliage.filter((name) => {
+      const [x, y, r, top] = bounds(name)
+      return Math.hypot(Math.max(x - p.x, 0, p.x - r), Math.max(y - p.y, 0, p.y - top)) < 3
+    })
+    if (!p.house) {
+      for (const name of Object.keys(chunks)) {
+        if (!name.startsWith('area-')) continue
+        const [x, y, r, top] = bounds(name)
+        if (p.x >= x && p.x <= r && p.y >= y && p.y <= top) near.push(name)
+      }
+    }
+    if (!near.length) continue
+    for (let angle = 0; angle < 360; angle += 45) {
+      const position = { ...p, yaw: p.yaw + angle }
+      cache.update(position, false, false)
+      await new Promise((resolve) => setImmediate(resolve))
+      for (const name of near)
+        assert.ok(blocks.get(name)?.root.visible, [p.id || p.frame, angle, name].join(' '))
+    }
+  }
+})
+
+test('the play area streams on its own floor, separately from the embossed sign at the entrance', () => {
+  const records = Object.keys(chunks)
+    .filter((name) => /^(detail-|sign-)/.test(name))
+    .map((name) => ({ name, bounds: bounds(name) }))
+  const selected = (p, air = false) =>
+    selection(records, p, false, air)
+      .filter((e) => e.draw)
+      .map((e) => e.item.name)
+  const play = { ...byId.ibarch, x: -148.38, y: 140.76, eye: 1.507 }
+  assert.ok(selected(play).includes('detail-international-play'))
+  assert.ok(!selected({ ...play, eye: 8.67 }).includes('detail-international-play'))
+  assert.ok(!selected({ ...play, house: undefined }).some((k) => k.startsWith('detail-')))
+  assert.deepEqual(selected(play, true), [])
+  assert.ok(selected(byId.ibcourt).some((k) => k.startsWith('sign-') && chunks[k][0] === 11112))
+  assert.ok(!selected(byId.ibcourt).some((k) => k.startsWith('detail-')))
 })
 
 test('only the occupied tower requests its furniture and guard detail', () => {

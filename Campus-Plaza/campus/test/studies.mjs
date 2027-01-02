@@ -4,6 +4,32 @@ import catalog from '../assets/studies.json' with { type: 'json' }
 
 const run = await open()
 const save = process.argv.includes('--screens')
+// Observe allocations in the local WebGL context only. A carousel switch
+// reuses its material atlas, closing the viewer must free that allocation.
+function traceAtlas() {
+  const gl = WebGL2RenderingContext.prototype
+  const storage = gl.texStorage2D,
+    dispose = gl.deleteTexture
+  const atlases = new Set()
+  let uploads = 0
+  gl.texStorage2D = function (target, levels, format, w, h) {
+    const result = storage.apply(this, arguments)
+    if (
+      this.canvas.id === 'studyCanvas' &&
+      target === this.TEXTURE_2D &&
+      ((w === 2048 && h === 1024) || (w === 1280 && h === 640))
+    ) {
+      uploads++
+      atlases.add(this.getParameter(this.TEXTURE_BINDING_2D))
+    }
+    return result
+  }
+  gl.deleteTexture = function (texture) {
+    atlases.delete(texture)
+    return dispose.call(this, texture)
+  }
+  window.atlasStats = () => ({ uploads, live: atlases.size })
+}
 const visit = async (phone) => {
   const page = await run.browser.newPage({
     viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
@@ -12,6 +38,8 @@ const visit = async (phone) => {
     hasTouch: phone,
     reducedMotion: 'reduce',
   })
+  await page.addInitScript(traceAtlas)
+  const atlasStats = () => page.evaluate(() => window.atlasStats())
   const { errors, requests } = watch(page)
   const canvas = page.locator('#studyCanvas')
   const model = async (id) => page.locator('#studyCanvas[data-rendered="' + id + '"]').waitFor()
@@ -43,6 +71,26 @@ const visit = async (phone) => {
     if (!phone) assert.ok(requests.every((n) => !n.startsWith('study-')))
     await page.click('#studyTab')
     await model('redgate')
+    await page.waitForSelector('#studyFinish[aria-pressed="true"]')
+    await page.waitForSelector('#studyCanvas[data-loading="0"]')
+    // Focus outlines and hover colours of the overlaid button must not
+    // count as a material difference or affect the pixel round trip.
+    // Chromium dithers the backdrop gradient differently as the dialog
+    // repaints. Use a solid background behind the transparent WebGL view.
+    const pixels = () =>
+      canvas.screenshot({
+        style:
+          '#studyFinish,#studyCaption{visibility:hidden!important}#studyFrame{background:#dfebee!important}',
+      })
+    const enhanced = await pixels()
+    const initial = await atlasStats()
+    assert.equal(initial.live, 1)
+    await page.click('#studyFinish')
+    assert.equal(await page.getAttribute('#studyFinish', 'aria-pressed'), 'false')
+    assert.ok(!(await pixels()).equals(enhanced), 'material control must update the model')
+    await page.keyboard.press('b')
+    assert.equal(await page.getAttribute('#studyFinish', 'aria-pressed'), 'true')
+    assert.ok((await pixels()).equals(enhanced), 'restoring materials must preserve the view')
     assert.ok(await page.isHidden('#plan'))
     assert.ok(await page.isHidden('#routeOption'))
     await snap('redgate')
@@ -65,7 +113,18 @@ const visit = async (phone) => {
       for (const { id, cameras } of catalog) {
         if (id !== 'redgate') await pick(id)
         assert.ok((await page.innerText('#studyAngle')).startsWith(cameras[0][0]))
-        if (id !== 'redgate') await snap(id)
+        await page.waitForSelector('#studyFinish[aria-pressed="true"]')
+        await page.waitForSelector('#studyCanvas[data-loading="0"]')
+        if (id !== 'redgate') {
+          await snap(id)
+          const current = await pixels()
+          await page.keyboard.press('b')
+          await page.waitForSelector('#studyFinish[aria-pressed="false"]')
+          assert.ok(!(await pixels()).equals(current), id + ' has no visible finish')
+          await page.keyboard.press('b')
+          await page.waitForSelector('#studyFinish[aria-pressed="true"]')
+          assert.ok((await pixels()).equals(current), id + ' changed on restore')
+        }
         assert.equal(await page.isHidden('#studyPrev'), cameras.length === 1)
         assert.equal(await page.isHidden('#studyNext'), cameras.length === 1)
         if (cameras.length === 1) {
@@ -101,13 +160,16 @@ const visit = async (phone) => {
         await snap(width)
       }
     }
+    assert.deepEqual(await atlasStats(), initial)
     await page.click('#roomTab')
+    assert.equal((await atlasStats()).live, 0)
     assert.equal(await canvas.getAttribute('data-rendered'), null)
     assert.ok(await page.isVisible('#plan'))
     await page.click('#studyTab')
     await page.click('#atlas form button')
     await page.waitForTimeout(280)
     assert.equal(await canvas.getAttribute('data-rendered'), null)
+    assert.equal((await atlasStats()).live, 0)
     assert.equal(await position(), start)
     assert.deepEqual(errors, [])
     console.log(

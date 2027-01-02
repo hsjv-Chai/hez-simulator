@@ -47,15 +47,34 @@ def material(m):
             shade[-1] = 20
         elif key == '室内 · 池水与波纹':
             shade[-1] = 21
-        elif key in ('J5·达夫厅·玻璃', 'J6·廊材·通透窗玻璃', 'J5·塔内·glass', 'J5·塔内·frost', 'J6·圆窗·透玻'):
+        elif key in ('J5·达夫厅·玻璃', 'J6·廊材·通透窗玻璃', 'J5·塔内·glass', 'J5·塔内·frost', 'J6·圆窗·透玻',
+                     'J13·灰青窗玻璃', 'J13·明玻璃', 'J13·教学区明窗', 'J13·挑厅下层茶青玻璃',
+                     'J13·薄荷绿反光玻璃', 'J13·廊桥高窗', 'J13·横纹夹胶玻璃'):
             shade[-1] = 11
         elif key in ('J6·廊材·庭树反射', 'J6·西院·玻璃', 'J6·西院·玻璃门', '羽馆 · 透光钢窗'):
             shade[-1] = 2
-        elif key in ('J8·橱窗玻璃', 'J9·湖廊·玻璃微青', '展示窗 · 玻璃'):
+        elif key in ('J8·橱窗玻璃', 'J9·湖廊·玻璃微青', '展示窗 · 玻璃', 'J9·湖廊·展窗玻璃',
+                     'J9·湖廊·入口净玻璃', 'J9·湖廊·门厅·应急箱茶玻璃'):
             # A transparent display case must keep the models behind it visible.
             shade[-1] = 24
-        elif key in ('J11·湖廊·短草与裸土', 'J2·淳佑桥 · 草坡'):
+        elif key in ('J11·湖廊·短草与裸土', 'J2·淳佑桥 · 草坡', 'J11·湖廊·正行亭草坡',
+                     'J13·草地冬黄', 'J13·东沿干草坪', 'J13·球场橄榄绿短绒', 'J13·浅院枯草', 'J13·六角院冬草'):
             shade[-1] = 16
+        elif key.startswith('J14·'):
+            if '灯罩' in key:
+                shade[-1] = 12
+            elif any(t in key for t in ('木', '白桦', '胡桃')):
+                shade[-1] = 13
+            elif any(t in key for t in ('黄铜', '铝', '锻铁')):
+                shade[-1] = 14
+            elif any(t in key for t in ('水磨石', '砖', '釉', '踏步')):
+                shade[-1] = 15
+            else:
+                shade[-1] = 10
+        elif key.startswith('J13·') and any(t in key for t in ('院路', '场漆', '胶面', '胶粒', '院落铺地', '旧灰麻')):
+            shade[-1] = 17
+        elif key.startswith('J9·湖廊·') and any(t in key for t in ('窗玻璃', '薄青玻璃', '冷玻璃', '磨砂玻璃')):
+            shade[-1] = 2
         elif key.startswith(('J9·湖廊·', 'J11·湖廊·', 'J2·淳佑桥 · ')):
             if any(t in key for t in ('花岗', '火烧面', '阶面', '水泥', '石坪', '卵石', '剁斧面', '磨石')):
                 shade[-1] = 17
@@ -148,6 +167,8 @@ def collect(ob, district):
         return
     col = ob.users_collection[0].name
     name = ob.name
+    if ob.users_collection[0].hide_render:
+        return
     if '叠层底板' in name or '展示底座' in col:
         return
     # Separate UV-mapped decals have no physical thickness. They are
@@ -196,7 +217,9 @@ def collect(ob, district):
         )
     ):
         return
-    entry = re.match(r'^(\d\d) · (\d\d[A-Z]?) ', col)
+    # The composite wraps edited hall sections in one or more J5·31·
+    # prefixes. Section 31 itself denotes a splice in the exterior.
+    entry = re.match(r'^(?:J5·31·)*(\d\d) · (\d\d[A-Z]?) ', col)
     house = houses.get(entry[1]) if entry else None
     facade = house is not None and entry[2] in shell.get(entry[1], set())
     if col.startswith(('J3·31 | 羽毛球馆', 'J3·羽馆 |')):
@@ -220,6 +243,15 @@ def collect(ob, district):
     elif col.startswith(('J6·仲云', 'J6·希文')):
         house = 'teaching' if '仲云' in col else 'xiwen'
         facade = True
+    elif col.startswith(('J13·国际部·', 'J14·')):
+        house = 'international'
+        facade = (col.startswith(('J13·', 'J14·B·实景外壳', 'J14·C·连桥·露台')) or
+                  name.endswith(('屋面沟槽与管道', '屋面风冷机组', '楼梯顶屋与矮楼收口')))
+    elif col.startswith('J9·湖廊·音乐厅') or 'J5·29 |' in col:
+        house = 'concert'
+        facade = col.endswith('西南门')
+    elif col == 'J9·湖廊·弧墙':
+        house, facade = 'concert', True
     if mesh.name not in meshes:
         key = len(meshes)
         meshes[mesh.name] = key

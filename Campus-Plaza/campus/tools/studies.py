@@ -15,7 +15,8 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from geometry import area, chunks, directory, flush, normals, setup_occlusion, split, store, world
+from finish_rules import tagged
+from geometry import area, chunks, directory, flush, normals, room_details, setup_occlusion, split, store, world
 from render import CAMPUS, WORK, script
 from shore import blades, components, indexed
 from triangles import read_mesh
@@ -25,6 +26,12 @@ geo = script('geometry')
 # buildings whose interiors are not open to visitors.
 studies = [
     (53, 'redgate', '第一学生公寓', '红屏玻璃门'),
+    (55, 'meeting', '行政楼', '会议室与题字廊'),
+    (56, 'commons', '行政楼', '共享厅与阅读角'),
+    (57, 'eaststair', '教学Ⅱ', '东梯与屋面出口'),
+    (58, 'northupper', '行政楼北梯', '共享厅至花园和会议室'),
+    (59, 'northlower', '行政楼北梯', '门廊至共享厅'),
+    (62, 'darkroom', '国际部 · 待定位', '暗厅与木门'),
     (54, 'ramp', '公寓侧门', '木门与坡道'),
     (51, 'kiosk', '生活区', '充值处与侧门'),
     (52, 'pergola', '食堂后街', '木廊与弧棚'),
@@ -56,7 +63,7 @@ def material(m):
         rgb[3] = 11
     elif name in ('白玻灯', '屏边灯珠', '黄灯', '红灯', '感应灯'):
         rgb[3] = 12
-    elif '叶' in name:
+    elif '叶' in name and '百叶' not in name:
         rgb[3] = 9
     return rgb
 
@@ -109,7 +116,9 @@ def garden(key, p, n, slots, palette, budget):
 
 
 def mesh(scene, key, prefix):
-    blockers = []
+    blockers, fine = [], []
+    large = key in ('study-northlower', 'study-northupper', 'study-sunroom', 'study-meeting')
+    threshold = 0.012 if key.startswith('study-north') else 0.001
     for ob in dict.fromkeys(visible(scene.collection)):
         if ob.hide_render or ob.type != 'MESH' or not ob.name.startswith(prefix):
             continue
@@ -117,9 +126,10 @@ def mesh(scene, key, prefix):
         obj = dict(matrix=np.asarray(ob.matrix_world, dtype='f')[:3])
         p, n = world(p, obj), normals(n, obj)
         palette = np.array([material(m) for m in ob.data.materials], dtype='f')
-        colors = palette[slots]
+        keys = [m.get('key', m.name) for m in ob.data.materials]
+        colors = tagged(keys, palette)[slots]
         a = area(p)
-        kind = colors[:, 3]
+        kind = palette[slots, 3]
         opaque = ~np.isin(kind, [9, 11, 12])
         blocks = opaque & (a > 0.002)
         if blocks.any():
@@ -127,6 +137,15 @@ def mesh(scene, key, prefix):
         for value, part in [(11, 'glass'), (12, 'bulbs')]:
             split(key, part + '-' + key, p, n, colors, (kind == value) & (a > 1e-9))
         leaf = kind == 9
+        if large:
+            # Keep the envelope and glass in the main file. In the composite
+            # stair scenes several independent rooms are dozens of metres apart.
+            # Fine joinery, lettering and plants follow the active eye.
+            small = (opaque | leaf) & (a < threshold) & (a > 1e-9)
+            if small.any():
+                fine.append((p[small], n[small], colors[small]))
+                opaque &= ~small
+                leaf &= ~small
         if key == 'study-kiosk' and leaf.any():
             garden(key, p[leaf], n[leaf], slots[leaf], palette, 2600)
         elif '两翼树丛' in ob.name and leaf.sum() > 24000:
@@ -137,14 +156,18 @@ def mesh(scene, key, prefix):
             split(key, 'foliage-' + key, p, n, colors, leaf & (a > 1e-9))
         split(key, 'masonry-' + key, p, n, colors, opaque & (a > 1e-9))
     setup_occlusion(blockers)
+    if fine:
+        room_details(key, fine, limit=48000)
     flush()
+    return [dict(file=part, bounds=data['bounds'], parts=data['parts'], faces=data['faces'])
+            for part, data in chunks.items() if part.startswith('detail-' + key + '-')]
 
 
 def walking_cameras(campus, group, frames, prefix, aspect):
     views = []
     for frame in frames:
         cam = next(m.camera for m in campus.timeline_markers if m.frame == frame)
-        assert cam.name.startswith(prefix) and cam.data.sensor_fit == 'HORIZONTAL'
+        assert cam.name.startswith(prefix) and cam.data.sensor_fit in ('HORIZONTAL', 'AUTO'), cam.name
         m = cam.matrix_world
         tan_half = cam.data.sensor_width / (2 * cam.data.lens)
         views.append(dict(
@@ -156,6 +179,21 @@ def walking_cameras(campus, group, frames, prefix, aspect):
             fov=round(math.degrees(2 * math.atan(tan_half / aspect)), 5),
             portrait=round(math.degrees(2 * math.atan(tan_half)), 5),
         ))
+    if group == 'west':
+        for v in views:
+            if v['frame'] == 1241:
+                v['name'] = '草坪口望木廊'
+    if group == 'international':
+        for v in views:
+            frame = v['frame']
+            if frame < 1800 or frame == 2041:
+                continue  # B's exterior stair is on the yard grid.
+            levels = ('iblibrary' if frame < 2100 else 'ibarch', 'ibhall', 'ibglass', 'ibred', 'ibroof')
+            v['level'] = levels[sum(v['eye'] > z for z in (3, 7, 11, 15))]
+            if frame == 2191:
+                # The closest cell looks straight into the corner post.
+                # Use the next gap between the net and the green column.
+                v['footing'] = dict(x=-148.38, y=140.76)
     if group == 'summit':
         for v in views:
             frame = v['frame']
@@ -217,6 +255,10 @@ def references():
     bpy.context.view_layer.update()
     walking_cameras(campus, 'lakeside', range(1201, 1237, 5), 'J11·湖廊·视角·', 4 / 3)
     walking_cameras(campus, 'summit', [*range(421, 492, 10), *range(1301, 1412, 10)], 'J5·塔内·视角·', 16 / 9)
+    walking_cameras(campus, 'west', [*range(1151, 1197, 5), *range(1241, 1267, 5)], 'J9·湖廊·视角·', 16 / 9)
+    ground = [f for f in range(1501, 1782, 10) if f not in (1671, 1681, 1731)]
+    walking_cameras(campus, 'international', [*ground, *range(1801, 2362, 10)],
+                    ('J13·国际部·视角·', 'J14·B·视角·', 'J14·C·视角·'), 16 / 9)
     ink(campus)
 
 
@@ -241,8 +283,9 @@ def build():
             cameras.append(pose)
         assert cameras and (not frames or len(cameras) == len(frames))
         key = 'study-' + name
-        mesh(scene, key, prefix)
-        result.append(dict(id=name, zone=zone, name=title, cameras=cameras, parts=chunks[key]['parts']))
+        details = mesh(scene, key, prefix)
+        result.append(dict(id=name, zone=zone, name=title, cameras=cameras,
+                           parts=chunks[key]['parts'], details=details))
     (directory / 'studies.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')))
 
 

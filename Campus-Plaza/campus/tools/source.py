@@ -29,10 +29,13 @@ def world(points, obj):
 def concert_garden_wall(obj):
     # Section 29/04 mixes the actual garden facade with a clock, acoustic
     # slats and skirting. Only the wall and its seven windows enclose the hall.
-    return obj['house'] == 'concert' and obj['name'].startswith('29 面园后墙 ·')
+    return obj['house'] == 'concert' and obj['name'].startswith(
+        ('29 面园后墙 ·', 'J9·湖廊·面园高窗与末跨下挂', 'J9·湖廊·园侧弧墙与七组高窗深槽'))
 
 
 def is_shell(obj):
+    if obj['col'] == 'J6·圆窗·西翼修订':
+        return True
     name = obj['name']
     if name.startswith('J5·仲云东梯·'):
         return name.endswith(('原墙檐口', '两侧壳墙', '西端保留', '窗台和半层坪', '洞口边墙与梁',

@@ -1,4 +1,5 @@
 import { featured, nearby, byId, closest, outsideViews, locationName } from './stations.js'
+import { internationalFloor } from './levels.js'
 export const $ = (id) => document.getElementById(id)
 const icon = (id) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>'
 export function thumb(v) {
@@ -49,13 +50,15 @@ export function hud(state, actions, compact) {
       ? '全校俯瞰'
       : p.tripod && Math.hypot(p.x - p.tripod.x, p.y - p.tripod.y) < 0.2
         ? p.tripod.name
-        : state.grid.level === 'stone'
-          ? '方塔石梯'
-          : state.grid.level?.startsWith('flight')
-            ? '仲云楼东梯'
-            : current || p.house
-              ? locationName(byId[p.id])
-              : closest(p, outsideViews).zone
+        : p.house === 'international' && !current
+          ? internationalFloor(state.grid.level, p)
+          : state.grid.level === 'stone'
+            ? '方塔石梯'
+            : state.grid.level?.startsWith('flight')
+              ? '仲云楼东梯'
+              : current || p.house
+                ? locationName(byId[p.id])
+                : closest(p, outsideViews).zone
     if ($('location').textContent !== title) $('location').textContent = title
     const to = state.air || state.loading ? null : nearby(p)
     if (lastDoor === to) return
@@ -99,6 +102,36 @@ export function hud(state, actions, compact) {
     state.hd = localStorage.getItem(pref) !== 'standard'
   } catch {}
   if (query.has('hd')) state.hd = query.get('hd') !== '0'
+  state.finishes = query.get('materials') !== '0'
+  // Compare the exact same camera and resolution. The existing G preference
+  // remains independent, including when moving between buildings.
+  const finish = $('finish')
+  let lastFinish
+  function showFinish(status, moving) {
+    const mode = moving && status === 'pending' ? 'waiting' : status
+    if (lastFinish === mode) return
+    lastFinish = mode
+    body.dataset.finish = mode
+    finish.hidden = mode === 'off'
+    finish.disabled = mode !== 'enhanced' && mode !== 'original'
+    finish.setAttribute('aria-pressed', String(mode === 'enhanced'))
+    finish.textContent = {
+      off: '增强材质',
+      original: '原版材质',
+      enhanced: '增强材质',
+      waiting: '停下后加载',
+      limited: '自动简化中',
+      pending: '材质加载中',
+      unavailable: '原版材质',
+    }[mode]
+    if (mode === 'unavailable') finish.title = '增强材质暂不可用，已保留原版'
+    else if (finish.disabled) finish.title = finish.textContent
+    else finish.title = mode === 'enhanced' ? '保持高清，切回原版材质 (B)' : '保持高清，查看增强材质 (B)'
+  }
+  finish.onclick = () => {
+    state.finishes = !state.finishes
+    actions.redraw()
+  }
   function quality() {
     $('qualityName').textContent = state.hd ? '高清' : '标准'
     $('quality').setAttribute('aria-pressed', String(state.hd))
@@ -178,6 +211,7 @@ export function hud(state, actions, compact) {
   }
   return {
     update,
+    showFinish,
     updateLocation,
     hint,
     shortcut(key) {

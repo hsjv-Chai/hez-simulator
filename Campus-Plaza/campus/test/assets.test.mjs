@@ -31,7 +31,7 @@ function webp(file, width, height) {
   return bytes.length
 }
 
-test('all 54 walking stations have a real-time thumbnail outside the startup group', () => {
+test('all 70 walking stations have a real-time thumbnail outside the startup group', () => {
   const files = dirs.flatMap((dir) => readdirSync(dir).map((name) => dir + name))
   assert.doesNotMatch(content, /id="pan"|全景|8K/)
   assert.ok(!files.some((file) => file.endsWith('/pano')))
@@ -51,7 +51,7 @@ test('all 54 walking stations have a real-time thumbnail outside the startup gro
   webp(dirs.find((d) => readdirSync(d).includes('field-hd.webp')) + 'field-hd.webp', 4096, 2048)
 })
 
-test('the tower keeps all 290 original overlays and six alpha maps outside the startup group', () => {
+test('the tower keeps all 287 original overlays and six alpha maps outside the startup group', () => {
   const folder = dirs.find((dir) => readdirSync(dir).includes('ink.json'))
   assert.ok(folder && folder !== root)
   const sheets = JSON.parse(readFileSync(folder + 'ink.json'))
@@ -71,7 +71,7 @@ test('the tower keeps all 290 original overlays and six alpha maps outside the s
     assert.ok(bytes[20] & 0x10, id + ' lost its alpha channel')
     assert.ok(webp(file) < 1000000, id)
   }
-  assert.equal(count, 290)
+  assert.equal(count, 287)
 })
 
 test('each indoor floor and stair has a lossless contact map aligned to its grid', () => {
@@ -92,9 +92,9 @@ test('each indoor floor and stair has a lossless contact map aligned to its grid
 
 test('model studies are independent from the campus grid and carry their authored views', async () => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  assert.equal(studies.length, 12)
+  assert.equal(studies.length, 18)
   let shots = 0
-  for (const { id, cameras } of studies) {
+  for (const { id, cameras, details } of studies) {
     const name = 'study-' + id
     assert.ok(!views.some((v) => v.id === id))
     assert.ok(!chunks[name])
@@ -112,6 +112,16 @@ test('model studies are independent from the campus grid and carry their authore
       '',
     )
     assert.deepEqual(scene.children[0].userData.cameras, cameras)
+    assert.deepEqual(scene.children[0].userData.details, details)
+    for (const { file: part, bounds, faces } of details) {
+      assert.ok(part.startsWith('detail-study-' + id + '-'))
+      assert.ok(bounds.length === 6 && bounds.every(Number.isFinite))
+      assert.ok(faces > 0 && faces <= 48000)
+      const bin = folders[0] + part + '.glb'
+      const encoded = readFileSync(bin + '.br')
+      assert.ok(encoded.length < 1200000, bin)
+      assert.ok(brotliDecompressSync(encoded).equals(readFileSync(bin)), bin)
+    }
     assert.ok(scene.children.every((part) => part.name.endsWith(name)))
     assert.ok(scene.children.some((part) => part.name === 'masonry-' + name))
     for (const [title, ...pose] of cameras) {
@@ -120,7 +130,7 @@ test('model studies are independent from the campus grid and carry their authore
     }
     shots += cameras.length
   }
-  assert.equal(shots, 63)
+  assert.equal(shots, 333)
 })
 
 test('bark and grass use the optional HD directory and fit within 420 KB together', () => {
@@ -130,6 +140,22 @@ test('bark and grass use the optional HD directory and fit within 420 KB togethe
   const grass = webp(optional + 'grass-hd.webp', 768, 768)
   assert.ok(bark + grass < 420000, bark + grass)
   assert.doesNotMatch(content, /(?:grass|bark)-hd\.webp/)
+})
+
+test('optional desktop and touch finish maps carry the contact mask within their transfer budgets', () => {
+  const dir = dirs.find((p) => readdirSync(p).includes('finish.webp'))
+  assert.ok(dir && dir !== root)
+  assert.doesNotMatch(content, /finish(?:-lite)?\.webp/)
+  for (const [name, width, budget] of [
+    ['finish', 2048, 800000],
+    ['finish-lite', 1280, 300000],
+  ]) {
+    const file = dir + name + '.webp'
+    assert.ok(webp(file, width, width / 2) < budget)
+    const data = readFileSync(file)
+    assert.equal(data.toString('ascii', 12, 16), 'VP8X')
+    assert.ok(data[20] & 0x10)
+  }
 })
 
 test('the glass atlas and two nearest HD strips fit below 1 MB outside the initial transfer', () => {
@@ -207,8 +233,20 @@ test('the concert hall garden wall and all seven clerestory windows are present 
     return meshes.some((mesh) => ray.intersectObject(mesh, false).length > 0)
   }
   // The revised glazing occupies 7.90–8.95 m above the survey datum.
-  for (const height of [0.6, 2, 5, 7.1, 7.75, 9.15]) {
+  for (const height of [3.2, 5, 7.1, 7.75, 9.15]) {
     for (let x = -16; x <= 16; x += 0.25) assert.ok(hit(walls, x, height), `gap at ${x}, ${height}`)
+  }
+  // The lower north-east return steps back below the landing. The
+  // original door and stone foot must be visible in the recess.
+  assert.ok(walls.some((w) => w.name === 'outer-dado'))
+  const recess = walls.filter((w) => w.name === 'outer-recess')
+  for (const h of [0.6, 0.72, 1.7, 2]) {
+    // The planted bed rises to .706 m just before the stair.
+    const end = h < 0.706 ? 11.75 : 12.25
+    for (let x = -16; x <= end; x += 0.25) assert.ok(hit(walls, x, h), `plinth at ${x}, ${h}`)
+    ray.far = 8
+    for (let x = 12.5; x <= 16; x += 0.25) assert.ok(hit(recess, x, h), `stair return at ${x}, ${h}`)
+    ray.far = 6
   }
   for (const center of [-10.47, -6.96, -3.47, 0, 3.47, 6.96, 10.47]) {
     // Aim between the aluminium mullions. An opaque patch would also
@@ -222,7 +260,10 @@ test('packed trunk rims coincide through every bend and keep the original lime p
   const trees = JSON.parse(readFileSync(root + 'trees.json'))
   const plaza = JSON.parse(readFileSync(new URL('../../assets/trees.json', import.meta.url)))
   const painted = ['wide', 'street', 'garden']
-  for (const kind of [...painted, 'spire', 'willow']) {
+  assert.deepEqual(Object.keys(trees).sort(), [...painted, 'spire'].sort())
+  // In this revision the shore willows are their own instanced meshes.
+  assert.ok(chunks['leaves-willows'])
+  for (const kind of Object.keys(trees)) {
     if (painted.includes(kind)) assert.deepEqual(trees[kind], plaza[kind], kind)
     const vertices = Buffer.from(trees[kind][0][0], 'base64')
     const sides = kind === 'street' ? 7 : 10
@@ -254,7 +295,7 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
   // Drapes must keep the original folds, be a single double-sided skin
   // and travel with their room even if the outside street tile is evicted.
   const drapes = new Map([
-    ['room-concert', 11880],
+    ['room-concert', 11881],
     ['room-arena', 37026],
     ['room-teaching', 16632],
   ])
@@ -274,6 +315,13 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
     const n = bytes.readUInt32LE(12)
     const doc = JSON.parse(bytes.toString('utf8', 20, 20 + n))
     assert.ok(!doc.buffers.some((b) => b.uri))
+    if (name === 'detail-international-play') {
+      assert.ok(doc.nodes.every((node) => node.extras.fixed))
+      assert.equal(
+        doc.nodes.reduce((sum, node) => sum + node.extras.matrices.length, 0),
+        6266,
+      )
+    }
     if (name === 'core') {
       for (const part of ['outer-lawn', 'outer-planters']) {
         assert.equal(doc.nodes.filter((node) => node.name === part).length, 1, part)
@@ -325,12 +373,28 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
         const data = new DataView(v.buffer)
         const y = (i) =>
           node.translation[1] + (node.scale[1] * data.getUint16(i * v.byteStride + 2, true)) / 65535
-        for (const height of [0.88543, 4.2923, 4.6948]) {
-          let count = 0
+        // The north end of the new canopy rises by 484 mm. Verify
+        // both ends and the sloping faces in a single precision grid.
+        const normals = decode(p.attributes.NORMAL)
+        const vertical = new Int8Array(normals.buffer)
+        for (const [lo, hi, sign, total] of [
+          [0.88543, 0.88543, 1, 296],
+          [4.2923, 4.7763, -1, 296],
+          [4.6897, 5.1788, 1, 302],
+        ]) {
+          let count = 0,
+            low = Infinity,
+            high = -Infinity
           for (let j = 0; j < ids.length; j += 3) {
-            if ([0, 1, 2].every((k) => Math.abs(y(ids[j + k]) - height) < 0.0006)) count++
+            if (vertical[ids[j] * normals.byteStride + 1] * sign < 105) continue
+            const ys = [y(ids[j]), y(ids[j + 1]), y(ids[j + 2])]
+            if (!ys.every((v) => v >= lo - 0.0006 && v <= hi + 0.0006)) continue
+            count++
+            low = Math.min(low, ...ys)
+            high = Math.max(high, ...ys)
           }
-          assert.equal(count, 296, String(height))
+          assert.equal(count, total, String(lo))
+          assert.ok(Math.abs(low - lo) < 0.0006 && Math.abs(high - hi) < 0.0006)
         }
         arcades++
       }
@@ -403,7 +467,7 @@ test('Meshopt streams decode, indices stay in bounds and water heights match the
   assert.deepEqual([...water], [])
   assert.deepEqual([...drapes], [])
   assert.ok(instances > 1000)
-  assert.equal(Object.keys(chunks).filter((key) => key.startsWith('room-')).length, 9)
+  assert.equal(Object.keys(chunks).filter((key) => key.startsWith('room-')).length, 10)
   console.log(
     Object.keys(chunks).length,
     'chunks',

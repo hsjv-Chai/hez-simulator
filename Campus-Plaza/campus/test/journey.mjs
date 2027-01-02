@@ -33,12 +33,20 @@ try {
   }
   await page.goto(run.url + '?view=' + stops[0] + '&hd=' + (standard ? 0 : 1))
   await checkpoint(page)
+  if (!standard) await page.waitForSelector('body[data-finish="enhanced"]')
   await page.evaluate(() => {
     const canvas = document.querySelector('#tour')
     const log = (window.journey = [])
     requestAnimationFrame(function measure(t) {
       if (canvas.classList.contains('moving')) {
-        log.push([t, canvas.dataset.position, canvas.width, canvas.height, canvas.dataset.stream])
+        log.push([
+          t,
+          canvas.dataset.position,
+          canvas.width,
+          canvas.height,
+          canvas.dataset.stream,
+          document.body.dataset.finish,
+        ])
       }
       requestAnimationFrame(measure)
     })
@@ -80,6 +88,8 @@ try {
       p99: +intervals[Math.floor(intervals.length * 0.99)].toFixed(1),
       max: +intervals.at(-1).toFixed(1),
       over50: intervals.filter((n) => n > 50.1).length,
+      enhancedFrames: frames.filter((a) => a[5] === 'enhanced').length,
+      totalFrames: frames.length,
       peak: Math.max(...stream.map((s) => s.cached)),
       transfers: requests.slice(before).filter((k) => k.endsWith('.glb')).length,
     }
@@ -88,6 +98,8 @@ try {
   }
   assert.deepEqual(errors, [])
   assert.ok(!requests.some((s) => /^room-|^contact-|^\d-\d\.webp$/.test(s)))
+  const sheets = requests.filter((s) => /^finish(?:-lite)?\.webp$/.test(s))
+  assert.deepEqual(sheets, standard ? [] : [phone ? 'finish-lite.webp' : 'finish.webp'])
   const key = [
     engine,
     phone ? 'phone' : 'desktop',

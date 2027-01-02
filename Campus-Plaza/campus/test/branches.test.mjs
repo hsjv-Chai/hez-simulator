@@ -8,7 +8,9 @@ const assets = (name) => JSON.parse(readFileSync(new URL('../assets/' + name + '
 const trees = assets('trees')
 
 test('large boughs share the stem mesh and split at distinct heights', () => {
-  for (const kind of ['wide', 'street', 'garden', 'willow']) {
+  // r17's willows come from the original shore meshes. Generic tree
+  // templates are packed only when a placement references them.
+  for (const kind of Object.keys(trees).filter((k) => k !== 'spire')) {
     const [vertices, indices] = trees[kind][0].map((data) => Buffer.from(data, 'base64'))
     const sides = kind === 'street' ? 7 : 10
     const rim = 7 * sides
@@ -76,6 +78,7 @@ test('the new branches stay within the full-detail triangle budget for the same 
     after = 0
   for (const [kind, faces] of Object.entries(original)) {
     const count = plants.filter(([k]) => k === kind).length
+    if (!count) continue
     before += count * faces
     after += count * (Buffer.from(trees[kind][0][1], 'base64').length / 6)
   }

@@ -6,12 +6,47 @@ import { landscape } from './garden.js'
 import { towerInk } from './ink.js'
 import { waterSystem } from './water.js'
 import { glassMaps } from './glass.js'
+import { finishMaps } from './finishes.js'
+import { finishShader } from './finishShader.js'
 import { modelLoader } from './models.js'
 import { stream } from './stream.js'
 import chunks from '../assets/chunks.json'
 import panels from '../assets/panels.json'
 
 const loader = new T.TextureLoader()
+
+// Uploading an <img> to WebGL can still force a synchronous decode.
+// Decode the glass and material atlases directly from their WebP bytes
+// instead. Keep them available for a context restore until disposal.
+async function loadAtlas(url) {
+  if (typeof createImageBitmap !== 'function') return loader.loadAsync(url)
+  const response = await fetch(url)
+  if (!response.ok) throw Error(url + ' ' + response.status)
+  const bytes = await response.blob()
+  let image
+  try {
+    // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap sources.
+    image = await createImageBitmap(bytes, {
+      imageOrientation: 'flipY',
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    })
+  } catch {
+    // Some clients implement only a subset of the bitmap decoders.
+    const local = URL.createObjectURL(bytes)
+    try {
+      return await loader.loadAsync(local)
+    } finally {
+      URL.revokeObjectURL(local)
+    }
+  }
+  const texture = new T.Texture(image)
+  texture.flipY = false
+  texture.needsUpdate = true
+  texture.addEventListener('dispose', () => image.close())
+  return texture
+}
+
 // These shaders only sample .r. Store a single channel, including the mip chain.
 function scalarMap(texture) {
   texture.format = T.RedFormat
@@ -54,7 +89,7 @@ function bakeShadow(renderer, core, uniforms, compact) {
   opaque.dispose()
 }
 
-function signs(scene, requestDraw, anisotropy) {
+function signs(scene, requestDraw, anisotropy, renderer) {
   const entries = panels.map(({ id, points }) => {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
@@ -76,13 +111,22 @@ function signs(scene, requestDraw, anisotropy) {
     scene.add(obj)
     return { id, obj, retry: 0 }
   })
-  return (position) => {
+  return (camera, settledHD) => {
     for (const r of entries) {
-      const near = r.obj.geometry.boundingSphere.distanceToPoint(position) < (r.id === 'runners' ? 94 : 56)
+      const near =
+        r.obj.geometry.boundingSphere.distanceToPoint(camera.position) < (r.id === 'runners' ? 94 : 56)
       const show = near && !!r.obj.material.map
       if (r.obj.visible !== show) {
         r.obj.visible = show
         requestDraw()
+      }
+      // The 3072 px track sign is behind the courtyard camera. It is
+      // already downloaded but culled. Do its one-time upload while still
+      // so the first turn doesn't have to decode and mip it mid-frame.
+      if (settledHD && show && r.id === 'runners' && !r.warm) {
+        renderer.initTexture(r.obj.material.map)
+        renderer.compile(r.obj, camera, scene)
+        r.warm = true
       }
       if (!near || r.obj.material.map || r.loading || performance.now() < r.retry) continue
       r.loading = true
@@ -119,6 +163,7 @@ function refinement(materials, maps, anisotropy, compact, requestDraw, refresh) 
     { key: 'grain', url: DETAILS + 'grain-hd.webp', uniform: u.grainTex },
   ]
   const glass = GLASS ? glassMaps(u, DETAILS) : null
+  const finishes = finishMaps(u, DETAILS, anisotropy, compact)
   const items = FIELD ? [...surfaces, fieldHD] : surfaces
   const silver = { url: ASSETS + 'silver.webp' }
   let fetching = false
@@ -135,13 +180,13 @@ function refinement(materials, maps, anisotropy, compact, requestDraw, refresh) 
     else if (FIELD && ready(field)) task = field
     else if (glass && local && ready(glass.overview)) task = glass.overview
     else if (enhance) {
-      task = items.find((i) => ready(i) && (outdoors || !vegetation.includes(i)))
+      task = finishes.next(ready) || items.find((i) => ready(i) && (outdoors || !vegetation.includes(i)))
       if (!task && local) task = glass?.next(ready)
     }
     if (!task) return
     fetching = true
-    loader
-      .loadAsync(task.url)
+    const request = task.install ? loadAtlas(task.url) : loader.loadAsync(task.url)
+    request
       .then((t) => {
         if (task.uniform) {
           scalarMap(t)
@@ -165,6 +210,7 @@ function refinement(materials, maps, anisotropy, compact, requestDraw, refresh) 
       })
       .catch(() => {
         task.retry = performance.now() + 30000
+        if (task.mainOnly) requestDraw()
       })
       .finally(() => {
         fetching = false
@@ -193,13 +239,13 @@ function refinement(materials, maps, anisotropy, compact, requestDraw, refresh) 
     }
     return change
   }
-  return { fetchDetail, apply }
+  return { fetchDetail, apply, finishes }
 }
 
 export async function createWorld(renderer, requestDraw, compact) {
   const aniso = renderer.capabilities.getMaxAnisotropy()
   const scene = new T.Scene()
-  const materials = makeSurfaces({}, true)
+  const materials = makeSurfaces({}, true, finishShader)
   const u = materials.uniforms
   const water = waterSystem(compact, materials)
   const models = modelLoader(scene, materials, water.waters, compact)
@@ -246,7 +292,7 @@ export async function createWorld(renderer, requestDraw, compact) {
   }
   const detail = refinement(materials, images, aniso, compact, requestDraw, refresh)
   const ink = towerInk(scene, requestDraw, aniso)
-  const decals = signs(scene, requestDraw, aniso)
+  const decals = signs(scene, requestDraw, aniso, renderer)
   const tiles = stream(chunks, compact, models.load, models.dispose, refresh)
   let house = null
   let floor = ''
@@ -304,8 +350,9 @@ export async function createWorld(renderer, requestDraw, compact) {
       plantsGroup.mirrorDetail(false)
     }
   }
-  function draw(camera, now, moving, hd, air) {
+  function draw(camera, now, moving, hd, air, finishes) {
     walking = moving
+    detail.finishes.apply(floor, air, finishes, navigator.connection?.saveData)
     if (detail.apply(hd, moving)) water.invalidate()
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
@@ -321,7 +368,15 @@ export async function createWorld(renderer, requestDraw, compact) {
     }
     models.cull(frustum, camera.position, false, moving)
     setSky(camera)
+    // The sky quad already sits on the far plane. In detailed views shade
+    // only the sky pixels left uncovered by opaque geometry.
+    if (u.finishZone.value.x > 0) {
+      sky.material.depthTest = true
+      sky.renderOrder = 1000
+    }
     renderer.render(scene, camera)
+    sky.material.depthTest = false
+    sky.renderOrder = -1000
     return wet
   }
   function target(p, z = 0) {
@@ -331,6 +386,7 @@ export async function createWorld(renderer, requestDraw, compact) {
   }
   return {
     draw,
+    finishStatus: detail.finishes.status,
     refresh,
     target,
     prepare: models.prepare,
@@ -341,7 +397,7 @@ export async function createWorld(renderer, requestDraw, compact) {
     stream(p, hd, moving, air, camera) {
       tiles.update(p, moving, air)
       ink.update(p.eye)
-      decals(camera.position)
+      decals(camera, hd && u.finishZone.value.x > 0)
       detail.fetchDetail(hd, camera.position, !house && !air)
     },
   }

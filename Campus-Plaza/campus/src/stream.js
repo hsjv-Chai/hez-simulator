@@ -1,12 +1,13 @@
 // Additive detail over a permanent, very coarse campus shell. A chunk is
 // ranked by distance to its footprint, not the grid centre, to avoid seams.
+import catalog from '../assets/chunks.json' with { type: 'json' }
 const extent = {
+  'west-shell': [-246, 10, -138, 260],
   'leaves-lake': [-85, 102, -39, 145],
   'leaves-maples': [-63, 89, -36, 132],
   'leaves-willows': [-64, 100, -50, 133],
-  'leaves-trees': [-68, 87, -43, 136],
-  'leaves-hedges': [-71, 89, -37, 135],
-  'leaves-floor': [-75, 90, -42, 135],
+  'leaves-floor': [-141, 90, -42, 139],
+  'leaves-bamboo': [-184, 67, -170, 88],
   'leaves-south': [-29, 79, 30, 94],
   'tower-lounge': [-62, 47, -29, 81],
   'tower-net': [-41, 68, -29, 81],
@@ -23,7 +24,9 @@ const occluded = {
   hall: /^(?:area-13|area-31|leaves-lake|near-23-0)(?:-|$)/,
 }
 
-export function bounds(name) {
+export function bounds(name, chunks = catalog) {
+  if (chunks[name]?.[2]) return chunks[name][2]
+  name = name.replace(/-part-\d+$/, '')
   if (extent[name]) return extent[name]
   const [, key, ...children] = name.split('-')
   let w = 54,
@@ -61,6 +64,24 @@ export function selection(records, p, compact, air = false) {
       continue
     }
     let distance = Math.hypot(Math.max(x - p.x, 0, p.x - r), Math.max(y - p.y, 0, p.y - t))
+    if (name === 'west-shell') {
+      if (air || distance < 130 || p.house === 'tower')
+        list.push({ item, score: air ? -5 : Math.min(12, distance - 32), draw: true })
+      continue
+    }
+    if (name.startsWith('sign-')) {
+      const range = inside ? 7 : compact ? 18 : 25
+      if (!air && distance < range + 4) list.push({ item, score: distance - 12, draw: distance < range })
+      continue
+    }
+    if (name.startsWith('detail-')) {
+      if (air || !inside || !name.startsWith('detail-' + p.house + '-')) continue
+      const dz = Math.max(0, item.bounds[4] - p.eye, p.eye - item.bounds[5])
+      const range = name.endsWith('-play') ? 11 : compact ? 16 : 23
+      if (distance < range + 3 && dz < 4.1)
+        list.push({ item, score: -32 + distance + dz * 4, draw: distance < range && dz < 3.5 })
+      continue
+    }
     if (name === 'city') {
       // Windows on the upper tower floors look over the gate into the street.
       if (!inside || p.house === 'tower') list.push({ item, score: air ? -4 : inside ? -45 : 26, draw: true })
@@ -73,14 +94,20 @@ export function selection(records, p, compact, air = false) {
     let max = fine ? (compact ? 26 : 34) : compact ? 83 : 111
     if (inside) max = fine ? 13 : 44
     if (name === 'leaves-floor') max = compact ? 9 : 13
-    if ((name === 'leaves-trees' || name === 'leaves-willows') && !inside) max = compact ? 45 : 64
+    if ((name.startsWith('leaves-trees') || name.startsWith('leaves-willows')) && !inside)
+      max = compact ? 45 : 64
     if (facing < 0.1 && distance > 0) max *= fine ? 0.59 : 0.56
     if (name === 'fountain') max = inside ? 0 : 27
     if (distance > max + 7) continue
-    const score = distance + (fine ? 14 : 0) - Math.max(-1, facing) * 7 - (name === 'fountain' ? 30 : 0)
+    // A large tile can surround the eye while its centre is behind the
+    // camera. Keep nearby leaves and trim ahead of distant, forward tiles.
+    const directional = distance + (fine ? 14 : 0) - Math.max(-1, facing) * 7
+    const proximity = fine ? 5 + distance * 1.5 : 4 + distance * 2
+    const score = Math.min(directional, proximity) - (name === 'fountain' ? 30 : 0)
     list.push({ item, score, draw: distance < max + 2 })
   }
-  list.sort((a, b) => a.score - b.score)
+  // Prefetch only with the budget left by drawable tiles.
+  list.sort((a, b) => Number(b.draw) - Number(a.draw) || a.score - b.score)
   return list
 }
 
@@ -90,7 +117,7 @@ export function stream(chunks, compact, load, dispose, requestDraw) {
     .concat('fountain')
     .map((name) => ({
       name,
-      bounds: bounds(name),
+      bounds: bounds(name, chunks),
       fine: name.startsWith('near-') || name.startsWith('leaves-'),
       used: 0,
       faces: name === 'fountain' ? 83832 : chunks[name][0],
@@ -159,7 +186,7 @@ export function stream(chunks, compact, load, dispose, requestDraw) {
     let cost = 0
     for (const entry of list) {
       const r = entry.item
-      if (cost + r.faces > limit && entry.score > 16) continue
+      if (cost + r.faces > limit) continue
       visible.set(r, entry)
       cost += r.faces
       r.used = now()

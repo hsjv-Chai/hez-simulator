@@ -6,15 +6,33 @@ import { observe } from '../../test/observe-water.mjs'
 import lakeside from '../assets/lakeside.json' with { type: 'json' }
 import summit from '../assets/summit.json' with { type: 'json' }
 
+import { readFileSync } from 'node:fs'
+import { decodeGrid, nearest } from '../src/grid.js'
+import west from '../assets/west.json' with { type: 'json' }
+import international from '../assets/international.json' with { type: 'json' }
 const tower = process.argv.includes('--summit')
-const cameras = tower ? summit : lakeside
+const newer = process.argv.includes('--r17')
+const grids = new Map()
+const cameras = newer
+  ? west.concat(international).map((c) => {
+      const id = c.level || 'yard'
+      if (!grids.has(id))
+        grids.set(
+          id,
+          decodeGrid(JSON.parse(readFileSync(new URL('../assets/walk-' + id + '.json', import.meta.url)))),
+        )
+      return { ...c, ...nearest(grids.get(id), c.footing || c) }
+    })
+  : tower
+    ? summit
+    : lakeside
 
 const run = await open()
 const save = process.argv.includes('--screens')
 const rad = Math.PI / 180
 try {
   const page = await run.browser.newPage({
-    viewport: { width: tower ? 1280 : 1200, height: tower ? 720 : 900 },
+    viewport: { width: tower || newer ? 1280 : 1200, height: tower || newer ? 720 : 900 },
     reducedMotion: 'reduce',
   })
   await page.addInitScript(observe)
@@ -61,6 +79,9 @@ try {
     )
     assert.ok(requests.includes('tower-lounge.glb') && requests.includes('tower-net.glb'))
     assert.equal(requests.filter((n) => /^ink-.*\.webp$/.test(n)).length, 6)
+  } else if (newer) {
+    assert.deepEqual([...new Set(requests.filter((n) => n.startsWith('room-')))], ['room-international.glb'])
+    assert.ok(requests.includes('detail-international-play.glb'))
   } else assert.ok(!requests.some((n) => /^(room-|ink|tower-|preview\.webp|study-)/.test(n)))
   const before = await page.getAttribute('#tour', 'data-position')
   await page.keyboard.down('a')
@@ -77,7 +98,7 @@ try {
   assert.ok(fits)
   if (save)
     await page.screenshot({
-      path: output + engine + (tower ? '-tower-menu.jpg' : '-lake-menu.jpg'),
+      path: output + engine + (tower ? '-tower-menu.jpg' : newer ? '-west-menu.jpg' : '-lake-menu.jpg'),
       quality: 93,
     })
   await page.click('#lakeGo')

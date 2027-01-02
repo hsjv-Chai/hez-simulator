@@ -112,6 +112,7 @@ function measure([id, height, surface, points], frames) {
 }
 const run = await open()
 const rows = []
+const standard = process.argv.includes('--standard')
 try {
   for (const phone of process.argv.includes('--quick') ? [false] : [false, true]) {
     const page = await run.browser.newPage({
@@ -124,8 +125,17 @@ try {
     await page.addInitScript(observe)
     for (const place of places) {
       const [id] = place
-      await page.goto(run.url + '?view=' + id)
+      await page.goto(run.url + '?view=' + id + '&hd=' + (standard ? 0 : 1))
       await checkpoint(page)
+      if (!standard) {
+        await page.waitForSelector('body[data-finish="enhanced"]')
+        // Texture refinement fetches one map per streaming tick. The
+        // last reflected HD map legitimately refreshes stationary water.
+        // Finish that work before measuring reuse of the settled image.
+        await page.waitForFunction(() =>
+          performance.getEntriesByType('resource').some((r) => r.name.endsWith('/field-hd.webp')),
+        )
+      }
       await page.waitForTimeout(600)
       const frames = await page.evaluate(async () => {
         const log = window.waterTest
@@ -148,7 +158,7 @@ try {
     assert.deepEqual(errors, [])
     await page.context().close()
   }
-  writeFileSync(output + engine + '-water.json', JSON.stringify(rows, null, 2))
+  writeFileSync(output + engine + (standard ? '-standard' : '') + '-water.json', JSON.stringify(rows, null, 2))
 } finally {
   await run.close()
 }

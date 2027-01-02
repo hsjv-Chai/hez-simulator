@@ -12,6 +12,7 @@ import chunks from '../assets/chunks.json' with { type: 'json' }
 import panels from '../assets/panels.json' with { type: 'json' }
 import catalog from '../assets/studies.json' with { type: 'json' }
 import { detailNames } from '../src/glass.js'
+import { FINISH_IDS } from './finish-ids.mjs'
 
 const draft = process.argv.includes('--draft')
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -70,7 +71,7 @@ for (const n of ['light.webp', 'probe.webp']) {
   scene[n] = draft && !existsSync(path) ? plaza + n : path
 }
 for (const n of ['brick-hd.webp', 'grain-hd.webp']) details[n] = plaza + n
-for (const n of ['bark-hd.webp', 'grass-hd.webp']) details[n] = assets + n
+for (const n of ['bark-hd.webp', 'grass-hd.webp', 'finish.webp', 'finish-lite.webp']) details[n] = assets + n
 for (const n of ['plants.json', 'trees.json', 'lawn.json', 'plan.webp', 'walk-yard.json', 'sky.webp'])
   scene[n] = assets + n
 scene['cover.webp'] = draft && !existsSync(assets + 'cover.webp') ? plaza + 'cover.webp' : assets + 'cover.webp'
@@ -126,9 +127,10 @@ for (const key of ['panel', 'tile', 'floor', 'window', 'accent', 'rail']) {
 }
 const base = group(scene),
   extra = group(details)
-const studies = catalog.map(({ id, zone, name }) => {
+const studies = catalog.map(({ id, zone, name, details = [] }) => {
   const file = 'study-' + id
   const files = { [file + '.glb']: assets + file + '.glb' }
+  for (const { file: key } of details) files[key + '.glb'] = assets + key + '.glb'
   const thumb = file + '.webp'
   const ready = existsSync(assets + thumb)
   if (!draft || ready) files[thumb] = assets + thumb
@@ -169,6 +171,7 @@ const app = await bundle('app', {
   FIELD: lit,
   SILVER: silver,
   GLASS: glass,
+  FINISH_IDS,
 })
 
 // Share the tested input controls, icons, quality switch and accessible
@@ -187,17 +190,25 @@ const html = text('../src/index.html')
   .replace(/<dt>全景<\/dt>\s*<dd>.*?<\/dd>/, '')
   .replace(/<symbol id="i-sphere"[\s\S]*?<\/symbol>/, '')
   .replace('打开广场地图', '打开校园导览')
+  .replace(
+    '<div class="toolbar">',
+    '$&<button class="round glass" id="finish" aria-keyshortcuts="B" aria-pressed="true" hidden>增强材质</button>',
+  )
+  .replace(
+    '停下后显示更多细节。',
+    '停下后显示更多细节。高清模式下，全校步行时可点材质按钮或按 B 原地对比原版和增强材质。',
+  )
   .replace('广场地图 (M)', '校园导览 (M)')
   .replace('<div id="hint"', '<button id="door" hidden></button><div id="hint"')
   .replace('广场机位', '快速访问')
   .replace(
     /<p>游览范围.*?<\/p>/,
-    '<p>按 M 选地点。可从方塔四层休息区沿石梯和钢梯走到二中之巅，也可在下方选择竺可桢长廊或方塔的原始机位。</p>',
+    '<p>按 M 选地点。可从方塔四层休息区沿石梯和钢梯走到二中之巅，也可选择木廊、正行亭和国际部等处的模型机位。</p>',
   )
   .replace('点击石板路自动前往', '点击地面自动前往')
   .replace(
     '<dt>移动</dt>',
-    '<dt id="lakeLabel">机位</dt><dd id="lakeOptions"><select id="lakeView" aria-label="湖廊与方塔原始视角"></select><button id="lakeGo">前往</button></dd><dt>移动</dt>',
+    '<dt id="lakeLabel">机位</dt><dd id="lakeOptions"><select id="lakeView" aria-label="选择模型机位"></select><button id="lakeGo">前往</button></dd><dt>移动</dt>',
   )
   .replace('按 Home 复位', '按 Home 回涌泉池')
   .replace('1–5 选机位，M 打开地图', '1–5 选机位，M 打开导览，V 俯瞰全校，点击俯瞰图中的空地落地')
@@ -216,6 +227,7 @@ const html = text('../src/index.html')
 if (
   /id="pan"|全景/.test(html) ||
   !html.includes('id="yardTab"') ||
+  !html.includes('id="finish"') ||
   !html.includes('id="air"') ||
   !html.includes('id="door"')
 )

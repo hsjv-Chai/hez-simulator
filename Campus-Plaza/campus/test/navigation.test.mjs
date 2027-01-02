@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { views, byId, doors, outsideViews, insideViews } from '../src/stations.js'
+import international from '../assets/international.json' with { type: 'json' }
+import west from '../assets/west.json' with { type: 'json' }
 import summit from '../assets/summit.json' with { type: 'json' }
 import { ascent } from './summit-path.mjs'
 import lakeside from '../assets/lakeside.json' with { type: 'json' }
@@ -37,10 +39,32 @@ test('all eight lake cameras are reachable without moving the tripod or crossing
   }
 })
 
+test('all 99 new walkable views have a reachable footing at their original eye height', () => {
+  const extra = west.concat(international)
+  assert.equal(extra.length, 99)
+  assert.equal(new Set(extra.map((v) => v.frame)).size, 99)
+  const floors = new Map()
+  const moved = []
+  for (const v of extra) {
+    if (v.level && !floors.has(v.level)) floors.set(v.level, grid(v.level))
+    const space = v.level ? floors.get(v.level) : g
+    const start = nearest(space, v.footing || v)
+    if (v.footing) assert.deepEqual(start, v.footing)
+    assert.ok(start, v.name)
+    const h = v.eye - elevation(space, start)
+    assert.ok(h > 1.15 && h < 2.2, v.name)
+    const d = Math.hypot(v.x - start.x, v.y - start.y)
+    if (d) moved.push(v.frame)
+    assert.ok(d < 0.65, v.name)
+  }
+  assert.deepEqual(moved, [1151, 2181, 2191, 2311])
+  assert.equal(floors.size, 6)
+})
+
 test('every station has a real floor and sufficient room for a first step', () => {
-  assert.equal(views.length, 54)
+  assert.equal(views.length, 70)
   assert.equal(new Set(views.map((v) => v.id)).size, views.length)
-  assert.equal(insideViews.length, 21)
+  assert.equal(insideViews.length, 28)
   for (const v of views) {
     const space = v.house ? grid(v.id) : g
     const start = nearest(space, v)
@@ -78,12 +102,12 @@ test('the circular window stair returns to the original floor', () => {
   const space = grid('roundhall')
   const start = byId.roundhall
   const p = { x: start.x, y: start.y }
-  const end = { x: -109, y: 56.5 }
+  const end = { x: -114.6, y: 56.5 }
   const height = elevation(space, p)
-  assert.ok(Math.abs(height - 11.29) > 3.6)
+  assert.ok(Math.abs(height - 12.14) > 3.6)
   assert.ok(!clearLine(space, p, end))
   walkTo(space, p, end, 0.045)
-  assert.ok(Math.abs(elevation(space, p) - 11.29) < 0.02)
+  assert.ok(Math.abs(elevation(space, p) - 12.14) < 0.02)
   walkTo(space, p, start, 0.045)
   assert.equal(elevation(space, p), height)
 })
@@ -138,38 +162,52 @@ test('the lake walk connects both arcades, the hall landing and the lower shore 
   const loop = [
     [-41.293, 112.528, 0.903],
     [-43.83, 119.094, 0.885],
-    [-48.109, 126.301, 0.885],
-    [-55.856, 133.38, 0.885],
-    [-65.313, 138.044, 0.885],
-    [-78.612, 141.525, 0.882],
-    [-80.921, 142.051, 0.882],
-    [-94, 142.195, 0.885],
+    [-46.168, 123.829, 0.885],
+    [-48.033, 127.891, 0.885],
+    [-50.015, 132.54, 0.885],
+    [-52.142, 136.024, 0.885],
+    [-56.343, 139.798, 0.885],
+    [-64.096, 142.687, 0.885],
+    [-71.616, 145.186, 0.885],
+    [-76.86, 145.74, 0.882],
+    [-80.921, 145.477, 0.882],
+    [-89.663, 143.622, 0.885],
     [-97.367, 142.49, 0.885],
-    [-99.579, 140.432, 0.885],
-    [-97.49, 138.616, 0.884],
-    [-96.37, 137.883, 1.568],
-    [-94.689, 136.782, 2.594],
-    [-93.315, 135.883, 3.449],
-    [-94.128, 136.415, 2.936],
-    [-95.809, 137.516, 1.91],
-    [-97.49, 138.616, 0.884],
-    [-99.159, 139.708, 0.885],
+    [-99.454, 142.162, 0.885],
+    [-100.239, 141.35, 0.885],
+    [-100.552, 140.62, 0.885],
+    [-98.884, 139.528, 0.885],
+    [-98.593, 139.338, 1.054],
+    [-97.429, 138.576, 1.73],
+    [-95.973, 137.623, 2.575],
+    [-94.226, 136.479, 3.589],
+    [-91.703, 134.464, 3.589],
+    [-94.808, 136.86, 3.251],
+    [-96.555, 138.004, 2.237],
+    [-98.593, 139.338, 1.054],
+    [-99.185, 139.725, 0.885],
+    [-100.239, 141.35, 0.885],
     [-97.367, 142.49, 0.885],
-    [-83.924, 142.586, 0.882],
-    [-82.214, 140.574, 0.882],
-    [-82.214, 139.722, 0.747],
-    [-82.214, 139.014, 0.478],
-    [-82.214, 137.8, 0.209],
-    [-81.814, 137.818, 0.209],
-    [-80.526, 137.788, 0.209],
-    [-76.662, 136.895, 0.209],
-    [-73.847, 136.302, 0.216],
-    [-66.778, 135.026, 0.216],
-    [-58.199, 130.832, 0.216],
-    [-51.46, 124.102, 0.216],
-    [-46.692, 115.951, 0.216],
-    [-45.659, 113.33, 0.216],
+    [-83.924, 144.833, 0.882],
+    [-82.214, 144.154, 0.882],
+    [-82.214, 143.704, 0.882],
+    [-82.214, 142.806, 0.566],
+    [-82.214, 141.908, 0.243],
+    [-82.214, 141.38, 0.227],
+    [-80.784, 141.617, 0.227],
+    [-76.662, 142.026, 0.227],
+    [-74.859, 142.028, 0.227],
+    [-73.731, 139.609, 0.209],
+    [-67.078, 139.502, 0.216],
+    [-60.271, 137.709, 0.216],
+    [-56.594, 135.334, 0.216],
+    [-53.93, 131.998, 0.216],
+    [-51.574, 126.061, 0.216],
+    [-48.397, 119.313, 0.216],
+    [-46.007, 114.195, 0.216],
+    [-45.198, 112.528, 0.216],
     [-43.544, 112.528, 0.376],
+    [-42.87, 112.528, 0.726],
     [-41.293, 112.528, 0.903],
   ]
   const p = { x: loop[0][0], y: loop[0][1] }
@@ -178,7 +216,7 @@ test('the lake walk connects both arcades, the hall landing and the lower shore 
     metres += walkTo(g, p, { x, y }, 0.07)
     assert.ok(Math.abs(elevation(g, p) - z) < 0.16)
   }
-  assert.ok(metres > 155 && metres < 170)
+  assert.ok(metres > 176 && metres < 182)
 })
 test('the fountain, water wall, lake, closed hall, outer roads and fences block visitors', () => {
   for (const [x, y] of [
@@ -205,9 +243,10 @@ test('the fountain, water wall, lake, closed hall, outer roads and fences block 
   move(g, p, 0, 25)
   assert.ok(p.y < 39 && p.y > 36)
   assert.equal(clearLine(g, p, { x: p.x, y: 61 }), false)
-  assert.ok(elevation(g, byId.bridge) > 1.6)
+  assert.ok(Math.abs(elevation(g, byId.bridge) - 1.415) < 0.015)
   assert.ok(elevation(g, byId.library) > 1.45)
-  assert.ok(elevation(g, byId.arches) > 2.55)
+  assert.ok(Math.abs(elevation(g, byId.arches) - 0.196) < 0.015)
+  assert.ok(Math.abs(elevation(g, byId.ibcourt) - 3.055) < 0.02)
   assert.equal(elevation(g, byId.practice), 0.13)
   assert.equal(cast(g, { x: 2.4, y: 2, z: -44 }, { x: 0, y: -1, z: 0 }, 12), null)
 })
@@ -234,7 +273,7 @@ test('outdoor paths are walkable at human step size, including the raised court 
     assert.ok(Math.hypot(p.x - v.x, p.y - v.y) < 1e-5)
   }
 })
-test('all 992 directed station walks use validated corners and reject blocked or off-route hints', () => {
+test('all 1640 directed station walks use validated corners and reject blocked or off-route hints', () => {
   let count = 0,
     walked = 0
   for (const a of outsideViews)
@@ -257,7 +296,7 @@ test('all 992 directed station walks use validated corners and reject blocked or
       assert.ok(Math.hypot(b.x - p.x, b.y - p.y) < 1e-5)
       count++
     }
-  assert.equal(count, 992)
+  assert.equal(count, 1640)
   const changed = { ...g, data: g.data.slice() }
   const corners = quickRoute(g, byId.spring, byId.bridge)
   const turn = corners[Math.floor(corners.length / 2)]

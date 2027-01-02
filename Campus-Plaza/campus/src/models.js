@@ -38,6 +38,9 @@ function repeated(high, low, material, compact) {
     group.add(mesh)
     views.push({ mesh, data })
   }
+  // A ball pit is culled as a single small box. Testing thousands of
+  // individual balls would re-upload most matrices every time we turn.
+  if (high.userData.fixed) return group
   const a = views[0],
     b = views[1]
   // A single chair visible in the back row should not submit the entire
@@ -136,7 +139,7 @@ export function modelLoader(scene, materials, waters, compact) {
         )
         if (!room) for (const item of objects.children) item.layers.disable(reflectionLayer)
         root.add(objects)
-        lod.push(objects.userData.cull)
+        if (objects.userData.cull) lod.push(objects.userData.cull)
         continue
       }
       if (name.startsWith('mirror-')) {
@@ -147,7 +150,8 @@ export function modelLoader(scene, materials, waters, compact) {
         if (name.startsWith('pane-')) panes.push(mesh)
         if (name.startsWith('glass-')) mesh.material = windowGlass
         else if (name === 'spray') addSprayReflection(mesh)
-        else if (!name.startsWith('near-') && !name.startsWith('district')) mesh.layers.enable(reflectionLayer)
+        else if (!name.startsWith('near-') && !name.startsWith('district') && !key.startsWith('detail-'))
+          mesh.layers.enable(reflectionLayer)
         opaque.push({
           mesh,
           box: mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix),

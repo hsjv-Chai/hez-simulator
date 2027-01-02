@@ -1,8 +1,11 @@
 // Exercise simultaneous joystick/drag and touchcancel while details arrive.
 // CPU and network throttling apply to Chromium. This is still the host GPU.
 import { open, watch, output } from './setup.mjs'
+import { byId } from '../src/stations.js'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
+const original = process.argv.includes('--original')
+const springOnly = process.argv.includes('--spring')
 const run = await open()
 const rate = 4
 try {
@@ -14,8 +17,7 @@ try {
   })
   const { errors, requests } = watch(page)
   const cdp = await page.context().newCDPSession(page)
-  const touch = (type, ...touchPoints) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
   const position = () => page.locator('#tour').evaluate((c) => c.dataset.position.split(',').map(Number))
   const rows = []
   await cdp.send('Network.enable')
@@ -37,23 +39,26 @@ try {
     requestAnimationFrame(function sample(t) {
       if (window.framesSeen && submitted) {
         const c = document.getElementById('tour')
-        window.framesSeen.push([t, c.width, c.height])
+        window.framesSeen.push([t, c.width, c.height, document.body.dataset.finish])
       }
       submitted = false
       requestAnimationFrame(sample)
     })
   })
-  await page.goto(run.url + '?hd=1')
+  await page.goto(run.url + '?hd=1' + (original ? '&materials=0' : ''))
   await page.waitForSelector('body[data-ready=true]')
   for (const [id, dx, dy, release] of [
     ['spring', 32, 0, 'touchEnd'],
     ['track', 0, -32, 'touchCancel'],
     ['bridge', -14, -16, 'touchEnd'],
     ['classroom', 0, -32, 'touchCancel'],
+    ['woodwalk', 0, -32, 'touchEnd'],
+    ['ibglass', 0, -32, 'touchCancel'],
   ]) {
+    if (springOnly && id !== 'spring') continue
     if (id !== 'spring') {
       await page.tap('#all')
-      await page.tap(id === 'classroom' ? '#roomTab' : '#yardTab')
+      await page.tap(byId[id].house ? '#roomTab' : '#yardTab')
       await page.tap('#places [data-view="' + id + '"]')
       await page.waitForFunction(
         (v) => document.body.dataset.view === v && document.body.dataset.mode === 'walk',
@@ -99,6 +104,7 @@ try {
       .map((v, i) => v[0] - frames[i][0])
       .sort((a, b) => a - b)
     const q = (v) => +dt[Math.floor((dt.length - 1) * v)].toFixed(1)
+    const slowest = frames.find((f, i) => i && f[0] - frames[i - 1][0] === dt.at(-1))
     const row = {
       id,
       release,
@@ -109,6 +115,10 @@ try {
       p99: q(0.99),
       max: q(1),
       over50: dt.filter((t) => t > 50.1).length,
+      slowestAt: Math.round(slowest[0] - frames[0][0]),
+      slowestMode: slowest[3],
+      enhancedFrames: frames.filter((f) => f[3] === 'enhanced').length,
+      totalFrames: frames.length,
       widths: [...new Set(frames.map((f) => f[1]))],
       models: requests.slice(old).filter((k) => k.endsWith('.glb')).length,
     }
@@ -116,7 +126,11 @@ try {
     console.log(JSON.stringify(row))
   }
   assert.deepEqual(errors, [])
-  writeFileSync(output + 'touch-stress.json', JSON.stringify(rows, null, 2))
+  if (original) assert.ok(!requests.some((name) => /^finish(?:-lite)?\.webp$/.test(name)))
+  writeFileSync(
+    output + 'touch-stress' + (original ? '-original' : '') + (springOnly ? '-spring' : '') + '.json',
+    JSON.stringify(rows, null, 2),
+  )
 } finally {
   await run.close()
 }

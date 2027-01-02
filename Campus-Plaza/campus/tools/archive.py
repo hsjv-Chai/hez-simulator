@@ -1,4 +1,4 @@
-"""Package only the visitor build, its server, instructions and the quality comparison."""
+"""Package only the visitor build, its server, instructions and the same-view comparisons."""
 
 import hashlib
 import json
@@ -16,6 +16,7 @@ files = {
     '使用说明.txt': campus / '使用说明.txt',
     '打开全校漫游.command': campus / '打开全校漫游.command',
     '同机位画质对比.html': work / 'qa' / '同机位画质对比.html',
+    '同机位材质对比.html': work / 'qa' / '同机位材质对比.html',
     'tools/server.mjs': campus.parent / 'tools' / 'server.mjs',
 }
 public = re.compile(
@@ -37,6 +38,10 @@ actual = [Path(key).name for key in files if Path(key).name.startswith('thumb-')
 if len(actual) != len(expected) or set(actual) != expected:
     raise ValueError('Incomplete station thumbnails')
 for study in json.loads((campus / 'assets/studies.json').read_text()):
+    for part in study['details']:
+        expected_file = '/' + part['file'] + '.glb'
+        if sum(key.endswith(expected_file) for key in files) != 1:
+            raise ValueError('Missing detail ' + expected_file)
     for suffix in ['.glb', '.webp']:
         name_in_build = '/study-' + study['id'] + suffix
         if sum(key.endswith(name_in_build) for key in files) != 1:

@@ -2,7 +2,7 @@
 // Coordinates and labels are read back from the HUD, without changing the camera.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { checkpoint, engine, open, output, watch } from './setup.mjs'
+import { checkpoint, engine, open, output, watch, walkPath } from './setup.mjs'
 import { ascent } from './summit-path.mjs'
 import { byId } from '../src/stations.js'
 import { summitLevels } from '../src/levels.js'
@@ -66,51 +66,7 @@ try {
   await page.goto(run.url + '?view=lounge')
   await checkpoint(page)
   const points = [...ascent, ...ascent.slice(0, -1).reverse(), byId.lounge]
-  const walk = await page.evaluate(async (points) => {
-    const tour = document.getElementById('tour')
-    const location = document.getElementById('location')
-    const held = new Set()
-    function set(code, down) {
-      if (held.has(code) === down) return
-      if (down) held.add(code)
-      else held.delete(code)
-      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
-    }
-    const floors = [],
-      stations = []
-    let lastEye,
-      jump = 0,
-      peak = 0
-    try {
-      for (const target of points) {
-        const started = performance.now()
-        for (;;) {
-          const [x, y, yaw, , eye] = tour.dataset.position.split(',').map(Number)
-          peak = Math.max(peak, eye)
-          jump = Math.max(jump, Math.abs(eye - (lastEye ?? eye)))
-          lastEye = eye
-          if (floors.at(-1) !== location.textContent) floors.push(location.textContent)
-          if (stations.at(-1) !== document.body.dataset.view) stations.push(document.body.dataset.view)
-          const dx = target.x - x,
-            dy = target.y - y
-          if (Math.hypot(dx, dy) < 0.094) break
-          if (performance.now() - started > 10000)
-            throw Error('Blocked ' + JSON.stringify({ x, y, eye, target, floors }))
-          const a = (yaw * Math.PI) / 180
-          const across = dx * Math.cos(a) - dy * Math.sin(a)
-          const ahead = dx * Math.sin(a) + dy * Math.cos(a)
-          set('KeyD', across > 0.055)
-          set('KeyA', across < -0.055)
-          set('KeyW', ahead > 0.055)
-          set('KeyS', ahead < -0.055)
-          await new Promise(requestAnimationFrame)
-        }
-      }
-    } finally {
-      for (const code of held) set(code, false)
-    }
-    return { floors, stations, peak, jump, lastEye }
-  }, points)
+  const walk = await walkPath(page, points)
   console.log(engine, 'summit walk', JSON.stringify(walk))
   await checkpoint(page)
   assert.deepEqual(walk.stations, ['lounge', 'landing', 'tower', 'landing', 'lounge'])

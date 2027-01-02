@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-// The source has 290 thin overlays on real walls, windows and rails.
+// The source has 287 thin overlays on real walls, windows and rails.
 // Keep the source UVs and the blank border inside every individual patch.
 function sheet(kind, points, texture) {
   const geometry = new T.BufferGeometry()

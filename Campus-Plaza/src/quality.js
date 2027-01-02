@@ -55,5 +55,8 @@ export function createQuality(compact) {
     return [Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))]
   }
 
-  return { sample, size, canEnhance: (now) => scale === 1 && now >= retryAfter }
+  // A short cooldown removes the resolution boost. The lower scale is
+  // entered separately, only when sustained slow frames require it.
+  const fullScale = () => scale === 1
+  return { sample, size, fullScale, canEnhance: (now) => fullScale() && now >= retryAfter }
 }

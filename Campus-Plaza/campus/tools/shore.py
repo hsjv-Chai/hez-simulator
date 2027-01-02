@@ -74,7 +74,7 @@ def blades(p, m, budget, far, seed, palette=materials):
     return levels
 
 
-def simplified(p, n, m, budgets, white=False):
+def simplified(p, n, m, budgets, white=False, palette=materials):
     points, faces = indexed(p)
     raw = np.array([faces.size, len(points)], dtype='<u4').tobytes() + points.tobytes() + faces.tobytes()
     tool = Path(__file__).with_name('branches.mjs')
@@ -91,7 +91,7 @@ def simplified(p, n, m, budgets, white=False):
         indices = data[1:count+1].reshape(-1, 3)
         data = data[count+1:]
         q = points[indices]
-        colors = materials[material[indices[:, 0]]]
+        colors = palette[material[indices[:, 0]]]
         if white:
             # Per-vertex weathering keeps a continuous wash through
             # the fork. A per-triangle cutoff leaves sawtooth edges.
@@ -112,23 +112,25 @@ def templates(obj, p, n, m):
     key = obj['key']
     willow = '近岸垂柳' in name
     winter = '冬树' in name
-    shrub = '岸丛' in name or '篱' in name
+    shrub = '岸丛' in name or '篱' in name or obj['col'].endswith('绿篱')
     maple = '院槭' in name
-    litter = '风积枯叶' in name
+    litter = '风积枯叶' in name or '灌下落叶' in name
     grass = '沿阶草' in name
     if not any((willow, winter, shrub, maple, litter, grass)):
         raise ValueError('Unclassified bank planting ' + name)
-    leaf = np.array([s.endswith(('残黄', '晚绿', '深绿', '浅绿', '青绿', '银绿', '枯叶的色斑'))
-                     or any(t in s for t in ('岸丛叶', '绿篱叶', '院槭叶', '沿阶草')) for s in labels])[m]
+    leaf = np.array([s.endswith(('残黄', '晚绿', '深绿', '浅绿', '青绿', '银绿', '枯叶的色斑', '弧路残黄叶', '弧路越冬绿叶'))
+                     or any(t in s for t in ('岸丛叶', '绿篱叶', '院槭叶', '沿阶草', '灌下落叶')) for s in labels])[m]
     budget = ((5800, 1470) if willow else (160, 50) if winter else (2800, 625) if maple else
               (230, 46) if grass else (2650, 550) if litter else (1450, 260))
+    if not leaf.any():
+        raise ValueError('No leaf triangles for ' + name)
     light, distant = blades(p[leaf], m[leaf], *budget, key)
     if grass or litter:
         yield 'floor', light, distant, 6, 'branch'
         return
     wood = ~leaf
     if winter:
-        wood &= ~np.isin(labels[m], [s for s in labels if s.endswith('细芽')])
+        wood &= ~np.isin(labels[m], [s for s in labels if s.endswith(('细芽', '小冬芽'))])
     budget = (8200, 2200) if willow else (5400, 1240) if winter else (2100, 560) if maple else (890, 150)
     trunk, stem = simplified(p[wood], n[wood], m[wood], budget, willow or winter)
     if willow or winter:
@@ -170,3 +172,45 @@ def grass_points():
     data = np.column_stack((xy, other, ids))
     return dict(lo=np.round(lo.astype(float), 5).tolist(), hi=np.round(hi.astype(float), 5).tolist(),
                 templates=templates, points=base64.b64encode(data).decode())
+
+
+def grove(obj, mesh, p, n, m):
+    """Fit individual leaves in r17's repeated woodland and bamboo meshes.
+
+    Without instancing the two clusters beside the wooden walk alone
+    would duplicate some 35 million triangles into the street tiles.
+    """
+    name = obj['name']
+    key = obj['key']
+    orchard = mesh.startswith('J9·湖廊·草坪口叶片·')
+    group = 'orchard' if orchard else 'pavilion'
+    if orchard or mesh.startswith(('J9·湖廊·廊侧·', 'J9·湖廊·亭径沿阶草')):
+        leaves = ~np.isin(labels[m], ['J9·湖廊·木廊细枝', 'J9·湖廊·木廊青梗'])
+        budget = (220, 45) if (~leaves).any() else (65, 11)
+        close, far = blades(p[leaves], m[leaves], *budget, key)
+        if not leaves.all():
+            # Keep the actual veins at the centre of the spray. On the
+            # longest twigs each end of the branch meets its own leaves.
+            stems, _ = simplified(p[~leaves], n[~leaves], m[~leaves], (122, 32))
+            close = combine([close, stems])
+        return group, close, far, 8, 'branch'
+    if name.startswith('J9·湖廊·草坪冬枝') or name in ('J9·湖廊·草坪白干常绿树骨架','J9·湖廊·林下·二次分枝'):
+        part = 'orchard' if '草坪' in name else group
+        wood = ~np.isin(labels[m], ['J9·湖廊·草坪小芽'])
+        high, low = simplified(p[wood], n[wood], m[wood], (4100, 1080))
+        return part, high, low, 14, 'trunk'
+    if name in ('J9·湖廊·竹梢窄叶', 'J9·湖廊·石阶与汀步边的卷叶'):
+        bamboo = '竹梢' in name
+        mask = labels[m] != 'J9·湖廊·细小叶梗'
+        high, low = blades(p[mask], m[mask], *( (9900, 2800) if bamboo else (4700, 880) ), key)
+        return 'orchard', high, low, 12, 'branch'
+    if name.startswith('J13·国际部·竹梢与细叶'):
+        leaf = np.char.startswith(labels[m], 'J13·竹叶')
+        high, low = blades(p[leaf], m[leaf], 6200, 1250, key)
+        sticks, twigs = simplified(p[~leaf], n[~leaf], m[~leaf], (5200, 900))
+        return 'bamboo', combine([high, sticks]), combine([low, twigs]), 15, 'branch'
+    if name == 'J13·国际部·逐节青竹与箨环':
+        mask = labels[m] != 'J13·竹节细环'
+        high, low = simplified(p[mask], n[mask], m[mask], (21000, 5200))
+        return 'bamboo', high, low, 14, 'branch'
+    return None

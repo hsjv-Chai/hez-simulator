@@ -5,14 +5,15 @@ import { writeFileSync } from 'node:fs'
 const run = await open()
 const rows = []
 try {
-  for (const [name, width, height, mbps, rtt] of [
+  for (const [name, width, height, mbps, rtt, id = 'spring'] of [
     ['desktop', 1440, 900, 20, 45],
     ['mobile', 390, 844, 20, 45],
     ['slow', 390, 844, 5, 80],
     ['loopback', 1440, 900, 0, 0],
-    ['lakeside', 390, 844, 5, 80],
+    ['lakeside', 390, 844, 5, 80, 'willow'],
+    ['woodwalk', 390, 844, 20, 45, 'woodwalk'],
+    ['ibcourt', 1440, 900, 20, 45, 'ibcourt'],
   ]) {
-    const lakeside = name === 'lakeside'
     const context = await run.browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: width < 500 ? 3 : 1,
@@ -43,7 +44,7 @@ try {
     })
     for (const warm of [false, true]) {
       if (warm) await page.reload()
-      else await page.goto(run.url + (lakeside ? '?view=willow' : ''))
+      else await page.goto(run.url + (id === 'spring' ? '' : '?view=' + id))
       await page.waitForSelector('body[data-ready="true"]')
       await page.waitForTimeout(510)
       if (!warm) await page.screenshot({ path: output + 'cold-' + name + '.jpg', scale: 'css', quality: 90 })
@@ -72,10 +73,13 @@ try {
       })
       const { assets, ...short } = perf
       assert.equal(await page.getAttribute('body', 'data-mode'), 'walk')
-      assert.equal(await page.getAttribute('body', 'data-view'), lakeside ? 'willow' : 'spring')
+      assert.equal(await page.getAttribute('body', 'data-view'), id)
       assert.ok(assets.some((p) => p.name === 'core.glb'))
       assert.ok(assets.every((p) => !/^\d-\d\.webp$|^room-|^contact-|^preview\.webp$/.test(p.name)))
-      assert.ok(assets.every((p) => !p.name.endsWith('-hd.webp') || p.start >= perf.interactive))
+      const details = assets.filter((p) => p.name.endsWith('-hd.webp') || p.name.startsWith('finish'))
+      assert.ok(details.every((p) => p.start >= perf.interactive))
+      const sheet = width < 500 ? 'finish-lite.webp' : 'finish.webp'
+      assert.ok(details.every((p) => !p.name.startsWith('finish') || p.name === sheet))
       assert.ok(perf.initialKB < 3200)
       rows.push({ name, warm, ...perf })
       console.log(JSON.stringify({ name, warm, ...short }))

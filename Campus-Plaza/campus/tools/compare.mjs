@@ -1,8 +1,8 @@
 // Create a standalone comparison from the actual renderer, without any
 // user interface, moving water, crop rescaling or recompression.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { open, checkpoint, watch, output, engine } from '../test/setup.mjs'
+import { qualityComparison } from './comparison.mjs'
+import { open, checkpoint, watch, engine } from '../test/setup.mjs'
 import { byId } from '../src/stations.js'
 import yard from '../assets/walk-yard.json' with { type: 'json' }
 
@@ -24,7 +24,7 @@ const scenes = [
 // Sample these close-ups at ordinary walking positions.
 // Aim at the trunk from the actual landing point after map pixel rounding.
 async function closeup(page, bark) {
-  const [x, y] = bark ? [3.608, 93.417] : [-186.142, 142.175]
+  const [x, y] = bark ? [3.608, 93.417] : [-94, 94]
   await page.keyboard.press('m')
   const rect = await page.locator('#large').boundingBox()
   await page.mouse.click(
@@ -54,7 +54,6 @@ async function closeup(page, bark) {
   }
   if (bark) for (let i = 0; i < 3; i++) await page.keyboard.press('=')
 }
-const text = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const data = {}
 assert.equal(engine, 'chromium')
 const run = await open()
@@ -111,13 +110,4 @@ try {
 } finally {
   await run.close()
 }
-const mark = text('../../src/index.html').match(/<svg viewBox="0 0 48 57"[\s\S]*?<\/svg>/)[0]
-const tabs = scenes.map(
-  ([id, name]) => '<button data-view="' + id + '" aria-pressed="false">' + name + '</button>',
-)
-const html = text('compare.html')
-  .replace('__MARK__', mark)
-  .replace('__TABS__', tabs.join('\n'))
-  .replace('__FIRST__', scenes[0][0])
-  .replace('__SOURCES__', JSON.stringify(data))
-writeFileSync(output + '同机位画质对比.html', html)
+qualityComparison(scenes, data)

@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { launch } from '../../test/launch.mjs'
 import { detailNames } from '../src/glass.js'
+import { FINISH_IDS } from './finish-ids.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = root + 'dist/'
@@ -15,7 +16,14 @@ const bundle = await build({
   bundle: true,
   write: false,
   format: 'iife',
-  define: { ASSETS: JSON.stringify('./' + base), DETAILS: '""', FIELD: 'true', SILVER: 'true', GLASS: 'false' },
+  define: {
+    FINISH_IDS: JSON.stringify(FINISH_IDS),
+    ASSETS: JSON.stringify('./' + base),
+    DETAILS: '""',
+    FIELD: 'true',
+    SILVER: 'true',
+    GLASS: 'false',
+  },
 })
 const run = await launch('chromium', dist)
 try {

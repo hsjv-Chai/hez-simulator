@@ -4,7 +4,9 @@
 
 [运行与性能记录](Campus-Plaza/campus/README.md)　·　[全校俯瞰](Campus-Plaza/campus/preview.jpg)
 
-漫游已接入 `BJ-GEO-1.2.0-r16`。从[方塔四层休息区](http://127.0.0.1:4175/?view=lounge)可经石梯和钢梯走到[二中之巅](http://127.0.0.1:4175/?frame=471)。从[竺可桢长廊](http://127.0.0.1:4175/?view=arcade)沿湖走到音乐厅侧梯，或从[仲云楼一层](http://127.0.0.1:4175/?view=zhongone)沿东梯走上四楼。校园导览提供 33 个室外机位、21 个室内机位和 12 组[独立局部模型](http://127.0.0.1:4175/?study=redgate)。支持自适应高清、实时倒影、俯瞰落地和自由步行。首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/)。按 M 选择地点，V 俯瞰，G 对比画质。点问号可选湖廊和方塔的 28 个原始机位。
+漫游已接入 `BJ-GEO-1.2.0-r17-ib2`。从[林间木廊](http://127.0.0.1:4175/?view=woodwalk&hd=1)沿石径走到[正行亭](http://127.0.0.1:4175/?view=pavilion&hd=1)，或到[国际部二层玻璃连廊](http://127.0.0.1:4175/?view=ibglass&hd=1)穿行于 B、C 两区。从[方塔四层休息区](http://127.0.0.1:4175/?view=lounge&hd=1)可经石梯和钢梯走到[二中之巅](http://127.0.0.1:4175/?frame=471)。
+
+首次在仓库根目录运行 `npm --prefix Campus-Plaza ci`，再运行 `npm --prefix Campus-Plaza run campus`，打开[全校漫游](http://127.0.0.1:4175/?hd=1)。按 **M** 选择 42 个室外地点、28 个室内地点和 18 组[独立局部模型](http://127.0.0.1:4175/?study=redgate)。按 **V** 俯瞰，按 **G** 切换标准和自适应高清，高清档按 **B** 原地对比原版和增强材质。点问号还可选湖廊、方塔、木廊和国际部的 127 个步行机位。原游泳馆仅保留建筑外观。
 
 ## 校前广场 · 浏览器漫游测试版
 

@@ -43,6 +43,7 @@ try {
       v.id,
     )
     await checkpoint(page)
+    await page.waitForSelector('body[data-finish="enhanced"]')
     const { thumb, cover, failed } = await page.evaluate((entrance) => {
       const src = document.querySelector('#tour')
       document.querySelector('#photo').click()

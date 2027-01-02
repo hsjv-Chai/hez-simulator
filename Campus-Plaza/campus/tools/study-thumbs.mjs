@@ -14,6 +14,11 @@ try {
   for (const { id } of catalog) {
     await page.locator('[data-study="' + id + '"]').click()
     await page.locator('#studyCanvas[data-rendered="' + id + '"]').waitFor()
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#studyCanvas').dataset.loading === '0' &&
+        document.getElementById('studyFinish').getAttribute('aria-pressed') === 'true',
+    )
     const webp = await page.evaluate(async () => {
       document.getElementById('studyReset').click()
       await new Promise(requestAnimationFrame)

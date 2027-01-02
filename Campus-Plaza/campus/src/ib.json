@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "B": ["iblibrary", "ibhall", "ibglass", "ibred"],
+    "C": ["ibarch", "ibhall", "ibglass", "ibred", "ibroof"]
+  },
+  "bridge": { "south": 110.87, "north": 140.455 },
+  "heights": {
+    "B": [0.181, 3.342, 7.267, 11.187],
+    "C": [0.196, 3.663, 7.572, 11.478, 14.742]
+  },
+  "wells": [
+    { "id": "ibmiddle", "name": "中梯", "wing": "B", "x": -154.615, "y": 79.916, "dx": 1, "dy": 0 },
+    { "id": "ibsouth", "name": "南梯", "wing": "B", "x": -146.039, "y": 62.961, "dx": 0, "dy": 1 },
+    { "id": "ibnorth", "name": "北梯", "wing": "B", "x": -146.071, "y": 98.17, "dx": 0, "dy": -1 },
+    { "id": "ibwindow", "name": "窗梯", "wing": "C", "x": -154.064, "y": 150.21, "dx": 0, "dy": 1 }
+  ]
+}

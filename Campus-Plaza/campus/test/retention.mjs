@@ -93,6 +93,11 @@ try {
       'court',
       'track',
       'arches',
+      'ibarch',
+      'ibglass',
+      'iblibrary',
+      'woodwalk',
+      'piano',
       'drop',
       'spring',
     ]) {

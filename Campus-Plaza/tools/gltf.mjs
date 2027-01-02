@@ -72,6 +72,7 @@ export function packageGLB(name, parts, raw, dest, metadata = {}, { splitAttribu
     const stride = 20
     const bytes = new Uint8Array(count * stride)
     const v = new DataView(bytes.buffer)
+    let finishes = false
     for (let i = 0; i < remap.length; i++) {
       if (remap[i] === 0xffffffff) continue
       const offset = remap[i] * stride,
@@ -81,7 +82,12 @@ export function packageGLB(name, parts, raw, dest, metadata = {}, { splitAttribu
         v.setInt8(offset + 8 + j, Math.round(127 * vertices[from + j + 3]))
         v.setUint8(offset + 12 + j, Math.round(clamp(vertices[from + j + 6]) * 255))
       }
-      v.setUint8(offset + 16, vertices[from + 9])
+      const code = vertices[from + 9]
+      v.setUint8(offset + 16, splitAttributes ? code & 63 : code)
+      if (splitAttributes && code >= 64) {
+        finishes = true
+        v.setUint8(offset + 17, code >> 6)
+      }
     }
     // Three creates an interleaved buffer for each component type. A mixed
     // U16 / I8 / U8 view therefore uploads its full stride three times.
@@ -105,7 +111,7 @@ export function packageGLB(name, parts, raw, dest, metadata = {}, { splitAttribu
       }),
       NORMAL: attribute(normal, count, splitAttributes ? 0 : 8, 5120, 'VEC3', { normalized: true }),
       COLOR_0: attribute(paint, count, splitAttributes ? 0 : 12, 5121, 'VEC3', { normalized: true }),
-      _SURFACE: attribute(paint, count, splitAttributes ? 4 : 16, 5121, 'SCALAR'),
+      _SURFACE: attribute(paint, count, splitAttributes ? 4 : 16, 5121, finishes ? 'VEC2' : 'SCALAR'),
     }
     const ib = count < 65535 ? Uint16Array.from(indices) : indices
     const iv = view(new Uint8Array(ib.buffer), ib.length, ib.BYTES_PER_ELEMENT, 'TRIANGLES')

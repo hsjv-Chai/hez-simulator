@@ -209,10 +209,15 @@ async function slowMaps() {
     await page.keyboard.press(campus ? '2' : '4')
     await page.waitForTimeout(400)
     assert.equal(await page.locator('body').getAttribute('data-ready'), 'true')
-    assert.match(
-      await page.locator('#tour').getAttribute('data-position'),
-      campus ? /^-61\.140,116\.100,/ : /^-6\.700,58\.800,/,
-    )
+    const position = await page.locator('#tour').getAttribute('data-position')
+    if (campus) {
+      const { byId } = await import('../campus/src/stations.js')
+      const { x, y } = byId.bridge
+      assert.equal(await page.locator('body').getAttribute('data-view'), 'bridge')
+      assert.deepEqual(position.split(',').slice(0, 2), [x.toFixed(3), y.toFixed(3)])
+    } else {
+      assert.match(position, /^-6\.700,58\.800,/)
+    }
     assert.deepEqual(errors, [])
   } finally {
     release()

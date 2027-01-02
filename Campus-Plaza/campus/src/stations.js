@@ -1,6 +1,7 @@
 import plaza from '../../src/views.json' with { type: 'json' }
 import outdoors from './outdoors.json' with { type: 'json' }
 import inside from './rooms.json' with { type: 'json' }
+import ib from './ib.json' with { type: 'json' }
 
 const buildings = {
   teaching: '仲云楼',
@@ -12,6 +13,7 @@ const buildings = {
   dafu: '达夫图书馆',
   tower: '方塔',
   admin: '行政楼',
+  international: '国际部',
 }
 export const views = [
   ...plaza.map((p) => ({ ...p, name: p.id === 'gym' ? '体育馆前' : p.name, eye: 1.78, zone: '校前广场' })),
@@ -35,6 +37,7 @@ export const doors = {
   dafu: 'library',
   tower: 'drop',
   admin: 'courtyard',
+  international: 'ibcourt',
 }
 export function closest(pos, list) {
   let best = Infinity,
@@ -49,11 +52,12 @@ export function closest(pos, list) {
   return result
 }
 export function nearby(pos) {
+  if (pos.house === 'international' && pos.y >= ib.bridge.south) return byId.arches
   if (pos.house) return byId[doors[pos.house]]
   let nearest,
     dist = Infinity
   for (const v of insideViews) {
-    const exit = byId[doors[v.house]]
+    const exit = nearby(v)
     const d = Math.min(Math.hypot(pos.x - v.x, pos.y - v.y), Math.hypot(pos.x - exit.x, pos.y - exit.y) * 3)
     if (d < dist && d < 17) {
       nearest = v

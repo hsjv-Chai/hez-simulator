@@ -9,12 +9,14 @@ import ctypes as ct
 import json
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
+from finish_rules import tagged
 from panels import names as panels
 from planters import library_beds
 from render import stations
-from shore import blades, components, grass_points, indexed, shoreline, simplified, templates
+from shore import blades, components, grass_points, grove, indexed, shoreline, simplified, templates
 from source import (
     WORK,
     concert_garden_wall,
@@ -40,8 +42,11 @@ groups = defaultdict(lambda: defaultdict(list))
 info = defaultdict(dict)
 chunks = {}
 lod = {}
+regions = {}
 fast = '--preview' in sys.argv
 fabric = np.isin(labels, ['室内 · 浅灰帘', '室内 · 纱帘', 'J4·杏灰棉帘'])
+
+painted = tagged(labels, materials)
 
 
 def fitted_curtains(o):
@@ -104,15 +109,17 @@ def write(group, name, parts):
     stride = 3 if c.ndim == 2 else 1
     c = c.reshape(-1, 4)
     color = np.rint(c * [255, 255, 255, 1])
+    precision = 100000 if group.startswith('sign-') else 2500
     key = np.column_stack(
-        [np.rint(p * 2500), np.rint(n * 127), np.repeat(color, stride, axis=0)]
+        [np.rint(p * precision), np.rint(n * 127), np.repeat(color, stride, axis=0)]
     ).astype('<i4')
     _, index, ids = np.unique(key.view('V40').ravel(), return_index=True, return_inverse=True)
     p, n, c = p[index], n[index], c[index // stride].copy()
     if not fast and (group != 'city' and not name.startswith(('mirror', 'glass', 'green', 'inst'))):
         # Large pavement triangles use the independent irradiance map. Use the
         # same contact shading at the boundaries of neighbouring chunks.
-        mask = (c[:, 3] < 32) & ~np.isin(c[:, 3], [9, 11, 12, 22, 23])
+        kind = c[:, 3] % 64
+        mask = (kind < 32) & ~np.isin(kind, [9, 11, 12, 22, 23])
         if mask.any():
             a = np.ascontiguousarray(p[mask])
             b = np.ascontiguousarray(n[mask])
@@ -122,7 +129,7 @@ def write(group, name, parts):
                 a.ctypes.data,
                 b.ctypes.data,
                 occlusion.ctypes.data,
-                0.88 if group.startswith('room') else 1.75,
+                0.88 if group.startswith(('room-', 'detail-')) else 1.75,
             )
             c[mask, :3] *= occlusion[:, None]
     if name.startswith('inst'):
@@ -177,6 +184,8 @@ def flush():
                 names.append(key)
                 counts.append(write(group, key, batch))
         chunks[group] = dict(parts=names, vertices=sum(c[0] for c in counts), faces=sum(c[1] for c in counts))
+        if group in regions:
+            chunks[group]['bounds'] = regions[group]
         print(group, len(names), chunks[group]['faces'], flush=True)
     groups.clear()
 
@@ -185,7 +194,7 @@ def split_dense_tiles():
     # Subdivide by actual location until each detail request is small.
     # Leaf keys encode successive quadrants, as in stream.bounds().
     def divide(name, parts, x, y, w, h, depth):
-        if depth == 4 or sum(len(p) for p, _, _ in parts) <= 72000:
+        if depth == 6 or sum(len(p) for p, _, _ in parts) <= 64000:
             groups[name][name].extend(parts)
             return
         w /= 2
@@ -205,6 +214,61 @@ def split_dense_tiles():
             j = int(name.split('-')[1])
             parts = groups.pop(name)[name]
             divide(name, parts, -246 + 54 * (j % 10), 10 + 50 * (j // 10), 54, 50, 0)
+
+
+def region(q):
+    lo, hi = q.min(axis=(0, 1)), q.max(axis=(0, 1))
+    return [round(float(v), 2) for v in (*lo[:2], *hi[:2], lo[2], hi[2])]
+
+
+def room_details(house, fine, limit=72000):
+    # Sort only for the cut. Restore source order within a piece, so the
+    # encoder can still share vertices across successive wall panels.
+    q, b, c = [np.concatenate(vals) for vals in zip(*fine)]
+    centers = q.mean(1)
+    centers[:, 2] *= 6  # Prefer storey boundaries over cuts along a corridor.
+
+    def partition(ids, suffix):
+        if len(ids) > limit:
+            coords = centers[ids]
+            axis = coords.std(0).argmax()
+            mid = len(ids) // 2
+            order = ids[np.argpartition(coords[:, axis], mid)]
+            partition(order[:mid], suffix + '0')
+            partition(order[mid:], suffix + '1')
+            return
+        name = 'detail-' + house + '-' + suffix
+        ids.sort()
+        points = q[ids]
+        regions[name] = region(points)
+        store(name, 'inside-' + name, points, b[ids], c[ids])
+
+    partition(np.arange(len(q)), '1')
+
+
+def play_balls(p, n, m):
+    # Each coloured ball was modelled independently. Their centre, scale,
+    # colour and two original tessellations fit into a few instanced draws.
+    _, faces = indexed(p)
+    roots = components(faces, int(faces.max()) + 1)
+    _, first, counts = np.unique(roots, return_index=True, return_counts=True)
+    section = 'detail-international-play'
+    regions[section] = region(p)
+    for count in np.unique(counts):
+        for material in np.unique(m[first[counts == count]]):
+            starts = first[(counts == count) & (m[first] == material)]
+            ids = starts[:, None] + np.arange(count)
+            assert (roots[ids] == roots[starts, None]).all() and (m[ids] == material).all()
+            box = p[ids].reshape(len(ids), -1, 3)
+            extent = np.ptp(box, axis=1)
+            center = (box.min(axis=1) + box.max(axis=1)) / 2
+            matrix = np.zeros((len(starts), 3, 4))
+            matrix[:, range(3), range(3)] = extent / extent[0]
+            matrix[:, :, 3] = center
+            name = f'inst-ball-{count}-{material}'
+            info[name] = dict(matrices=matrix.round(5).reshape(-1, 12).tolist(), fixed=True)
+            keep = ids[0]
+            store(section, name, p[keep] - center[0], n[keep], painted[m[keep]])
 
 
 # Vertex clustering keeps whole surfaces on curved, repeated furniture.
@@ -292,33 +356,35 @@ def tower_foliage(o, p, n, m):
         return (wood, tips)
     if '白盆' in name or '攀缘绿植' in name:
         keep = ~np.char.endswith(labels[m], '叶脉')
-        plant, _ = simplified(p[keep], n[keep], m[keep], (5100, 1650))
+        plant, _ = simplified(p[keep], n[keep], m[keep], (5100, 1650), palette=painted)
         return (plant,)
     return ()
 
 
 def tower_cords(p, m):
-    # summit_flight._lace uses continuous six-sided tubes, plus separate
-    # ball knots. A generic decimator breaks the thin strands. Keep alternate
-    # vertices on every third ring and join the reduced cross sections.
+    # Keep three evenly spaced points on every third ring. The new binding
+    # cord has seven sides, while the net itself still has six.
     points, faces = indexed(p)
     roots = components(faces, len(points))
     _, starts, counts = np.unique(roots, return_index=True, return_counts=True)
     ropes, shading, colors = [], [], []
     sides = [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [2, 0, 3], [2, 3, 5]]
     for start, count in zip(starts, counts):
-        # A six-sided tube has 12 triangles per segment and two four-face
-        # caps. Skip the knots, end hardware and the thicker edge piping.
-        if count < 32 or (count - 8) % 12:
+        if count < 32:
             continue
-        strip = faces[start:start+count-8].reshape(-1, 6, 2, 3)
+        width = next((s for s in (6, 7) if (count + 4) % (2*s) == 0
+                      and faces[start + 2*(s-1), 1] == faces[start, 0]), None)
+        if not width:
+            continue
+        caps = 2 * (width - 2)
+        strip = faces[start:start+count-caps].reshape(-1, width, 2, 3)
         lo, hi = strip[:, :, 0, 0], strip[:, :, 1, 2]
         if not np.array_equal(hi[:-1], lo[1:]) or not np.array_equal(strip[:, :, 0, 1], np.roll(lo, -1, axis=1)):
             continue
         ids = np.linspace(0, len(lo), max(2, round(len(lo) / 3) + 1)).round().astype(int)
         rings = points[np.vstack([lo, hi[-1]])[ids]]
         center = rings.mean(axis=1, keepdims=True)
-        radial = rings[:, ::2] - center
+        radial = rings[:, [0, 2, round(2*width/3)]] - center
         for data, output in ((center + radial * 1.2, ropes), (radial, shading)):
             band = np.concatenate([data[:-1], data[1:]], axis=1)
             output.append(band[:, sides].reshape(-1, 3, 3))
@@ -342,7 +408,7 @@ def tower_outline(o, p, n, m, group):
             return group
         else:
             budget = 600 if name.endswith('茶几') else 1450
-        (q, b, c), _ = simplified(p, n, m, (budget, 500))
+        (q, b, c), _ = simplified(p, n, m, (budget, 500), palette=painted)
     elif name.endswith(('柔性绳网', '穿绳与收口', '出口活动网片')):
         section = 'tower-net'
         q, b, c = tower_cords(p, m)
@@ -355,14 +421,16 @@ def tower_outline(o, p, n, m, group):
 def indoor(house):
     group = 'room-' + house
     blockers = []
+    fine = []
     for key, obs in placed.items():
         if not any(o['house'] == house for o in obs):
             continue
         p, n, m = load(key)
-        c = materials[m]
+        c = painted[m]
+        kind = materials[m, 3]
         obs = [o for o in obs if o['house'] == house]
         a = area(p)
-        large = (a > 0.021) & ~np.isin(c[:, 3], [11, 12, 21])
+        large = (a > 0.021) & ~np.isin(kind, [11, 12, 21])
         if large.any():
             blockers.extend(world(p[large], o) for o in obs)
         for o in obs:
@@ -373,10 +441,10 @@ def indoor(house):
         obs = [o for o in obs if not is_shell(o)]
         if not obs:
             continue
-        usable = (a > 1.0e-8) & (c[:, 3] != 21)
+        usable = (a > 1.0e-8) & (kind != 21)
         if not usable.any():
             continue
-        if len(obs) >= 4 and len(obs) * len(p) > 4000 and not np.any(c[:, 3] == 11):
+        if len(obs) >= 4 and len(obs) * len(p) > 4000 and not np.any(kind == 11):
             instance(key, obs, p[usable], n[usable], c[usable], group)
             continue
         for o in obs:
@@ -386,15 +454,48 @@ def indoor(house):
                     store('tower-lounge', 'inside-tower-lounge', world(points, o), normals(shading, o), shade)
                 continue
             q, b = world(p, o), normals(n, o)
-            split(group, 'glass-' + house, q, b, c, usable & (c[:, 3] == 11))
+            if o['name'] == 'J14·C·彩色海洋球':
+                play_balls(q, b, m)
+                continue
+            split(group, 'glass-' + house, q, b, c, usable & (kind == 11))
             # Never remove a fine detail from a sign or a converging frame.
-            keep = usable & (c[:, 3] != 11)
+            keep = usable & (kind != 11)
             if house != 'tower' and len(p) > 16000 and not any(x in o['name'] for x in ('字', '标', '案')):
                 keep &= a > 0.000054
+            if house in ('international', 'concert', 'dafu'):
+                small = keep & (a < (0.006 if house == 'international' else 0.001))
+                if small.any():
+                    fine.append((q[small], b[small], c[small]))
+                    keep &= ~small
             suffix = house if section == group else section
             split(section, 'inside-' + suffix, q, b, c, keep)
     setup_occlusion(blockers)
+    if fine:
+        room_details(house, fine)
     flush()
+
+
+def plant_region(kind, points, obs):
+    # In r17 many templates are unique to a short section of the shore.
+    # Bucket by the actual transformed positions and keep the complete
+    # footprint, including the crowns and all copies of the same plant.
+    name = 'leaves-' + kind
+    if kind not in ('orchard', 'pavilion', 'hedges', 'trees'):
+        return name
+    lo, hi = points.min((0, 1)), points.max((0, 1))
+    mat = np.array([o['matrix'] for o in obs])
+    mid = mat[:, :, :3] @ ((lo+hi) * .5) + mat[:, :, 3]
+    span = np.abs(mat[:, :, :3]) @ ((hi-lo) * .5)
+    x, y = np.mean(mid, axis=0)[:2]
+    group = name + '-' + str(int((x+246)//24) + 20 * int(y//24))
+    low = np.min(mid-span, axis=0)
+    high = np.max(mid+span, axis=0)
+    if group in regions:
+        a,b,c,d = regions[group]
+        low[:2] = np.minimum(low[:2], [a,b])
+        high[:2] = np.maximum(high[:2], [c,d])
+    regions[group] = [round(float(v), 2) for v in (*low[:2], *high[:2])]
+    return group
 
 
 def yard(plants):
@@ -404,9 +505,11 @@ def yard(plants):
         if not obs or obs[0]['name'] in panels:
             continue
         p, n, m = load(key)
-        if shoreline(obs[0]):
-            for k, (kind, close, far, reach, material) in enumerate(templates(obs[0], p, n, m)):
-                batch = 'leaves-' + kind
+        variant = grove(obs[0], mesh_names[key], p, n, m)
+        if variant or shoreline(obs[0]):
+            pairs = [variant] if variant else templates(obs[0], p, n, m)
+            for k, (kind, close, far, reach, material) in enumerate(pairs):
+                batch = plant_region(kind, p, obs)
                 node = 'inst-shore-%d-%d' % (key, k)
                 info[node] = dict(matrices=np.round(np.array([o['matrix'] for o in obs]), 5).reshape(-1, 12).tolist(),
                                   reach=reach, surface=material)
@@ -445,6 +548,10 @@ def yard(plants):
                 split('city', district, q, normals(n, o), c, sel)
             continue
         name = obs[0]['name']
+        artwork = name.startswith(('J9·', 'J11·', 'J13·')) and any(
+            phrase in name for phrase in ('家长提示', '提示牌', '导览', '铜牌', '金属牌', '展板题头',
+                                        '楹联', '廊柱牌', '金牌之路', '铜匾', '题字', '印字',
+                                        '外题', '内题', '西路数字', '檐下金字', '横幅校徽'))
         # Retain roof planes, ridges and eaves. Derive tile roll shading in
         # metric coordinates, instead of streaming a million tiny cylinders.
         tiles = np.isin(label, ['tileMain', 'tileShade', 'tileSun', 'tileCut', 'tileBack'])
@@ -483,9 +590,9 @@ def yard(plants):
             if liquid.any():
                 water = 'lake' if (kind == 20).any() else 'wall' if '石壁' in name else 'pool'
                 split('core', 'mirror-' + water, q, b, c, liquid)
-            keep = ~liquid & ~tiles & (mx[:, 2] > -0.4) & (size > 1.0e-8)
+            keep = ~liquid & ~tiles & (mx[:, 2] > -0.4) & (size > (1.0e-12 if artwork else 1.0e-8))
             if name.startswith('J6·') and name.endswith('三瓣铁花与扶手'):
-                keep &= ~cast_iron(key, q, b, c, label)
+                keep &= ~cast_iron(key, q, b, painted[m], label)
             if name == '红色盆花与树池':
                 # Keep the source volume in the neighbourhood shadow bake.
                 # Give the inset soil and dressed stones a shared precision grid.
@@ -503,12 +610,38 @@ def yard(plants):
             cell = ix + iy * 10
             rgb = c.copy()
             floor = (mx[:, 2] < 0.35) & (kind != 9)
+            meadow = name == 'J9·湖廊·长凳下面的起伏草坡'
+            if meadow:
+                # One material and one light field for the whole hill. A
+                # per-triangle altitude cutoff leaves a staircase in sunlight.
+                floor[:] = True
+                rgb[:, 3] = 16
             rgb[floor, 3] += 32
+            rgb[:, 3] += painted[m, 3] - materials[m, 3]
             clear = (kind == 11) & keep
             if clear.any():
                 house = o['house'] or ('arena' if '体育馆东门' in name else 'exterior')
                 split('core', 'pane-' + house, q, b, rgb, clear)
                 keep &= ~clear
+            if artwork and keep.any():
+                # Keep the fine strokes and their plate together. A separate
+                # quantization range avoids welding thin strokes to the wall.
+                group = 'sign-' + str(key)
+                if len(obs) != 1:
+                    raise ValueError('Repeated sign ' + name)
+                regions[group] = region(q[keep])
+                split(group, group, q, b, rgb, keep)
+                continue
+            if name == 'J9·湖廊·内收灰石墙与挑檐下砖带':
+                # The stone cladding is a separate skin. Keep the structural
+                # wall behind it with the seven clerestory windows, including
+                # the original openings for the cellar grilles.
+                backing = keep & np.isin(label, ['J9·湖廊·园侧石材暗缝', 'J9·湖廊·暖灰缝'])
+                split('core', 'outer-dado', q, b, rgb, backing)
+                keep &= ~backing
+            if name in ('J9·湖廊·梯下门道与石柱脚', 'J9·湖廊·底层百叶风机与竖栅窗'):
+                split('core', 'outer-recess', q, b, rgb, keep)
+                continue
             if concert_garden_wall(o):
                 # Keep the curved brickwork, sills and frames on one precision
                 # grid, even before local details arrive. The glass above uses
@@ -548,7 +681,7 @@ def yard(plants):
                 # Floor and roof are fans of long, thin triangles sharing a
                 # pivot. Separate quantization bounds on neighbouring tiles
                 # open radial cracks and can drop the narrowest wedges.
-                continuous = keep & np.isin(label, ['J11·湖廊·廊下暖灰火烧面', 'ivory', 'roofLight'])
+                continuous = keep & np.isin(label, ['J11·湖廊·廊下暖灰火烧面', 'J11·湖廊·廊底粉白灰浆', 'ivory', 'roofLight'])
                 split('core', 'outer-arcade', q, b, rgb, continuous)
                 keep &= ~continuous
             if name in ('场地基底', '合 · 场地基底'):
@@ -560,6 +693,8 @@ def yard(plants):
             if '湖面 ·' in name:
                 base |= label == 'poolLip'
             mid = (size > 0.017) | ((kind == 2) & (size > 0.007)) | ((kind == 1) & (size > 0.008))
+            if meadow:
+                mid[:] = True
             if '田径场' == o['col'] or '球场' in name:
                 mid |= size > 0.002
             if '石阶' in name or '道路' in o['col']:
@@ -573,16 +708,27 @@ def yard(plants):
                 fine &= size > 0.003
             if '涌泉池' in o['col']:
                 fine[:] = True
-            if name.startswith(('J9·湖廊·', 'J11·湖廊·', 'J8·橱窗')):
+            if name.startswith(('J9·湖廊·', 'J11·湖廊·', 'J8·橱窗', 'J13·国际部·', 'J14·')):
                 # Retain handles, scale models, exhibit lettering and
                 # stair nosings even when seen on edge.
-                fine |= size > 0.00001
+                # Dense vegetation is filtered as individual sprigs. Keep
+                # fine architectural relief and lettering at reading range.
+                if not any(t in name for t in ('丛', '麦冬', '绿篱', '花木', '冬草', '掌状叶', '沿阶草')):
+                    fine |= size > 0.00001
             for j in np.unique(cell[keep]):
                 s = (cell == j) & keep
                 suffix = str(j)
                 split('area-' + suffix, 'glass-display-' + suffix, q, b, rgb, s & (kind == 24))
                 s &= kind != 24
-                split('core', 'outer-' + suffix, q, b, rgb, s & base)
+                shell = s & base
+                if j % 10 < 2:
+                    # Keep roofs, major walls, glazing and road surfaces in
+                    # the shadow caster. The remaining western faces form
+                    # one small additive layer for western and aerial views.
+                    west = shell & (size < 14) & ~floor
+                    split('west-shell', 'outer-west-' + suffix, q, b, rgb, west)
+                    shell &= ~west
+                split('core', 'outer-' + suffix, q, b, rgb, shell)
                 split('area-' + suffix, 'area-' + suffix, q, b, rgb, s & ~base & mid)
                 split('near-' + suffix, 'near-' + suffix, q, b, rgb, s & ~base & ~mid & fine)
     setup_occlusion(blockers)

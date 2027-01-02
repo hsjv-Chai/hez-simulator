@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102d2c">
-<title>全校漫游 · 同机位画质对比</title>
+<title>全校漫游 · 同机位__TITLE__</title>
 <style>
 *{box-sizing:border-box}
 :root{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#f6f5ef;color:#163d36;font-synthesis:none}
 body{margin:0}
-main{width:min(calc(100% - 64px), 1024px, max(720px,calc((100svh - 255px) * 16 / 9)));margin:clamp(22px,5.2vh,60px) auto 34px}
+main{width:min(calc(100% - 64px), 1024px, max(720px,calc((100svh - 286px) * 16 / 9)));margin:clamp(16px,3.4vh,42px) auto 34px}
 header{display:flex;align-items:center;gap:13px;margin:0 0 23px}
 .mark{width:43px;height:auto;flex:none}
 p,h1,figure{margin:0}
@@ -25,7 +25,7 @@ button:focus-visible, input:focus-visible{outline:3px solid #ca833e;outline-offs
 #reset svg{width:16px;height:auto}
 figure{position:relative;overflow:hidden;aspect-ratio:16/9;background:#c3cdc8;border-radius:14px;isolation:isolate;box-shadow:0 6px 25px #0a372a0c;user-select:none;--cut:50%}
 img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#standard{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#original{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
 input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
 figure:has(input:focus-visible){outline:3px solid #ca833e;outline-offset:4px}
 .line{position:absolute;left:var(--cut);width:2px;top:0;bottom:0;transform:translateX(-50%);background:#fffdf5;box-shadow:0 0 5px #152f2a88}
@@ -55,27 +55,33 @@ footer{font-size:11px}
 }
 @media(max-width:410px){#reset span{display:none}nav button{padding:7px 7px}#reset{padding:7px 3px}}
 @media(prefers-reduced-motion:reduce){button,.label{transition:none}}
+#zoom{border:1px solid #446d6155;margin-left:auto}
+#zoom:not([hidden]) + #reset{margin-left:3px}
+#look{font-size:14px;color:#214e44;margin-bottom:3px}
+figure.detail img{transform-origin:var(--origin);transform:scale(2)}
+@media(max-width:410px){#look{font-size:12px}}
 </style>
 <main>
-<header>__MARK__<div><p class="school">杭州二中 · 滨江校区</p><h1>全校漫游 · 画质对比</h1></div><p class="note">实时漫游 &nbsp; / &nbsp; 同机位实测</p></header>
+<header>__MARK__<div><p class="school">杭州二中 · 滨江校区</p><h1>全校漫游 · __TITLE__</h1></div><p class="note">实时漫游 &nbsp; / &nbsp; 同机位实测</p></header>
 <nav aria-label="对比区域">
 __TABS__
+<button id="zoom" aria-pressed="false" hidden>近看</button>
 <button id="reset" aria-label="分隔线居中"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .5 5.5"/></svg><span>居中</span></button>
 </nav>
 <figure>
-<img id="hd" alt="自适应高清实测截图" draggable="false">
-<img id="standard" alt="标准画质实测截图" draggable="false">
-<div class="label left">标准 <small>2498 × 1561</small></div>
-<div class="label right">自适应高清 <small>2683 × 1677</small></div>
+<img id="hd" alt="__AFTER__实测截图" draggable="false">
+<div id="original"><img id="standard" alt="__BEFORE__实测截图" draggable="false"></div>
+<div class="label left">__BEFORE__ <small>__SIZE_A__</small></div>
+<div class="label right">__AFTER__ <small>__SIZE_B__</small></div>
 <div class="line"><div class="handle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></div></div>
-<input type="range" min="0" max="100" value="50" step=".1" aria-label="左右拖动对比标准和自适应高清">
+<input type="range" min="0" max="100" value="50" step=".1" aria-label="左右拖动对比__BEFORE__和__AFTER__">
 </figure>
 <div class="controls">
-<button id="left" aria-pressed="false">只看标准</button>
-<p class="instructions">左右拖动分隔线<span class="shortcut">，或按 <kbd>G</kbd> 原地切换画质</span></p>
-<button id="right" aria-pressed="false">只看高清</button>
+<button id="left" aria-pressed="false">只看__LEFT__</button>
+<p class="instructions">左右拖动分隔线<span class="shortcut">，或按 <kbd>__KEY__</kbd> 切换</span></p>
+<button id="right" aria-pressed="false">只看__RIGHT__</button>
 </div>
-<footer>Chromium · 1440 × 900 视口 · 屏幕像素比 2 &nbsp; / &nbsp; 两侧为同机位的静止画面局部，已固定水波。标注尺寸为整幅画面的实际渲染尺寸。</footer>
+<footer><p id="look"></p>Chromium · __NOTE__</footer>
 </main>
 <script>
 const views = __SOURCES__
@@ -83,7 +89,7 @@ const $ = s=>document.querySelector(s)
 function show(percent){
   $('figure').style.setProperty('--cut',percent+'%')
   $('input').value=percent
-  $('input').setAttribute('aria-valuetext','标准占 '+Math.round(percent)+'%，高清占 '+Math.round(100-percent)+'%')
+  $('input').setAttribute('aria-valuetext','__LEFT__占 '+Math.round(percent)+'%，__RIGHT__占 '+Math.round(100-percent)+'%')
   $('.line').style.opacity=percent<=1||percent>=99 ? 0:1
   $('.left').style.opacity=percent<24?0:1
   $('.right').style.opacity=percent>76?0:1
@@ -91,7 +97,15 @@ function show(percent){
   $('#right').setAttribute('aria-pressed',percent===0)
 }
 const tabs=document.querySelectorAll('[data-view]')
+$('#zoom').onclick=()=>{
+  const detail=$('figure').classList.toggle('detail')
+  $('#zoom').setAttribute('aria-pressed',detail)
+  $('#zoom').textContent=detail?'全图':'近看'
+}
 function select(id){
+  $('#zoom').hidden=!views[id].origin
+  $('figure').style.setProperty('--origin',views[id].origin||'center')
+  $('#look').textContent=views[id].hint||''
   for (const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.view===id)
   for(const mode of ['hd','standard']) $('#'+mode).src=views[id][mode]
   show(50)
@@ -103,7 +117,7 @@ $('#right').onclick=()=>show(0)
 $('input').oninput=event=>show(+event.target.value)
 addEventListener('keydown',event=>{
   if(event.repeat || event.ctrlKey || event.altKey || event.metaKey)return
-  if(event.code==='KeyG')show(+$('input').value>50?0:100)
+  if(event.code==='Key__KEY__')show(+$('input').value>50?0:100)
   if(event.code==='Escape')show(50)
 })
 select('__FIRST__')

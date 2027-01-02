@@ -8,6 +8,7 @@ import sys
 
 import numpy as np
 import OpenImageIO as oiio
+import international
 from render import stations
 from source import WORK, is_shell, labels, load, manifest, materials, out, placed, world
 
@@ -34,7 +35,7 @@ rooms = {
     'classroom': (-9, 83, 10, 94, 4.48, 4.65, 0.165, ('24 本层楼板',)),
     'dafu': (-20, 146, 5, 159, 1.88, 2.86, 0.17,
              ('J5·达夫厅·门厅与低厅', 'J5·达夫厅·磨石分仓', 'J5·达夫厅·六级直段和弧段')),
-    'roundhall': (-111, 55, -105, 63, 7.43, 11.32, 0.16,
+    'roundhall': (-119, 55, -112, 63, 8.05, 12.22, 0.16,
                   ('J6·圆窗·黑边平台和两层廊端', 'J6·圆窗·水磨石梯和防滑条')),
     'foyer': (120, 206, 170, 226, 0.71, 0.95, 0.21, ('26 进厅',)),
     'lecture': (
@@ -51,7 +52,10 @@ rooms = {
     'dining': (-136, 165, -77, 232, 0.52, 0.67, 0.19, ('27 水磨石',)),
     'court': (47, 26, 103, 68, 1.88, 2.03, 0.23, ('28 界外', '28 分色长拼地板', '28 球场')),
     'grandstand': (50, 29, 99, 45, 6.1, 9.9, 0.18, ('28 悬挑平台',)),
-    'hall': (-137, 104, -85, 156, 0.82, 3.6, 0.18, ('29 舞台前平区', '29 踏步')),
+    'hall': (-137, 104, -85, 156, 0.82, 3.6, 0.18, ('29 舞台前平区', '29 踏步',
+                                                   'J9·湖廊·原弧形座席及退入的末排板底')),
+    'piano': (-132, 140, -102, 156, .82, 1.83, .17, ('J9·湖廊·门厅·入口拼花', 'J9·湖廊·门厅·双向石阶',
+                                                    'J9·湖廊·门厅·下阶落地', 'J9·湖廊·门厅·转角斜铺')),
 }
 
 # The two runs of the east stair overlap the next storey's footprint.
@@ -90,9 +94,15 @@ for i, (id, z) in enumerate(zip(('xione', 'xiwen', 'xithree', 'xifour'), (1.1065
     rooms[id] = (-30, 112, 28, 118, z - 0.06, z + 0.04, 0.18,
                  ('J6·希文' + '一二三四'[i] + '层·双列水磨石',))
 
+international.configure(rooms, stairs)
+
 # Some meshes include the roof, curb or railing above the paving.
 # Limit support by elevation without removing these from collision tests.
 promenade = (
+    'J11·湖廊·淳佑桥·坡身', 'J11·湖廊·淳佑桥·卵石和草缝', 'J9·湖廊·木廊错拼荔枝面石板',
+    'J9·湖廊·红坪外侧石缘和草坡', 'J9·湖廊·蓝线背弧条石与转角草坡', 'J9·湖廊·长凳下面的起伏草坡',
+    'J9·湖廊·四级弧形石阶与压边', 'J9·湖廊·直廊四跨石地和压边', 'J9·湖廊·木廊错缝弯道',
+    'J9·湖廊·北出口·廊外平台与四级踏步', 'J9·湖廊·门前斜切石坪', 'J9·湖廊·主门五级宽阶',
     'J11·湖廊·东口弧顶与台基', 'J11·湖廊·展墙前廊与转向坐凳下的石坪',
     'J11·湖廊·廊口接弧阶的扇面收口', 'J11·湖廊·弧阶分石与倒角',
     'J11·湖廊·外侧花岗岩与下切滴水线', 'J9·湖廊·西端接直廊石坪',
@@ -100,6 +110,14 @@ promenade = (
     'J9·湖廊·浅石扇形拼花平台', '合 · 长廊出口 · 音乐厅侧石坪',
     'J9·湖廊·直廊与展窗端柱', 'J2·淳佑桥 · 草坡接卵石步道',
 )
+
+# Keep the steps and ramps, without standing on parapets or benches
+# contained in the same source mesh.
+terraces = tuple('J13·国际部·' + name for name in (
+    '逐块花岗石与水泥拼缝', '南向大阶基体与接路铺地', '南阶侧石和东侧平台',
+    '北侧沿墙两跑各十级', '北梯石板与圆鼻口', '北平台及竹院转角条凳',
+    '竹院弧形扇步和上平台', '红檐石台与侧向木地板', '侧门坡道及西端绿柱棚',
+))
 
 def east_floor(name):
     if not name.startswith(east):
@@ -109,7 +127,7 @@ def east_floor(name):
 categories = np.array(
     [
         0
-        if k in ('grass', 'roughGrass', 'soil')
+        if k in ('grass', 'roughGrass', 'soil', 'J11·湖廊·正行亭草坡', 'J13·东沿干草坪', 'J13·草地冬黄')
         else 2
         if k in ('water', 'pond', '室内 · 池水与波纹')
         else 3
@@ -117,7 +135,7 @@ categories = np.array(
         else 4
         if k in ('track', 'trackUnder', 'courtR')
         else 5
-        if k in ('courtB', 'court', 'courtG')
+        if k in ('courtB', 'court', 'courtG', 'J13·东沿蓝色场漆', 'J13·球场橄榄绿短绒')
         else 6
         if k == 'road'
         else 7
@@ -150,7 +168,8 @@ def draw(id, start):
         (-246, 10, 286, 252, -0.12, 5.0, 0.35, ()) if yard else rooms[id]
     )
     summit = start.get('house') == 'tower'
-    step = 0.175 if yard else 0.04 if summit else 0.066
+    ib = start.get('house') == 'international'
+    step = 0.175 if yard else 0.04 if summit else 0.06 if ib else 0.066
     nx = math.ceil((right - u) / step)
     ny = math.ceil((top - v) / step)
     z = np.full((ny, nx), -99, dtype='f')
@@ -165,7 +184,7 @@ def draw(id, start):
         step,
         low,
         high,
-        0.24 if yard else 0.254 if summit else 0.21,
+        0.24 if yard else 0.254 if summit else 0.23 if id == 'ibroof' else 0.21,
         z.ctypes.data,
         topZ.ctypes.data,
         stop.ctypes.data,
@@ -209,7 +228,16 @@ def draw(id, start):
                                 '接近球场的台阶',
                             )
                         )
-                        if name.startswith(promenade):
+                        if name.startswith(terraces):
+                            raised = top_z <= 3.2
+                        elif name.startswith(('J11·湖廊·淳佑桥·桥顶原石', 'J11·湖廊·淳佑桥·两端五级',
+                                              'J9·湖廊·环亭石路与台阶', 'J9·湖廊·正行亭环形阶与石心',
+                                              'J9·湖廊·正行亭草坡')):
+                            raised = top_z <= 1.83
+                        elif name.startswith(('J9·湖廊·校徽墙前上行石阶', 'J9·湖廊·上平台石面与分板',
+                                              'J9·湖廊·斜边平台与下门圆柱')):
+                            raised = top_z <= 3.61
+                        elif name.startswith(promenade):
                             raised = top_z <= 0.95
                         elif name.startswith(('J11·湖廊·窗下侧阶与斜压顶', '希文楼至钱宁楼 · 高架连廊')):
                             raised = top_z <= 1.75
@@ -225,6 +253,8 @@ def draw(id, start):
                         flat &= base | raised
                     else:
                         flat &= name.startswith(allowed) and east_floor(name)
+                        if ib and flat.any():
+                            flat &= international.support(id, name, a)
                     rule = np.where(flat, 1, 2).astype('u1')
                 else:
                     rule = np.zeros(len(p), dtype='u1')
@@ -233,16 +263,16 @@ def draw(id, start):
                 lib.raster(ct.byref(space), len(p), a.ctypes.data, rule.ctypes.data, colors.ctypes.data, mode)
                 if mode == 0 and id == 'roundhall' and name.startswith(allowed[0]):
                     # The two corridor ends share an XY footprint. Retain
-                    # the third-floor surface at the eastern flight and the
-                    # fourth-floor surface at the western one. The north
+                    # the third-floor surface at the western flight and the
+                    # fourth-floor surface at the eastern one. The north
                     # landing connects them without a jump across floors.
                     lower = np.full_like(z, -99)
                     base = Grid.from_buffer_copy(space)
                     base.ground = lower.ctypes.data
-                    base.floorMax = 8
+                    base.floorMax = 8.6
                     lib.raster(ct.byref(base), len(p), a.ctypes.data, rule.ctypes.data, colors.ctypes.data, 0)
-                    east_half = u + np.arange(nx) * step > -107.82
-                    np.copyto(z, lower, where=east_half & (lower >= low) & (z > 11))
+                    west_half = u + np.arange(nx) * step < -115.5
+                    np.copyto(z, lower, where=west_half & (lower >= low) & (z > 11))
     yy, xx = np.ogrid[:ny, :nx]
 
     def ell(x, y, w, h):
@@ -272,13 +302,13 @@ def draw(id, start):
             | (x > 278.6 - (y - 18) * 0.38)
             | (x > 207.4 - (y - 208) * 0.85)
         ] = 1
-        for k, x, h, b, w, *extra in manifest['plants']:
+        for k, east_m, h, b, w, *extra in manifest['plants']:
             if k == 'avenue' or h > 2:
                 continue
             if not extra:
-                ell(x, -b, min(0.39, w * 0.026), min(0.39, w * 0.026))
+                ell(east_m, -b, min(0.39, w * 0.026), min(0.39, w * 0.026))
             else:
-                ell(x, -b, w * 0.48, extra[1] * 0.48)
+                ell(east_m, -b, w * 0.48, extra[1] * 0.48)
         for left, b, r, t in [
             (-6.08, 38.54, 10.93, 55.57),
             (-13.66, 63.86, 18.8, 71.08),
@@ -290,11 +320,18 @@ def draw(id, start):
     stop[z < low - 0.01] = 1
     # A single grid stores a height only where a visitor can stand upright.
     clear = np.ones_like(stop)
+    # The narrow bamboo-court stair has a handrail on the arc. Use the
+    # indoor body radius here, retaining the full swept barrier raster.
+    if yard:
+        narrow = (x > -183) & (x < -170) & (y > 67) & (y < 87)
     radius_px = round(radius / step)
     for dy in range(-radius_px, radius_px + 1):
         for dx in range(-radius_px, radius_px + 1):
             if dx * dx + dy * dy <= (radius / step + 0.13) ** 2:
-                clear &= ~np.roll(stop, (dy, dx), axis=(0, 1))
+                blocked = np.roll(stop, (dy, dx), axis=(0, 1))
+                if yard and dx * dx + dy * dy > 1:
+                    blocked[narrow] = 0
+                clear &= ~blocked
     clear[:, [0, -1]] = 0
     clear[[0, -1], :] = 0
     ix = round((start['x'] - u) / step)
